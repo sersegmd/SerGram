@@ -1,0 +1,102 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 8c57f01eb5..78f4245815 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -830,9 +830,9 @@ public class ChatActivity extends BaseFragment implements
+     private AnimatorSet runningAnimation;
+     private int runningAnimationIndex = -1;
+ 
+-    private MessageObject selectedObjectToEditCaption;
+-    private MessageObject selectedObject;
+-    private MessageObject.GroupedMessages selectedObjectGroup;
++    public MessageObject selectedObjectToEditCaption;
++    public MessageObject selectedObject;
++    public MessageObject.GroupedMessages selectedObjectGroup;
+     private boolean forbidForwardingWithDismiss;
+     public MessagePreviewParams messagePreviewParams;
+     public MessageSuggestionParams messageSuggestionParams;
+@@ -1744,6 +1744,10 @@ public class ChatActivity extends BaseFragment implements
+             if (isTryingTextSelection() || hasTextSelection() || inPreviewMode || isInsideContainer) {
+                 return false;
+             }
++            if (inu_needExpandReactions) {
++                inu_needExpandReactions = false;
++                return false;
++            }
+             wasManualScroll = true;
+             boolean result = true;
+             boolean showMenu = true;
+@@ -1970,6 +1974,11 @@ public class ChatActivity extends BaseFragment implements
+ 
+         @Override
+         public boolean hasDoubleTap(View view, int position) {
++            if (actionBar.isActionModeShowed()) return false;
++            Boolean hasDoubleTap = com.sersegmd.sergram.helpers.chat.DoubleTapActionHelper.hasDoubleTap(ChatActivity.this, view);
++            if (hasDoubleTap != null) {
++                return hasDoubleTap;
++            }
+             if (isQuickRepliesOrWelcomeMessagesMode()) return false;
+             // A double tap over a widget is the widget's (dblclick, docs/sdk-v1.md §5.5): the reaction is outside it.
+             if (view instanceof ChatMessageCell && ((ChatMessageCell) view).isWidgetPress()) return false;
+@@ -1998,6 +2007,7 @@ public class ChatActivity extends BaseFragment implements
+ 
+         @Override
+         public void onDoubleTap(View view, int position, float x, float y) {
++            if (com.sersegmd.sergram.helpers.chat.DoubleTapActionHelper.onDoubleTap(ChatActivity.this, view, x, y)) return;
+             if (getParentActivity() == null || isSecretChat() || isInScheduleMode() || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode()) {
+                 return;
+             }
+@@ -32435,6 +32445,12 @@ public class ChatActivity extends BaseFragment implements
+         return createMenu(v, single, listView, x, y, searchGroup, longpress, false);
+     }
+ 
++    private boolean inu_needExpandReactions = false;
++    public boolean inu_createMenuExpanded(View v, float x, float y) {
++        inu_needExpandReactions = true;
++        return createMenu(v, true, false, x, y, true, false, false);
++    }
++
+     @SuppressLint("ClickableViewAccessibility")
+     private boolean createMenu(View v, boolean single, boolean listView, float x, float y, boolean searchGroup, boolean longpress, boolean suggestEdit) {
+         if (actionBar.isActionModeShowed() || isReport()) {
+@@ -33888,6 +33904,7 @@ public class ChatActivity extends BaseFragment implements
+                 final boolean tags = getUserConfig().getClientUserId() == getDialogId();
+                 reactionsLayout = new ReactionsContainerLayout(tags ? ReactionsContainerLayout.TYPE_TAGS : ReactionsContainerLayout.TYPE_DEFAULT, ChatActivity.this, contentView.getContext(), currentAccount, getResourceProvider());
+                 reactionsLayout.setBackgroundFactory(scrimBlur3Factory, BlurredBackgroundProviderImpl.messageMenuReactionsBackground(resourceProvider));
++                reactionsLayout.inu_needExpand = inu_needExpandReactions;
+                 if (tags) {
+                     reactionsLayout.setHint(getUserConfig().isPremium() ? LocaleController.getString(R.string.SavedTagReactionsHint2) : AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.SavedTagReactionsPremiumHint), Theme.key_windowBackgroundWhiteBlueText2, 0, () -> {
+                         closeMenu(false);
+@@ -35086,7 +35103,7 @@ public class ChatActivity extends BaseFragment implements
+         MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
+     }
+ 
+-    private void processSelectedOption(int option) {
++    public void processSelectedOption(int option) {
+         if (selectedObject == null || getParentActivity() == null) {
+             return;
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java
+index 1b10fee341..7125007161 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java
+@@ -238,6 +238,8 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
+     public float bubblesOffset;
+     private float miniBubblesOffset;
+ 
++    public boolean inu_needExpand;
++
+     public ReactionsContainerLayout(int type, BaseFragment fragment, @NonNull Context context, int currentAccount, Theme.ResourcesProvider resourcesProvider) {
+         super(context);
+         this.type = type;
+@@ -2420,6 +2422,10 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
+         if (type == TYPE_MESSAGE_EFFECTS) {
+             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.availableEffectsUpdate);
+         }
++        if (inu_needExpand) {
++            inu_needExpand = false;
++            post(this::showCustomEmojiReactionDialog);
++        }
+     }
+ 
+     @Override

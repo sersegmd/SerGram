@@ -1,0 +1,24 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BirthdayController.java b/TMessagesProj/src/main/java/org/telegram/messenger/BirthdayController.java
+index 4441e841c0..b66d04409b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/BirthdayController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/BirthdayController.java
+@@ -131,6 +131,7 @@ public class BirthdayController {
+     }
+ 
+     public boolean contains() {
++        if (com.sersegmd.sergram.InuConfig.HIDE_SUGGESTION_BIRTHDAY_CONTACTS.getValue()) return false;
+         final BirthdayState state = getState();
+         return state != null && !state.isTodayEmpty();
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 96be09e3e7..e1d0d6da46 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -9007,6 +9007,7 @@ public class MessagesController extends BaseController implements NotificationCe
+                 AndroidUtilities.runOnUIThread(() -> applyServerSuggestions(null, null, null));
+             } else if (response instanceof TLRPC.TL_help_promoData) {
+                 TLRPC.TL_help_promoData res = (TLRPC.TL_help_promoData) response;
++                com.sersegmd.sergram.helpers.dialogs.SuggestionFilter.filterPromoData(res);
+ 
+                 long did;
+                 if (res.peer == null) {

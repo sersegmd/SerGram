@@ -1,0 +1,14 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+index 9d7f289178..9e19d93928 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -17216,6 +17216,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+                         if (currentThumb != null) {
+                             imageReceiver.setOrientation(currentThumb.orientation, false);
+                         }
++                    } else if (currentThumb != null && imageReceiver == centerImage) {
++                        imageReceiver.setImageBitmap(new BitmapDrawable(currentThumb.bitmap));
++                        imageReceiver.setOrientation(currentThumb.orientation, false);
+                     } else {
+                         imageReceiver.setImageBitmap(parentActivity.getResources().getDrawable(R.drawable.photoview_placeholder));
+                     }

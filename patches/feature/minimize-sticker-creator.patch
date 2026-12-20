@@ -1,0 +1,73 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+index ebc6ae65fd..55a699abf7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+@@ -920,7 +920,7 @@ public class MediaDataController extends BaseController {
+         }
+         int limit = com.sersegmd.sergram.InuConfig.SHOW_ALL_RECENT_STICKERS.getValue() ? arrayList.size() : 20;
+         ArrayList<TLRPC.Document> result = new ArrayList<>(arrayList.subList(0, Math.min(arrayList.size(), limit)));
+-        if (firstEmpty && !result.isEmpty() && !StickersAlert.DISABLE_STICKER_EDITOR) {
++        if (firstEmpty && !result.isEmpty() && !StickersAlert.DISABLE_STICKER_EDITOR && !InuConfig.MINIMIZE_STICKERS_CREATOR.getValue()) {
+             result.add(0, new TLRPC.TL_documentEmpty());
+         }
+         return result;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/StickerSetNameCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/StickerSetNameCell.java
+index 4642573cc4..86739d23e9 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/StickerSetNameCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/StickerSetNameCell.java
+@@ -207,6 +207,13 @@ public class StickerSetNameCell extends FrameLayout {
+         editView.setOnClickListener(whenClickedEdit);
+     }
+ 
++    public void setCreate(View.OnClickListener whenClickedEdit, View.OnLongClickListener whenLongClickedEdit) {
++        editView.setVisibility(View.VISIBLE);
++        editView.setText(LocaleController.getString(R.string.Create).toLowerCase());
++        editView.setOnClickListener(whenClickedEdit);
++        editView.setOnLongClickListener(whenLongClickedEdit);
++    }
++
+     public void setHeaderOnClick(View.OnClickListener listener) {
+         textView.setOnClickListener(listener);
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
+index e820d96a52..05894a8f89 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
+@@ -165,6 +165,7 @@ import java.util.List;
+ import java.util.Map;
+ import java.util.Objects;
+ 
++import com.sersegmd.sergram.InuConfig;
+ import me.vkryl.android.animator.BoolAnimator;
+ import me.vkryl.android.animator.FactorAnimator;
+ import me.vkryl.core.BitwiseUtils;
+@@ -7067,6 +7068,11 @@ public class EmojiView extends FrameLayout implements
+                             ((ChatActivity) fragment).openAttachMenuForCreatingSticker();
+                         }
+                     });
++                    containerLayout.setOnLongClickListener(v -> {
++                        InuConfig.MINIMIZE_STICKERS_CREATOR.toggle();
++                        checkDocuments(false);
++                        return true;
++                    });
+ 
+                     final ImageView icon = new ImageView(context);
+                     icon.setImageResource(R.drawable.menu_sticker_add);
+@@ -7161,6 +7167,17 @@ public class EmojiView extends FrameLayout implements
+                             }
+                         } else if (object == recentStickers) {
+                             cell.setText(getString(R.string.RecentStickers), R.drawable.msg_close, getString(R.string.ClearRecentStickersAlertTitle));
++                            if (InuConfig.MINIMIZE_STICKERS_CREATOR.getValue()) {
++                                cell.setCreate(v -> {
++                                    if (fragment instanceof ChatActivity) {
++                                        ((ChatActivity) fragment).openAttachMenuForCreatingSticker();
++                                    }
++                                }, v -> {
++                                    InuConfig.MINIMIZE_STICKERS_CREATOR.toggle();
++                                    checkDocuments(false);
++                                    return true;
++                                });
++                            }
+                         } else if (object == favouriteStickers) {
+                             cell.setText(getString(R.string.FavoriteStickers), 0);
+                         } else if (object == premiumStickers) {

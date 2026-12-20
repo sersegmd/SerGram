@@ -1,0 +1,24 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 9459102fba..560fad8bc9 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -6854,15 +6854,11 @@ public class ChatActivity extends BaseFragment implements
+             @Override
+             public void onLayoutChildren(RecyclerView.Recycler recycler, RecyclerView.State state) {
+                 applyNewsAnchorToLayout(this);
+-                if (BuildVars.DEBUG_PRIVATE_VERSION) {
++                try {
+                     super.onLayoutChildren(recycler, state);
+-                } else {
+-                    try {
+-                        super.onLayoutChildren(recycler, state);
+-                    } catch (Exception e) {
+-                        FileLog.e(e);
+-                        AndroidUtilities.runOnUIThread(() -> chatAdapter.notifyDataSetChanged(false));
+-                    }
++                } catch (Exception e) {
++                    FileLog.e(e);
++                    AndroidUtilities.runOnUIThread(() -> chatAdapter.notifyDataSetChanged(false));
+                 }
+             }
+ 

@@ -1,0 +1,26 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+index 8317e612eb..64562d636c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+@@ -7889,7 +7889,7 @@ public class Theme {
+             chat_msgTextPaintOneEmoji.setTextSize(dp(28 + 18));
+             chat_msgTextPaintTwoEmoji.setTextSize(dp(24 + 14));
+             chat_msgTextPaintThreeEmoji.setTextSize(dp(20 + 10));
+-            chat_msgTextPaint.setTextSize(dp(SharedConfig.fontSize));
++            chat_msgTextPaint.setTextSize(com.sersegmd.sergram.helpers.InuUtils.messageTextSize(ApplicationLoader.applicationContext, SharedConfig.fontSize));
+             chat_msgGameTextPaint.setTextSize(dp(14));
+             chat_msgBotButtonPaint.setTextSize(dp(15));
+             float smallerDp = (2 * SharedConfig.fontSize + 10) / 3f; // 6f + SharedConfig.fontSize / 2f;
+@@ -7903,9 +7903,9 @@ public class Theme {
+             chat_titleLabelTextPaint.setTextSize(dp(smallerDp - 2));
+             chat_forwardNamePaint.setTextSize(dp(smallerDp));
+             chat_adminPaint.setTextSize(dp(smallerDp - 1));
+-            chat_msgTextCodePaint.setTextSize(dp(Math.max(Math.min(10, SharedConfig.fontSize - 1), SharedConfig.fontSize - 2)));
+-            chat_msgTextCode2Paint.setTextSize(dp(Math.max(Math.min(10, SharedConfig.fontSize - 2), SharedConfig.fontSize - 3)));
+-            chat_msgTextCode3Paint.setTextSize(dp(Math.max(Math.min(10, SharedConfig.fontSize - 2), SharedConfig.fontSize - 5)));
++            chat_msgTextCodePaint.setTextSize(com.sersegmd.sergram.helpers.InuUtils.messageTextSize(ApplicationLoader.applicationContext, Math.max(Math.min(10, SharedConfig.fontSize - 1), SharedConfig.fontSize - 2)));
++            chat_msgTextCode2Paint.setTextSize(com.sersegmd.sergram.helpers.InuUtils.messageTextSize(ApplicationLoader.applicationContext, Math.max(Math.min(10, SharedConfig.fontSize - 2), SharedConfig.fontSize - 3)));
++            chat_msgTextCode3Paint.setTextSize(com.sersegmd.sergram.helpers.InuUtils.messageTextSize(ApplicationLoader.applicationContext, Math.max(Math.min(10, SharedConfig.fontSize - 2), SharedConfig.fontSize - 5)));
+         }
+     }
+ 

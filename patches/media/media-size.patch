@@ -1,0 +1,13 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index 4ae12a9fce..a1d15af350 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -22849,6 +22849,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+             }
+         }
+ 
++        if (InuConfig.SHOW_MEDIA_SIZE.getValue()) com.sersegmd.sergram.helpers.chat.MediaSizeHelper.draw(this, canvas, photoImage);
++
+         if (hasGamePreview) {
+ 
+         } else if (currentMessageObject.isLivePhoto()) {

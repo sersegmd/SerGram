@@ -1,0 +1,165 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
+index 59776c9f55..4d2b950178 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
+@@ -146,6 +146,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+     private static final int SHOW_FAST_SCROLL_MIN_COUNT = 30;
+     private final boolean needCamera;
+     public final boolean inu_cameraOutsideGrid;
++    private final com.sersegmd.sergram.helpers.chat.AttachCameraParker inu_cameraParker = new com.sersegmd.sergram.helpers.chat.AttachCameraParker(parentAlert, this);
+ 
+     private RecyclerListView cameraPhotoRecyclerView;
+     private LinearLayoutManager cameraPhotoLayoutManager;
+@@ -1300,6 +1301,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+ 
+         counterTextView = new TextView(context);
+         counterTextView.setBackgroundResource(R.drawable.photos_rounded);
++        counterTextView.getBackground().mutate().setColorFilter(getThemedColor(Theme.key_chat_attachCheckBoxBackground), PorterDuff.Mode.SRC_IN);
+         counterTextView.setVisibility(View.GONE);
+         counterTextView.setTextColor(0xffffffff);
+         counterTextView.setGravity(Gravity.CENTER);
+@@ -2617,7 +2619,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+         cameraPanel.setTag(null);
+         animateCameraValues[0] = 0;
+         animateCameraValues[1] = itemSize;
+-        animateCameraValues[2] = itemSize * 2 + dp(GAP);
++        animateCameraValues[2] = com.sersegmd.sergram.helpers.chat.AttachCameraHelper.cameraTileHeight(itemSize, dp(GAP));
+         additionCloseCameraY = 0;
+         cameraExpanded = true;
+         if (cameraView != null) {
+@@ -2869,6 +2871,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+         if (parentAlert.paused || !mediaEnabled || !CameraView.isCameraAllowed()) {
+             return;
+         }
++        if (inu_cameraParker.isParked()) return;
+         if (cameraView == null) {
+             final boolean lazy = !LiteMode.isEnabled(LiteMode.FLAGS_CHAT);
+             cameraView = new CameraViewInternal(getContext(), isCameraFrontfaceBeforeEnteringEditMode != null ? isCameraFrontfaceBeforeEnteringEditMode : parentAlert.openWithFrontFaceCamera, lazy);
+@@ -3155,7 +3158,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+         }
+         if (inu_cameraOutsideGrid) animated = false;
+         animateCameraValues[1] = itemSize;
+-        animateCameraValues[2] = itemSize * 2 + dp(GAP);
++        animateCameraValues[2] = com.sersegmd.sergram.helpers.chat.AttachCameraHelper.cameraTileHeight(itemSize, dp(GAP));
+         if (zoomControlHideRunnable != null) {
+             AndroidUtilities.cancelRunOnUIThread(zoomControlHideRunnable);
+             zoomControlHideRunnable = null;
+@@ -3465,7 +3468,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+                 // cameraView.setTranslationY(cameraViewLocation[1]);
+             }
+             int finalWidth = itemSize;
+-            int finalHeight = itemSize * 2 + dp(GAP);
++            int finalHeight = com.sersegmd.sergram.helpers.chat.AttachCameraHelper.cameraTileHeight(itemSize, dp(GAP));
+ 
+             LayoutParams layoutParams;
+             if (!cameraOpened) {
+@@ -3496,10 +3499,24 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+     }
+ 
+     public void updateSelected(HashMap<Object, Object> newSelectedPhotos, ArrayList<Object> newPhotosOrder, boolean updateLayout) {
++        Object previousFirstKey = selectedPhotosOrder.isEmpty() ? null : selectedPhotosOrder.get(0);
++        boolean firstPhotoChanged = !newPhotosOrder.isEmpty() && (previousFirstKey == null || !previousFirstKey.equals(newPhotosOrder.get(0)));
++        boolean hasMultipleCaptions = !captionForAllMedia();
++        if (firstPhotoChanged && hasMultipleCaptions) {
++            applyCaption(parentAlert.getCommentView().getText());
++            if (newSelectedPhotos.containsKey(previousFirstKey)) {
++                newSelectedPhotos.put(previousFirstKey, selectedPhotos.get(previousFirstKey));
++            }
++        }
+         selectedPhotos.clear();
+         selectedPhotos.putAll(newSelectedPhotos);
+         selectedPhotosOrder.clear();
+         selectedPhotosOrder.addAll(newPhotosOrder);
++        updatePhotosCounter(false);
++        updateCheckedPhotoIndices();
++        if (firstPhotoChanged && hasMultipleCaptions) {
++            photoViewerProvider.onApplyCaption(null);
++        }
+         if (updateLayout) {
+             updatePhotosCounter(false);
+             updateCheckedPhotoIndices();
+@@ -3935,23 +3952,34 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+ 
+     @Override
+     public void applyCaption(CharSequence text) {
++        boolean hasCaptionForAllMedia = PhotoViewer.getInstance().hasCaptionForAllMedia;
+         for (int a = 0; a < selectedPhotosOrder.size(); a++) {
+-            if (a == 0) {
++            if (a == 0 || hasCaptionForAllMedia) {
+                 final Object key = selectedPhotosOrder.get(a);
+                 Object o = selectedPhotos.get(key);
+                 if (o instanceof MediaController.PhotoEntry) {
+                     MediaController.PhotoEntry photoEntry1 = (MediaController.PhotoEntry) o;
+                     photoEntry1 = photoEntry1.clone();
+-                    CharSequence[] caption = new CharSequence[] { text };
+-                    photoEntry1.entities = MediaDataController.getInstance(UserConfig.selectedAccount).getEntities(caption, false);
+-                    photoEntry1.caption = caption[0];
++                    if (a == 0) {
++                        CharSequence[] caption = new CharSequence[] { text };
++                        photoEntry1.entities = MediaDataController.getInstance(UserConfig.selectedAccount).getEntities(caption, false);
++                        photoEntry1.caption = caption[0];
++                    } else {
++                        photoEntry1.caption = null;
++                        photoEntry1.entities = null;
++                    }
+                     o = photoEntry1;
+                 } else if (o instanceof MediaController.SearchImage) {
+                     MediaController.SearchImage photoEntry1 = (MediaController.SearchImage) o;
+                     photoEntry1 = photoEntry1.clone();
+-                    CharSequence[] caption = new CharSequence[] { text };
+-                    photoEntry1.entities = MediaDataController.getInstance(UserConfig.selectedAccount).getEntities(caption, false);
+-                    photoEntry1.caption = caption[0];
++                    if (a == 0) {
++                        CharSequence[] caption = new CharSequence[] { text };
++                        photoEntry1.entities = MediaDataController.getInstance(UserConfig.selectedAccount).getEntities(caption, false);
++                        photoEntry1.caption = caption[0];
++                    } else {
++                        photoEntry1.caption = null;
++                        photoEntry1.entities = null;
++                    }
+                     o = photoEntry1;
+                 }
+                 selectedPhotos.put(key, o);
+@@ -4999,7 +5027,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+             }
+             photosEndRow = count;
+ 
+-            if (hasCamera && count > itemsPerRow && !noCameraPermissions) {
++            if (hasCamera && count > itemsPerRow && !noCameraPermissions && !com.sersegmd.sergram.helpers.chat.AttachCameraHelper.isSquareTile()) {
+                 hasCameraSpaceRow = true;
+                 count++;
+             }
+@@ -5367,20 +5395,22 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+             if (viewHolder != null) {
+                 top = viewHolder.itemView.getTop();
+             } else {
+-                viewHolder = parent.findViewHolderForAdapterPosition(itemsPerRow);
++                viewHolder = com.sersegmd.sergram.helpers.chat.AttachCameraHelper.isSquareTile() ? null : parent.findViewHolderForAdapterPosition(itemsPerRow);
+                 if (viewHolder != null) {
+                     top = viewHolder.itemView.getTop() - dp(GAP) - itemSize;
+                 } else {
+                     if (builder != null) {
+                         builder.unsupported();
+                     }
++                    if (c != null && position == null) inu_cameraParker.onTileBottom(0);
+                     return;
+                 }
+             }
+ 
+             final int left = viewHolder.itemView.getLeft();
+             final int right = left + itemSize;
+-            final int bottom = top + itemSize * 2 + dp(GAP);
++            final int bottom = top + com.sersegmd.sergram.helpers.chat.AttachCameraHelper.cameraTileHeight(itemSize, dp(GAP));
++            if (c != null && position == null) inu_cameraParker.onTileBottom(bottom + parent.getY() + getY());
+ 
+             if (builder != null) {
+                 builder.add(left);
+@@ -5523,7 +5553,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+             if (bitmap != null) {
+                 placeholderDrawable = new BitmapDrawable(getContext().getResources(), bitmap);
+             } else {
+-                placeholderDrawable = getContext().getResources().getDrawable(R.drawable.icplaceholder).mutate();
++                placeholderDrawable = com.sersegmd.sergram.helpers.chat.AttachCameraHelper.isSquareTile() ? new android.graphics.drawable.ColorDrawable(0xFF000000) : getContext().getResources().getDrawable(R.drawable.icplaceholder).mutate();
+             }
+ 
+             if (gridView != null) {

@@ -1,0 +1,27 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+index f6c12cae97..57b562462a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+@@ -391,6 +391,7 @@ public class MessagesStorage extends BaseController {
+                     }
+                 }
+             }
++            com.sersegmd.sergram.helpers.InuDatabaseHelper.migrate(MessagesStorage.this);
+             databaseCreated = true;
+         } catch (Exception e) {
+             FileLog.e(e);
+@@ -1238,9 +1239,12 @@ public class MessagesStorage extends BaseController {
+         buildDeferredIndexesDuringMigration();
+ 
+         FileLog.d("MessagesStorage db migration finished to varsion " + version + " in " + (System.currentTimeMillis() - migrationStart) + "ms");
++    }
++
++    public void inu_startDatabaseMigration() {
+         AndroidUtilities.runOnUIThread(() -> {
+-            databaseMigrationInProgress = false;
+-            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.onDatabaseMigration, false);
++            databaseMigrationInProgress = true;
++            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.onDatabaseMigration, true);
+         });
+     }
+ 

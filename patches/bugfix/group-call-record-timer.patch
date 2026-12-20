@@ -1,0 +1,13 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java
+index 467b622661..bb19a72bb2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java
+@@ -1587,7 +1587,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
+             return;
+         }
+         int time = accountInstance.getConnectionsManager().getCurrentTime() - call.call.record_start_date;
+-        if (call.recording) {
++        if (call.recording && call.call.record_start_date != 0) {
+             recordItem.setSubtext(AndroidUtilities.formatDuration(time, false));
+         } else {
+             recordItem.setSubtext(null);

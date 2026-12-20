@@ -1,0 +1,73 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+index 196afb8d20..c1822cda92 100644
+--- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
++++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+@@ -418,6 +418,9 @@ public class ConnectionsManager extends BaseController {
+         if (BuildVars.LOGS_ENABLED) {
+             FileLog.d("send request " + object + " with token = " + requestToken);
+         }
++        if (com.sersegmd.sergram.helpers.ai.AiComposeHelper.maybeCompose(currentAccount, requestToken, object, onComplete, onCompleteTimestamp)) {
++            return;
++        }
+         try {
+             NativeByteBuffer buffer = new NativeByteBuffer(object.getObjectSize());
+             object.serializeToStream(buffer);
+@@ -610,6 +613,12 @@ public class ConnectionsManager extends BaseController {
+ 
+     public void cancelRequest(int token, boolean notifyServer, Runnable onCancelled) {
+         Utilities.stageQueue.postRunnable(() -> {
++            if (com.sersegmd.sergram.helpers.ai.AiComposeHelper.cancelCompose(currentAccount, token)) {
++                if (onCancelled != null) {
++                    onCancelled.run();
++                }
++                return;
++            }
+             if (onCancelled != null) {
+                 listenCancel(token, () -> {
+                     Utilities.stageQueue.postRunnable(onCancelled);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index b3a807ce82..6e64a8941a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -8778,6 +8778,22 @@ public class ChatActivityEnterView extends FrameLayout implements
+         MessagesController.getGlobalMainSettings().edit().putInt("aihintshown", 3).apply();
+         MessagesController.getInstance(currentAccount).getTonesController().load();
+         final long dialogId = parentFragment != null ? parentFragment.getDialogId() : dialog_id;
++        if (com.sersegmd.sergram.helpers.ai.AiComposeHelper.useOwnEditor() && !richDraftActive) {
++            if (messageEditText == null) return;
++            com.sersegmd.sergram.helpers.ai.AiComposeHelper.showEditor(getContext(), messageEditText.getText(), text -> {
++                if (com.sersegmd.sergram.InuConfig.AI_INSERT_QUOTE.getValue()) {
++                    Editable editable = messageEditText.getText();
++                    editable.clear();
++                    editable.append(text);
++                    QuoteSpan.putQuoteToEditable(editable, 0, editable.length(), false);
++                    messageEditText.setSelection(editable.length(), editable.length());
++                } else {
++                    messageEditText.setText(text);
++                    messageEditText.setSelection(text.length(), text.length());
++                }
++            });
++            return;
++        }
+         if (richDraftActive) {
+             if (richDraftMessage == null) return;
+             new AIEditorAlert(getContext(), resourcesProvider)
+@@ -8859,7 +8875,9 @@ public class ChatActivityEnterView extends FrameLayout implements
+ 
+         if (shownAiButton == show) return;
+         if (show) {
+-            MessagesController.getInstance(currentAccount).getTonesController().load();
++            if (!com.sersegmd.sergram.helpers.ai.AiComposeHelper.useOwnEditor()) {
++                MessagesController.getInstance(currentAccount).getTonesController().load();
++            }
+         }
+         shownAiButton = show;
+         aiButton.setVisibility(View.VISIBLE);
+@@ -8884,6 +8902,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+             }
+ 
+             if (
++                !com.sersegmd.sergram.helpers.ai.AiComposeHelper.useOwnEditor() &&
+                 MessagesController.getGlobalMainSettings().getInt("aihintshown", 0) < 3
+             ) {
+                 final HintView2 thisHint = aiHint = new HintView2(getContext(), HintView2.DIRECTION_BOTTOM);

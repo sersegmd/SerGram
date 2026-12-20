@@ -1,0 +1,73 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java
+index 49c4c96c20..e4270ee998 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java
+@@ -585,7 +585,7 @@ public class ActionBarMenu extends LinearLayout {
+         float w = 0;
+         for (int i = 0, count = getChildCount(); i < count; i++) {
+             View view = getChildAt(i);
+-            if (view instanceof ActionBarMenuItem && view.getVisibility() == View.VISIBLE) {
++            if ((view instanceof ActionBarMenuItem || view instanceof com.sersegmd.sergram.helpers.pillstack.PillStackController.PillRow) && view.getVisibility() == View.VISIBLE) {
+                 w += view.getMeasuredWidth() * view.getAlpha();
+             }
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentSearchField.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentSearchField.java
+index 486beb5588..487df7f56c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentSearchField.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentSearchField.java
+@@ -68,6 +68,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
+     public final EditTextBoldCursor editText;
+     private BlurredBackgroundDrawable blurredBackgroundDrawable;
+     public com.sersegmd.sergram.ui.ClassicBarDrawable inu_classicBackground;
++    public com.sersegmd.sergram.helpers.pillstack.PillStackController inu_pillStackController;
+ 
+     public FragmentSearchField(Context context, Theme.ResourcesProvider resourcesProvider) {
+         super(context);
+@@ -312,6 +313,8 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
+             }
+         }
+ 
++        if (inu_pillStackController != null) inu_pillStackController.updateColors();
++
+         invalidate();
+     }
+     @Override
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index 7665a90be6..4ff5705c04 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -3309,6 +3309,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             fragmentSearchField.updateColors();
+         }
+ 
++        if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
++            fragmentSearchField.inu_pillStackController = com.sersegmd.sergram.helpers.pillstack.PillStackHelper.attach(this, fragmentSearchField, fragmentSearchField.editText);
++        }
++
+         fragmentSearchField.setCloseButtonOnClickListener(() -> {
+             if (searchViewPager != null && searchViewPager.actionModeShowing()) {
+                 searchViewPager.hideActionMode();
+@@ -3329,6 +3333,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             @Override
+             public void onSearchExpand() {
+                 searching = true;
++                if (fragmentSearchField != null && fragmentSearchField.inu_pillStackController != null) fragmentSearchField.inu_pillStackController.onSearchStateChanged(true);
+                 if (switchItem != null) {
+                     switchItem.setVisibility(View.GONE);
+                 }
+@@ -3392,6 +3397,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                 }
+ 
+                 searching = false;
++                if (fragmentSearchField != null && fragmentSearchField.inu_pillStackController != null) fragmentSearchField.inu_pillStackController.onSearchStateChanged(false);
+                 searchWas = false;
+                 if (viewPages[0] != null) {
+                     viewPages[0].listView.setEmptyView(folderId == 0 ? viewPages[0].progressView : null);
+@@ -5538,6 +5544,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+ 
+             @Override
+             public void openAnimationStarted(boolean open) {
++                if (fragmentSearchField != null && fragmentSearchField.inu_pillStackController != null) fragmentSearchField.inu_pillStackController.onSideFragmentChanged(open);
+                 rightFragmentTransitionInProgress = true;
+                 rightFragmentTransitionIsOpen = open;
+                 contentView.requestLayout();

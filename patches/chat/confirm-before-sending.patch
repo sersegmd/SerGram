@@ -1,0 +1,321 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index 1c17d2fdce..88bc5747ab 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -4447,14 +4447,12 @@ public class ChatActivityEnterView extends FrameLayout implements
+                         if (!hasRecordVideo || calledRecordRunnable) {
+                             startedDraggingX = -1;
+                             if (hasRecordVideo && isInVideoMode()) {
+-                                if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id)) {
++                                if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id) || com.sersegmd.sergram.InuConfig.CONFIRM_SEND_VOICE.getValue()) {
+                                     if (slideText != null) {
+                                         slideText.setEnabled(false);
+                                     }
+                                     delegate.toggleVideoRecordingPause();
+-                                    AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, 1, payStars -> {
+-                                        sendMessageInternal(true, 0, 0, payStars, false);
+-                                    });
++                                    com.sersegmd.sergram.helpers.chat.ConfirmSendHelper.confirmRecorded(getContext(), resourcesProvider, currentAccount, dialog_id, payStars -> sendMessageInternal(true, 0, 0, payStars, false));
+                                     return true;
+                                 }
+                                 delegate.needStartRecordVideo(1, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
+@@ -4463,7 +4461,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+                                 if (recordingAudioVideo && isInScheduleMode()) {
+                                     AlertsCreator.createScheduleDatePickerDialog(parentActivity, parentFragment.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> MediaController.getInstance().stopRecording(1, notify, scheduleDate, false, 0), () -> MediaController.getInstance().stopRecording(0, false, 0, false, 0), resourcesProvider);
+                                 }
+-                                if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id)) {
++                                if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id) || com.sersegmd.sergram.InuConfig.CONFIRM_SEND_VOICE.getValue()) {
+                                     if (isInVideoMode()) {
+                                         if (slideText != null) {
+                                             slideText.setEnabled(false);
+@@ -4479,9 +4477,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+                                             slideText.setEnabled(false);
+                                         }
+                                     }
+-                                    AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, 1, payStars -> {
+-                                        sendMessageInternal(true, 0, 0, payStars, false);
+-                                    });
++                                    com.sersegmd.sergram.helpers.chat.ConfirmSendHelper.confirmRecorded(getContext(), resourcesProvider, currentAccount, dialog_id, payStars -> sendMessageInternal(true, 0, 0, payStars, false));
+                                     return true;
+                                 }
+                                 MediaController.getInstance().stopRecording(isInScheduleMode() ? 3 : 1, true, 0, voiceOnce, 0);
+@@ -4594,14 +4590,12 @@ public class ChatActivityEnterView extends FrameLayout implements
+                         } else if (!hasRecordVideo || calledRecordRunnable) {
+                             startedDraggingX = -1;
+                             if (hasRecordVideo && isInVideoMode()) {
+-                                if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id)) {
++                                if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id) || com.sersegmd.sergram.InuConfig.CONFIRM_SEND_VOICE.getValue()) {
+                                     if (slideText != null) {
+                                         slideText.setEnabled(false);
+                                     }
+                                     delegate.toggleVideoRecordingPause();
+-                                    AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, 1, payStars -> {
+-                                        sendMessageInternal(true, 0, 0, payStars, false);
+-                                    });
++                                    com.sersegmd.sergram.helpers.chat.ConfirmSendHelper.confirmRecorded(getContext(), resourcesProvider, currentAccount, dialog_id, payStars -> sendMessageInternal(true, 0, 0, payStars, false));
+                                     return true;
+                                 }
+                                 delegate.needStartRecordVideo(1, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
+@@ -4613,7 +4607,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+                             } else if (!sendVoiceEnabled) {
+                                 delegate.needShowMediaBanHint();
+                             } else {
+-                                if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id)) {
++                                if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id) || com.sersegmd.sergram.InuConfig.CONFIRM_SEND_VOICE.getValue()) {
+                                     if (sendButtonVisible) {
+                                         calledRecordRunnable = true;
+                                     }
+@@ -4622,9 +4616,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+                                     if (slideText != null) {
+                                         slideText.setEnabled(false);
+                                     }
+-                                    AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, 1, payStars -> {
+-                                        sendMessageInternal(true, 0, 0, payStars, false);
+-                                    });
++                                    com.sersegmd.sergram.helpers.chat.ConfirmSendHelper.confirmRecorded(getContext(), resourcesProvider, currentAccount, dialog_id, payStars -> sendMessageInternal(true, 0, 0, payStars, false));
+                                     return true;
+                                 }
+                                 if (recordingAudioVideo && isInScheduleMode()) {
+@@ -17155,6 +17147,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+                         }
+                         return;
+                     }
++                    if (com.sersegmd.sergram.InuConfig.CONFIRM_SEND_GIF.getValue() && scheduleDate == 0 && entry == null && emojiView != null &&
++                            com.sersegmd.sergram.helpers.chat.ConfirmSendHelper.openPreview(parentActivity, emojiView.getContentPreviewViewerDelegate(), gif, parent, resourcesProvider)) {
++                        return;
++                    }
+                     AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, 1, stars -> {
+                         Runnable runnable = () -> {
+                             if (stickersExpanded) {
+@@ -17497,6 +17493,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+         if (isInScheduleMode() && scheduleDate == 0) {
+             AlertsCreator.createScheduleDatePickerDialog(parentActivity, parentFragment.getDialogId(), (n, s, r) -> onStickerSelected(sticker, query, parent, sendAnimationData, clearsInputField, n, s, r), resourcesProvider);
+         } else {
++            if (com.sersegmd.sergram.InuConfig.CONFIRM_SEND_STICKER.getValue() && scheduleDate == 0 && emojiView != null && slowModeTimer <= 0 &&
++                    com.sersegmd.sergram.helpers.chat.ConfirmSendHelper.openPreview(parentActivity, emojiView.getContentPreviewViewerDelegate(), sticker, parent, resourcesProvider)) {
++                return;
++            }
+             AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, 1, stars -> {
+                 final Runnable runnable = () -> {
+                     if (slowModeTimer > 0 && !isInScheduleMode()) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
+index b33bfae115..4098652cc1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
+@@ -553,6 +553,8 @@ public class EmojiView extends FrameLayout implements
+         void onDrag(int offset);
+     }
+ 
++    public ContentPreviewViewer.ContentPreviewViewerDelegate getContentPreviewViewerDelegate() { return contentPreviewViewerDelegate; }
++
+     private ContentPreviewViewer.ContentPreviewViewerDelegate contentPreviewViewerDelegate = new ContentPreviewViewer.ContentPreviewViewerDelegate() {
+         @Override
+         public boolean can() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
+index eb59c06bdf..fa84c9ba7d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
+@@ -353,8 +353,20 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         startHeavyOperations();
+     }
+ 
++    private boolean inu_dropUnreviewableRecording() {
++        if (!com.sersegmd.sergram.InuConfig.CONFIRM_SEND_VOICE.getValue() || session == null) return false;
++        RoundVideoSession.State state = stateInfo == null ? null : stateInfo.getState();
++        if (state != null && state != RoundVideoSession.State.STARTING && state != RoundVideoSession.State.RECORDING) return false;
++        long duration = getCurrentDurationMs();
++        if (state == RoundVideoSession.State.RECORDING && duration >= MINIMUM_DURATION_MS) return false;
++        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.audioRecordTooShort, recordingGuid, true, (int) duration);
++        cancel(false);
++        return true;
++    }
++
+     @Override
+     public void togglePause() {
++        if (inu_dropUnreviewableRecording()) return;
+         if (session == null || stateInfo == null) return;
+         if (stateInfo.getState() == RoundVideoSession.State.RECORDING) {
+             pauseForPreview();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ContentPreviewViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/ContentPreviewViewer.java
+index 5fe3ccfe59..31bd7fa2b1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ContentPreviewViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ContentPreviewViewer.java
+@@ -366,6 +366,8 @@ public class ContentPreviewViewer {
+     private ReactionsContainerLayout reactionsLayout;
+     private FrameLayout reactionsLayoutContainer;
+     private boolean closeOnDismiss;
++    public boolean inu_confirmMode;
++    public boolean inu_isSending;
+     private boolean drawEffect;
+     private TLRPC.TL_messages_stickerSet stickerSetForCustomSticker;
+ 
+@@ -475,10 +477,14 @@ public class ContentPreviewViewer {
+     private final Runnable showSheetRunnable = new Runnable() {
+         @Override
+         public void run() {
+-            if (parentActivity == null || isPhotoEditor) {
++            if (parentActivity == null || isPhotoEditor || !isVisible) {
+                 return;
+             }
+-            closeOnDismiss = true;
++            if (containerView == null || !containerView.isAttachedToWindow() || containerView.getWidth() == 0) {
++                AndroidUtilities.runOnUIThread(showSheetRunnable, 16);
++                return;
++            }
++            closeOnDismiss = !inu_confirmMode;
+ 
+ 
+             if (delegate != null) {
+@@ -505,6 +511,7 @@ public class ContentPreviewViewer {
+                     popupWindow.setDismissAnimationDuration(150);
+                     popupWindow.setScaleOut(true);
+                     popupWindow.setOutsideTouchable(true);
++                    if (inu_confirmMode) popupWindow.setTouchModal(false);
+                     popupWindow.setClippingEnabled(true);
+                     popupWindow.setAnimationStyle(R.style.PopupContextAnimation);
+                     popupWindow.setFocusable(true);
+@@ -805,7 +812,9 @@ public class ContentPreviewViewer {
+                         }
+                         if (actions.get(which) == 0 || actions.get(which) == 6) {
+                             if (delegate != null) {
++                                inu_isSending = true;
+                                 delegate.sendSticker(currentDocument, currentQuery, parentObject, actions.get(which) == 0, 0, 0);
++                                inu_isSending = false;
+                             }
+                         } else if (actions.get(which) == 1) {
+                             if (delegate != null) {
+@@ -831,7 +840,11 @@ public class ContentPreviewViewer {
+                         } else if (actions.get(which) == 8) {
+                             delegate.deleteSticker(currentDocument);
+                         }
+-                        dismissPopupWindow();
++                        if (inu_confirmMode) {
++                            closeWithMenu();
++                        } else {
++                            dismissPopupWindow();
++                        }
+                     }
+                 };
+ 
+@@ -870,6 +883,7 @@ public class ContentPreviewViewer {
+                 popupWindow.setDismissAnimationDuration(100);
+                 popupWindow.setScaleOut(true);
+                 popupWindow.setOutsideTouchable(true);
++                if (inu_confirmMode) popupWindow.setTouchModal(false);
+                 popupWindow.setClippingEnabled(true);
+                 popupWindow.setAnimationStyle(R.style.PopupContextAnimation);
+                 popupWindow.setFocusable(true);
+@@ -1002,6 +1016,7 @@ public class ContentPreviewViewer {
+                 popupWindow.setDismissAnimationDuration(150);
+                 popupWindow.setScaleOut(true);
+                 popupWindow.setOutsideTouchable(true);
++                if (inu_confirmMode) popupWindow.setTouchModal(false);
+                 popupWindow.setClippingEnabled(true);
+                 popupWindow.setAnimationStyle(R.style.PopupContextAnimation);
+                 popupWindow.setFocusable(true);
+@@ -1093,10 +1108,15 @@ public class ContentPreviewViewer {
+                         return;
+                     }
+                     int which = (int) v.getTag();
++                    final Object inu_gif = inu_confirmMode && inlineResult != null ? inlineResult : currentDocument != null ? currentDocument : inlineResult;
+                     if (actions.get(which) == 0) {
+-                        delegate.sendGif(currentDocument != null ? currentDocument : inlineResult, parentObject, true, 0, 0);
++                        inu_isSending = true;
++                        delegate.sendGif(inu_gif, parentObject, true, 0, 0);
++                        inu_isSending = false;
+                     } else if (actions.get(which) == 4) {
+-                        delegate.sendGif(currentDocument != null ? currentDocument : inlineResult, parentObject, false, 0, 0);
++                        inu_isSending = true;
++                        delegate.sendGif(inu_gif, parentObject, false, 0, 0);
++                        inu_isSending = false;
+                     } else if (actions.get(which) == 1) {
+                         MediaDataController.getInstance(currentAccount).removeRecentGif(currentDocument);
+                         delegate.gifAddedOrDeleted();
+@@ -1105,15 +1125,17 @@ public class ContentPreviewViewer {
+                         MessagesController.getInstance(currentAccount).saveGif("gif", currentDocument);
+                         delegate.gifAddedOrDeleted();
+                     } else if (actions.get(which) == 3) {
+-                        TLRPC.Document document = currentDocument;
+-                        TLRPC.BotInlineResult result = inlineResult;
+                         Object parent = parentObject;
+                         ContentPreviewViewerDelegate stickerPreviewViewerDelegate = delegate;
+-                        AlertsCreator.createScheduleDatePickerDialog(parentActivity, stickerPreviewViewerDelegate.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> stickerPreviewViewerDelegate.sendGif(document != null ? document : result, parent, notify, scheduleDate, scheduleRepeatPeriod), resourcesProvider);
++                        AlertsCreator.createScheduleDatePickerDialog(parentActivity, stickerPreviewViewerDelegate.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> stickerPreviewViewerDelegate.sendGif(inu_gif, parent, notify, scheduleDate, scheduleRepeatPeriod), resourcesProvider);
+                     } else if (actions.get(which) == 11) {
+-                        delegate.addCaptionToGif(currentDocument != null ? currentDocument : inlineResult, parentObject, true, 0, 0);
++                        delegate.addCaptionToGif(inu_gif, parentObject, true, 0, 0);
++                    }
++                    if (inu_confirmMode) {
++                        closeWithMenu();
++                    } else {
++                        dismissPopupWindow();
+                     }
+-                    dismissPopupWindow();
+                 };
+ 
+                 for (int i = 0; i < items.size(); i++) {
+@@ -1140,6 +1162,7 @@ public class ContentPreviewViewer {
+                 popupWindow.setDismissAnimationDuration(150);
+                 popupWindow.setScaleOut(true);
+                 popupWindow.setOutsideTouchable(true);
++                if (inu_confirmMode) popupWindow.setTouchModal(false);
+                 popupWindow.setClippingEnabled(true);
+                 popupWindow.setAnimationStyle(R.style.PopupContextAnimation);
+                 popupWindow.setFocusable(true);
+@@ -1174,6 +1197,9 @@ public class ContentPreviewViewer {
+                     valueAnimator.setDuration(350);
+                     valueAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                     valueAnimator.start();
++                } else {
++                    currentMoveYProgress = 1.0f;
++                    containerView.invalidate();
+                 }
+             }
+             for (int i = 0; i < previewMenu.getItemsCount(); ++i) {
+@@ -1914,7 +1940,7 @@ public class ContentPreviewViewer {
+                 return;
+             }
+             AndroidUtilities.cancelRunOnUIThread(showSheetRunnable);
+-            AndroidUtilities.runOnUIThread(showSheetRunnable, 2000);
++            AndroidUtilities.runOnUIThread(showSheetRunnable, menuOpenDelay > 0 ? menuOpenDelay : 2000);
+         }
+ 
+         if (centerImage.getLottieAnimation() != null) {
+@@ -1963,6 +1989,19 @@ public class ContentPreviewViewer {
+         return isVisible;
+     }
+ 
++    // sergram: re-tap in confirm-preview mode swaps to the new item without closing the viewer
++    public void inu_resetMenu() {
++        menuVisible = false;
++        if (currentPreviewCell instanceof StickerEmojiCell) {
++            ((StickerEmojiCell) currentPreviewCell).setScaled(false);
++        } else if (currentPreviewCell instanceof StickerCell) {
++            ((StickerCell) currentPreviewCell).setScaled(false);
++        } else if (currentPreviewCell instanceof ContextLinkCell) {
++            ((ContextLinkCell) currentPreviewCell).setScaled(false);
++        }
++        dismissPopupWindow();
++    }
++
+     public void closeWithMenu() {
+         if (reactionsLayout != null) {
+             CustomEmojiReactionsWindow customEmojiReactionsWindow = reactionsLayout.getReactionsWindow();
+@@ -1989,6 +2028,8 @@ public class ContentPreviewViewer {
+         currentQuery = null;
+         delegate = null;
+         isVisible = false;
++        inu_confirmMode = false;
++        inu_isSending = false;
+         AndroidUtilities.runOnUIThread(() -> resourcesProvider = null, 200);
+         if (unlockPremiumView != null) {
+             unlockPremiumView.animate().alpha(0).translationY(AndroidUtilities.dp(56)).setDuration(150).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
+@@ -2139,7 +2180,7 @@ public class ContentPreviewViewer {
+             canvas.restore();
+         }
+ 
+-        if (currentContentType == CONTENT_TYPE_GIF && !isPhotoEditor && slideUpDrawable != null) {
++        if (currentContentType == CONTENT_TYPE_GIF && !isPhotoEditor && !menuVisible && currentMoveYProgress < 1.0f && slideUpDrawable != null) {
+             int w = slideUpDrawable.getIntrinsicWidth();
+             int h = slideUpDrawable.getIntrinsicHeight();
+             int y = (int) (centerImage.getDrawRegion().top - AndroidUtilities.dp(17 + 6 * (currentMoveY / (float) AndroidUtilities.dp(60))));

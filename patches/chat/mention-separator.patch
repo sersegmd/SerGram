@@ -1,0 +1,63 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index f792c99706..718d78104c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -386,6 +386,7 @@ import me.vkryl.core.reference.ReferenceList;
+ import com.sersegmd.sergram.InuConfig;
+ import com.sersegmd.sergram.helpers.chat.ChatHelper;
+ import com.sersegmd.sergram.helpers.chat.ChatActionsHelper;
++import com.sersegmd.sergram.helpers.chat.MentionHelper;
+ 
+ @SuppressWarnings("unchecked")
+ public class ChatActivity extends BaseFragment implements
+@@ -7626,7 +7627,7 @@ public class ChatActivity extends BaseFragment implements
+                 } else {
+                     String username = ChatObject.getPublicUsername(chat);
+                     if (username != null) {
+-                        chatActivityEnterView.replaceWithText(start, len, "@" + username + " ", false);
++                        chatActivityEnterView.replaceWithText(start, len, "@" + username + MentionHelper.separator(null), false);
+                     }
+                 }
+             } else if (object instanceof TLRPC.User) {
+@@ -7635,11 +7636,13 @@ public class ChatActivity extends BaseFragment implements
+                     searchUserMessages(user, null);
+                 } else {
+                     if (UserObject.getPublicUsername(user) != null) {
+-                        chatActivityEnterView.replaceWithText(start, len, "@" + UserObject.getPublicUsername(user) + " ", false);
++                        chatActivityEnterView.replaceWithText(start, len, "@" + UserObject.getPublicUsername(user) + MentionHelper.separator(user), false);
+                     } else {
+                         String name = UserObject.getFirstName(user, false);
+-                        Spannable spannable = new SpannableString(name + " ");
+-                        spannable.setSpan(new URLSpanUserMention("" + user.id, 3), 0, spannable.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++                        String sep = MentionHelper.separator(user);
++                        Spannable spannable = new SpannableString(name + sep);
++                        // sergram: span must stop before the separator comma
++                        spannable.setSpan(new URLSpanUserMention("" + user.id, 3), 0, spannable.length() - sep.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                         chatActivityEnterView.replaceWithText(start, len, spannable, false);
+                     }
+                 }
+@@ -42096,7 +42099,7 @@ public class ChatActivity extends BaseFragment implements
+                 }
+                 String username = ChatObject.getPublicUsername(chat);
+                 if (username != null) {
+-                    sb.append("@").append(username).append(" ");
++                    sb.append("@").append(username).append(MentionHelper.separator(null));
+                 } else {
+                     return;
+                 }
+@@ -42122,11 +42125,12 @@ public class ChatActivity extends BaseFragment implements
+                 }
+                 String username = UserObject.getPublicUsername(user);
+                 if (username != null) {
+-                    sb.append("@").append(username).append(" ");
++                    sb.append("@").append(username).append(MentionHelper.separator(user));
+                 } else {
+                     String name = UserObject.getFirstName(user, false);
+-                    Spannable spannable = new SpannableString(name + " ");
+-                    spannable.setSpan(new URLSpanUserMention("" + user.id, 3), 0, spannable.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++                    String sep = MentionHelper.separator(user);
++                    Spannable spannable = new SpannableString(name + sep);
++                    spannable.setSpan(new URLSpanUserMention("" + user.id, 3), 0, spannable.length() - sep.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                     sb.append(spannable);
+                 }
+                 chatActivityEnterView.setFieldText(sb);

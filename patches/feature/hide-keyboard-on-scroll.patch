@@ -1,0 +1,18 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 5852d5b00c..7c90f4ae83 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -6987,6 +6987,13 @@ public class ChatActivity extends BaseFragment implements
+                         wasManualScroll = true;
+                         scrollingChatListView = true;
+                     } else if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
++                        if (InuConfig.HIDE_KEYBOARD_ON_SCROLL.getValue()) {
++                            if (isKeyboardVisible()) {
++                                AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
++                            } else if (chatActivityEnterView != null) {
++                                chatActivityEnterView.hidePopup(true);
++                            }
++                        }
+                         pollHintCell = null;
+                         wasManualScroll = true;
+                         scrollingFloatingDate = true;

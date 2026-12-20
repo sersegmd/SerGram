@@ -1,0 +1,31 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+index 35c51ce95d..2abf36c2d4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -228,6 +228,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+     @Override
+     public void clearViews() {
+         if (ignoreClearViews) return;
++        if (actionBarVisibleAnimator != null) {
++            actionBarVisibleAnimator.cancel();
++            actionBarVisibleAnimator = null;
++        }
+         super.clearViews();
+     }
+ 
+@@ -595,6 +599,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+         updateActionBarVisible(false, true);
+     }
+     private void updateActionBarVisible(boolean force, boolean animated) {
++        if (simpleActionBar == null) return;
+         final boolean visible;
+         if (searchItem.isSearchFieldVisible2()) {
+             visible = true;
+@@ -637,6 +642,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+     }
+ 
+     private void setActionBarVisibilityFactor(float factor) {
++        if (simpleActionBar == null) return;
+         simpleActionBar.setTitlesAlpha(factor);
+         if (actionBarFadeView != null) {
+             actionBarFadeView.setAlpha(factor);

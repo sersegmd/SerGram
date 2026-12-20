@@ -1,0 +1,22 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java b/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java
+index bd5780e20e..1ebf101b23 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java
+@@ -731,7 +731,7 @@ public class LocaleController {
+         }
+ 
+         systemDefaultLocale = Locale.getDefault();
+-        is24HourFormat = DateFormat.is24HourFormat(ApplicationLoader.applicationContext);
++        is24HourFormat = com.sersegmd.sergram.InuHooks.resolveClockFormat();
+         LocaleInfo currentInfo = null;
+         boolean override = false;
+ 
+@@ -2092,7 +2092,7 @@ public class LocaleController {
+         if (changingConfiguration) {
+             return;
+         }
+-        is24HourFormat = DateFormat.is24HourFormat(ApplicationLoader.applicationContext);
++        is24HourFormat = com.sersegmd.sergram.InuHooks.resolveClockFormat();
+         systemDefaultLocale = newConfig.locale;
+         if (languageOverride != null) {
+             if (currentLocaleInfo != null && localizationExternalSize > 0) {

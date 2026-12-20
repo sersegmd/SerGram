@@ -1,0 +1,88 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+index 9e19d93928..0e74471f2d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -7956,8 +7956,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+                     containerView.requestLayout();
+                 }
+                 com.sersegmd.sergram.helpers.media.PhotoViewerHelper.updateHdrMode(this);
++                com.sersegmd.sergram.helpers.media.AttachmentPreviewHelper.onAttachmentPreviewLoaded(this);
+             }
+-            if (imageReceiver == centerImage && set && placeProvider != null && placeProvider.scaleToFill() && !ignoreDidSetImage && sendPhotoType != SELECT_TYPE_AVATAR && sendPhotoType != SELECT_TYPE_STICKER) {
++            if (imageReceiver == centerImage && set && placeProvider != null && placeProvider.scaleToFill() && !ignoreDidSetImage && sendPhotoType != SELECT_TYPE_AVATAR && sendPhotoType != SELECT_TYPE_STICKER
++                && !com.sersegmd.sergram.helpers.media.AttachmentPreviewHelper.shouldKeepAttachmentZoom(this)) {
+                 if (!wasLayout) {
+                     dontResetZoomOnFirstLayout = true;
+                 } else {
+@@ -12203,6 +12205,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+         if (currentEditMode == mode || (isCurrentVideo && photoProgressViews[0].backgroundState != 3) && !isCurrentVideo && (centerImage.getBitmap() == null || photoProgressViews[0].backgroundState != -1) || changeModeAnimation != null || imageMoveAnimation != null || isCaptionOpen()) {
+             return;
+         }
++        if (com.sersegmd.sergram.helpers.media.AttachmentPreviewHelper.deferAttachmentEdit(this, mode, sendPhotoType)) {
++            return;
++        }
+         if (!isCurrentVideo && currentEditMode == EDIT_MODE_NONE && mode != EDIT_MODE_NONE && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
+             Object object = imagesArrLocals.get(currentIndex);
+             if (object instanceof MediaController.MediaEditState) {
+@@ -16011,6 +16016,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+ 
+         int prevIndex = currentIndex;
+         currentIndex = index;
++        if (prevIndex != index) {
++            com.sersegmd.sergram.helpers.media.AttachmentPreviewHelper.onAttachmentPhotoChanged(this);
++        }
+         setIsAboutToSwitchToIndex(currentIndex, init, animateCaption, force);
+ 
+         boolean isVideo = false;
+@@ -17047,6 +17055,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+                             path = photoEntry.path;
+                         }
+                         int editSize = (int) (AndroidUtilities.getPhotoSize(true) / AndroidUtilities.density);
++                        editSize = com.sersegmd.sergram.helpers.media.AttachmentPreviewHelper.getAttachmentPreviewSize(this, photoEntry, sendPhotoType, editSize);
+                         filter = String.format(Locale.US, "%d_%d", editSize, editSize);
+                     }
+                 } else if (object instanceof TLRPC.BotInlineResult) {
+@@ -18493,6 +18502,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+             qualityPicker.cancelButton.callOnClick();
+             return;
+         }
++        com.sersegmd.sergram.helpers.media.AttachmentPreviewHelper.clearAttachmentPreviews(this);
+         com.sersegmd.sergram.helpers.media.PhotoViewerHelper.clearHdrMode(this);
+         isVisibleOrAnimating = false;
+         openedFullScreenVideo = false;
+@@ -19048,6 +19058,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+     }
+ 
+     public void destroyPhotoViewer() {
++        com.sersegmd.sergram.helpers.media.AttachmentPreviewHelper.clearAttachmentPreviews(this);
+         if (parentActivity == null || windowView == null) {
+             return;
+         }
+@@ -19091,6 +19102,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+     }
+ 
+     private void onPhotoClosed(PlaceProviderObject object) {
++        com.sersegmd.sergram.helpers.media.AttachmentPreviewHelper.clearAttachmentPreviews(this);
+         if (doneButtonPressed) {
+             releasePlayer(true);
+         }
+@@ -19558,6 +19570,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+                     rotate = (float) ((Math.atan2(ev.getY(1) - ev.getY(0), ev.getX(1) - ev.getX(0)) - pinchStartAngle) / Math.PI * 180 + pinchStartRotate);
+                 }
+                 scale = (float) Math.hypot(ev.getX(1) - ev.getX(0), ev.getY(1) - ev.getY(0)) / pinchStartDistance * pinchStartScale;
++                if (scale > 1.0f) {
++                    com.sersegmd.sergram.helpers.media.AttachmentPreviewHelper.upgradeAttachmentPreview(this);
++                }
+                 translationX = (pinchCenterX - getContainerViewWidth() / 2) - ((pinchCenterX - getContainerViewWidth() / 2) - pinchStartX) * (scale / pinchStartScale);
+                 translationY = (pinchCenterY - getContainerViewHeight() / 2) - ((pinchCenterY - getContainerViewHeight() / 2) - pinchStartY) * (scale / pinchStartScale);
+                 updateMinMax(scale);
+@@ -19864,6 +19879,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+         if (scale == newScale && translationX == newTx && translationY == newTy) {
+             return;
+         }
++        if (isZoom && newScale > scale) {
++            com.sersegmd.sergram.helpers.media.AttachmentPreviewHelper.upgradeAttachmentPreview(this);
++        }
+         zoomAnimation = isZoom;
+         animateToScale = newScale;
+         animateToX = newTx;

@@ -1,0 +1,29 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index e6f1f66ed4..1b899746df 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -306,7 +306,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+ 
+ 
+     private ThemeRevealView themeSwitchImageView;
+-    private ImageView themeSwitchSunView;
++    public ImageView themeSwitchSunView;
+     public ActionBarLayout actionBarLayout;
+     private ActionBarLayout layersActionBarLayout;
+     public ActionBarLayout rightActionBarLayout;
+@@ -7298,6 +7298,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+             onResumeStaticCallback.run();
+             onResumeStaticCallback = null;
+         }
++        com.sersegmd.sergram.helpers.theme.ThemeSwitchHelper.recoverStuckOverlay(this);
+         if (Theme.selectedAutoNightType == Theme.AUTO_NIGHT_TYPE_SYSTEM) {
+             Theme.checkAutoNightThemeConditions();
+         }
+@@ -7742,6 +7743,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+                     }
+                     themeSwitchImageView.setImageBitmap(bitmap);
+                     themeSwitchImageView.setVisibility(View.VISIBLE);
++                    com.sersegmd.sergram.helpers.theme.ThemeSwitchHelper.scheduleRecovery(this);
+                     float finalRadius = (float) Math.max(Math.sqrt((w - pos[0]) * (w - pos[0]) + (h - pos[1]) * (h - pos[1])), Math.sqrt(pos[0] * pos[0] + (h - pos[1]) * (h - pos[1])));
+                     float finalRadius2 = (float) Math.max(Math.sqrt((w - pos[0]) * (w - pos[0]) + pos[1] * pos[1]), Math.sqrt(pos[0] * pos[0] + pos[1] * pos[1]));
+                     finalRadius = Math.max(finalRadius, finalRadius2);

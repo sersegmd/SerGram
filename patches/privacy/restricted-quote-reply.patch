@@ -1,0 +1,42 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index 725a85673c..e232c0afa5 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -2692,7 +2692,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                         newMsg.media_unread = true;
+                     }
+                 }
+-                if (replyToTopMsg == null && suggestionParams == null && msgObj.messageOwner.reply_to != null) {
++                if (!forwardFromMyName && replyToTopMsg == null && suggestionParams == null && msgObj.messageOwner.reply_to != null) {
+                     if (
+                         !(msgObj.messageOwner.reply_to.reply_to_peer_id == null || MessageObject.peersEqual(msgObj.messageOwner.reply_to.reply_to_peer_id, msgObj.messageOwner.peer_id)) ||
+                         ids != null && (msgObj.messageOwner.reply_to.flags & 16) != 0 && ids.contains(msgObj.messageOwner.reply_to.reply_to_msg_id)
+@@ -2722,7 +2722,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                 arr.add(newMsg);
+                 StarsController.getInstance(currentAccount).beforeSendingMessage(newMsgObj);
+ 
+-                if (msgObj.replyMessageObject != null) {
++                if (!forwardFromMyName && msgObj.replyMessageObject != null) {
+                     for (int i = 0; i < messages.size(); i++) {
+                         if (messages.get(i).getId() == msgObj.replyMessageObject.getId()) {
+                             newMsgObj.messageOwner.replyMessage = msgObj.replyMessageObject.messageOwner;
+@@ -4585,6 +4585,19 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+             return;
+         }
+ 
++        ArrayList<TLRPC.MessageEntity> inu_replyEntities = entities != null ? entities : new ArrayList<>();
++        String inu_replyPrefix = com.sersegmd.sergram.helpers.restrictions.RestrictedFeaturesHelper.restrictedReplyPrefix(currentAccount, replyQuote, peer, inu_replyEntities);
++        if (inu_replyPrefix != null) {
++            entities = inu_replyEntities;
++            if (message != null) {
++                message = inu_replyPrefix + message;
++            } else if (caption != null) {
++                caption = inu_replyPrefix + caption;
++            }
++            replyToMsg = null;
++            replyQuote = null;
++        }
++
+         if (replyQuote != null && replyQuote.message != null && replyToMsg != null) {
+             replyToMsg = replyQuote.message;
+         }

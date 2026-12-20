@@ -1,0 +1,17 @@
+diff --git a/buildSrc/src/main/kotlin/org/telegram/tasks/TelegramStringsTask.kt b/buildSrc/src/main/kotlin/org/telegram/tasks/TelegramStringsTask.kt
+index add4637c04..345bee00ef 100644
+--- a/buildSrc/src/main/kotlin/org/telegram/tasks/TelegramStringsTask.kt
++++ b/buildSrc/src/main/kotlin/org/telegram/tasks/TelegramStringsTask.kt
+@@ -27,7 +27,11 @@ abstract class TelegramStringsTask : DefaultTask() {
+     companion object {
+         private val GENERATED_EXCLUSIONS = setOf(
+             "AppName",
+-            "AppNameBeta"
++            "AppNameBeta",
++            "EditWidgetChatsInfo",
++            "EditWidgetContactsInfo",
++            "Settings",
++            "AccountSettings"
+         )
+ 
+         private val STABLE_IDS_EXCLUSIONS = setOf(

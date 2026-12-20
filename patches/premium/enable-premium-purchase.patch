@@ -1,0 +1,27 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+index 057b433476..2f6adf05a2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+@@ -40,7 +40,7 @@ public class BuildVars {
+     public static String HUAWEI_APP_ID = "";
+ 
+     // You can use this flag to disable Google Play Billing (If you're making fork and want it to be in Google Play)
+-    public static boolean IS_BILLING_UNAVAILABLE = true;
++    public static boolean IS_BILLING_UNAVAILABLE = false;
+ 
+     // works only on official app ids, disable on your forks
+     public static boolean SUPPORTS_PASSKEYS = true;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PremiumPreviewFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/PremiumPreviewFragment.java
+index 598997c9fc..5df6b1ac68 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PremiumPreviewFragment.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PremiumPreviewFragment.java
+@@ -1178,6 +1178,9 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
+                         launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/" + messagesController.config.premiumBotUsername.get() + "?start=" + source)), (Browser.Progress) null);
+                     } else if (!TextUtils.isEmpty(messagesController.config.premiumInvoiceSlug.get())) {
+                         launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/$" + messagesController.config.premiumInvoiceSlug.get())), (Browser.Progress) null);
++                    } else {
++                        launchActivity.setNavigateToPremiumBot(true);
++                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/PremiumBot?start=" + source)), (Browser.Progress) null);
+                     }
+                 } else {
+                     final Uri uri = Uri.parse(selectedTier.subscriptionOption.bot_url);

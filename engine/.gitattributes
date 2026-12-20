@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.egengine -text
+*.sig -text
+exteragram/**/*.png binary

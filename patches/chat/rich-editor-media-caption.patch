@@ -1,0 +1,20 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/iv/RichEditorListView.java b/TMessagesProj/src/main/java/org/telegram/ui/iv/RichEditorListView.java
+index 99eea18452..d529e78bc1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/iv/RichEditorListView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/iv/RichEditorListView.java
+@@ -4656,6 +4656,7 @@ public class RichEditorListView extends UniversalRecyclerView {
+         final boolean convertToVideo = RichMediaConverter.hasAnimatedMediaEntities(entry);
+         final boolean asVideo = entry.isVideo || convertToVideo;
+         final TL_iv.PageBlock block = asVideo ? new TL_iv.pageBlockVideo() : new TL_iv.pageBlockPhoto();
++        RichCaptionController.ensureCaption(block);
+         final BlockRow row = new BlockRow(block);
+         row.media = newUploadingMedia(entry, path);
+ 
+@@ -4680,6 +4681,7 @@ public class RichEditorListView extends UniversalRecyclerView {
+         final boolean convertToVideo = RichMediaConverter.hasAnimatedMediaEntities(entry);
+         final boolean asVideo = entry.isVideo || convertToVideo;
+         final TL_iv.PageBlock itemBlock = asVideo ? new TL_iv.pageBlockVideo() : new TL_iv.pageBlockPhoto();
++        RichCaptionController.ensureCaption(itemBlock);
+ 
+         if (isGallery(row.block)) {
+             galleryItems(row.block).add(itemBlock);

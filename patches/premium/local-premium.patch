@@ -1,0 +1,113 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index c65ab4097a..57960826c4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -746,7 +746,7 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     public int getMaxUserReactionsCount() {
+-        return getUserConfig().isPremium() ? config.reactionsUserMaxPremium.get() : config.reactionsUserMaxDefault.get();
++        return getUserConfig().isPremium() && !com.sersegmd.sergram.InuConfig.LOCAL_PREMIUM.getValue() ? config.reactionsUserMaxPremium.get() : config.reactionsUserMaxDefault.get();
+     }
+ 
+     public int getChatReactionsCount() {
+@@ -762,10 +762,13 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     public boolean isPremiumUser(TLRPC.User currentUser) {
+-        return currentUser != null && currentUser.premium && !isSupportUser(currentUser);
++        return currentUser != null && (currentUser.premium || (currentUser.self && com.sersegmd.sergram.InuConfig.LOCAL_PREMIUM.getValue())) && !isSupportUser(currentUser);
+     }
+ 
+     public boolean didPressTranscribeButtonEnough() {
++        if (com.sersegmd.sergram.InuConfig.LOCAL_PREMIUM.getValue()) {
++            return true;
++        }
+         return transcribeButtonPressed >= 2;
+     }
+ 
+@@ -2468,6 +2471,8 @@ public class MessagesController extends BaseController implements NotificationCe
+             TLRPC.User user = getUserConfig().getCurrentUser();
+             if (user != null) {
+                 user.emoji_status = new_emoji_status;
++                com.sersegmd.sergram.helpers.LocalPremiumHelper.persistEmojiStatus(new_emoji_status, currentAccount);
++                getUserConfig().saveConfig(true);
+                 getNotificationCenter().postNotificationName(NotificationCenter.userEmojiStatusUpdated, user);
+             }
+         } else {
+@@ -4802,6 +4807,7 @@ public class MessagesController extends BaseController implements NotificationCe
+         if (user == null) {
+             return false;
+         }
++        com.sersegmd.sergram.helpers.LocalPremiumHelper.applyToSelfUser(user, currentAccount);
+         fromCache = fromCache && user.id / 1000 != 333 && user.id != 777000;
+         TLRPC.User oldUser = users.get(user.id);
+         if (oldUser == user && !force) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
+index d734fb07bd..18a71509f2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
+@@ -262,6 +262,7 @@ public class UserConfig extends BaseController {
+     public void setCurrentUser(TLRPC.User user) {
+         synchronized (sync) {
+             TLRPC.User oldUser = currentUser;
++            com.sersegmd.sergram.helpers.LocalPremiumHelper.applyToSelfUser(user, currentAccount);
+             currentUser = user;
+             clientUserId = user.id;
+             checkPremiumSelf(oldUser, user);
+@@ -573,6 +574,9 @@ public class UserConfig extends BaseController {
+     }
+ 
+     public boolean isPremium() {
++        if (com.sersegmd.sergram.InuConfig.LOCAL_PREMIUM.getValue()) {
++            return true;
++        }
+         TLRPC.User user = currentUser;
+         if (user == null) {
+             return false;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/StatusBadgeComponent.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/StatusBadgeComponent.java
+index c3c7917b15..52a795db2b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/StatusBadgeComponent.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/StatusBadgeComponent.java
+@@ -45,7 +45,7 @@ public class StatusBadgeComponent {
+         } else if (user != null && DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0) {
+             statusDrawable.set(DialogObject.getEmojiStatusDocumentId(user.emoji_status), animated);
+             statusDrawable.setColor(colorFilter);
+-        } else if (user != null && user.premium) {
++        } else if (user != null && (user.premium || (user.self && com.sersegmd.sergram.InuConfig.LOCAL_PREMIUM.getValue()))) {
+             statusDrawable.set(PremiumGradient.getInstance().premiumStarDrawableMini, animated);
+             statusDrawable.setColor(colorFilter);
+         } else {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PeerColorActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/PeerColorActivity.java
+index 3067906ef1..c4cc70adec 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PeerColorActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PeerColorActivity.java
+@@ -2065,6 +2065,8 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
+             for (TL_account.updateColor req : colorRequests) {
+                 sendColorRequest(req);
+             }
++            com.sersegmd.sergram.helpers.LocalPremiumHelper.onSelfColorsApplied(me, currentAccount);
++            com.sersegmd.sergram.helpers.LocalPremiumHelper.persistEmojiStatus(me.emoji_status, currentAccount);
+             getMessagesController().putUser(me, false);
+             getUserConfig().saveConfig(true);
+             finishFragment();
+@@ -4225,4 +4227,4 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
+             v.invalidate();
+         }
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+index 010fbee200..428accbaa1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -1178,7 +1178,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+             emojiStatusDrawable.setColor(Theme.getColor(Theme.key_profile_verifiedBackground, resourcesProvider));
+             if (emojiStatusId != null) {
+                 emojiStatusDrawable.set(emojiStatusId, false);
+-            } else if (user != null && user.premium) {
++            } else if (user != null && (user.premium || (user.self && com.sersegmd.sergram.InuConfig.LOCAL_PREMIUM.getValue()))) {
+                 emojiStatusDrawable.set(getContext().getResources().getDrawable(R.drawable.msg_premium_liststar).mutate(), false);
+             } else {
+                 emojiStatusDrawable.set((Drawable) null, false);

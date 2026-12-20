@@ -1,0 +1,102 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+index b3f575cef9..7de4e7455b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+@@ -2124,6 +2124,7 @@ public class MessageObject {
+         currentAccount = accountNum;
+         messageOwner = message;
+         com.sersegmd.sergram.helpers.chat.LocalEditHelper.apply(this);
++        com.sersegmd.sergram.helpers.chat.LocalReactionsHelper.apply(accountNum, message);
+         replyMessageObject = replyToMessage;
+         eventId = eid;
+         wasUnread = !messageOwner.out && messageOwner.unread;
+@@ -4246,6 +4247,11 @@ public class MessageObject {
+         message.flags |= 1048576;
+     }
+ 
++    public static void updateReactions(int account, TLRPC.Message message, TLRPC.TL_messageReactions reactions) {
++        updateReactions(message, reactions);
++        com.sersegmd.sergram.helpers.chat.LocalReactionsHelper.apply(account, message);
++    }
++
+     public boolean hasReactions() {
+         return messageOwner.reactions != null && !messageOwner.reactions.results.isEmpty();
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 30a4cbc237..167beb9a66 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -757,7 +757,7 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     public int getMaxUserReactionsCount() {
+-        return getUserConfig().isPremium() ? config.reactionsUserMaxPremium.get() : config.reactionsUserMaxDefault.get();
++        return com.sersegmd.sergram.helpers.chat.LocalReactionsHelper.maxCount(this, currentAccount);
+     }
+ 
+     public int getChatReactionsCount() {
+@@ -13273,7 +13273,7 @@ public class MessagesController extends BaseController implements NotificationCe
+         if (com.sersegmd.sergram.helpers.chat.ReactionDebugHelper.isEnabled()) {
+             FileLog.d("InuRx edit kept recent reactions did=" + message.dialog_id + " mid=" + message.id + " edit=" + com.sersegmd.sergram.helpers.chat.ReactionDebugHelper.describe(message.reactions) + " recent=" + com.sersegmd.sergram.helpers.chat.ReactionDebugHelper.describe(reactions));
+         }
+-        MessageObject.updateReactions(message, reactions);
++        MessageObject.updateReactions(currentAccount, message, reactions);
+     }
+ 
+     public void inu_ignoreStaleUnreadReactions(long dialogId, int messageId, TLRPC.TL_messageReactions reactions, boolean willCheck) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+index a0ea7ff627..678054824d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+@@ -6193,7 +6193,7 @@ public class MessagesStorage extends BaseController {
+                                 if (com.sersegmd.sergram.helpers.chat.ReactionDebugHelper.isEnabled()) {
+                                     FileLog.d("InuRx db update reactions did=" + dialogId + " mid=" + msgId + " table=" + i + " stored=" + com.sersegmd.sergram.helpers.chat.ReactionDebugHelper.describe(message.reactions) + " incoming=" + com.sersegmd.sergram.helpers.chat.ReactionDebugHelper.describe(reactions));
+                                 }
+-                                MessageObject.updateReactions(message, reactions);
++                                MessageObject.updateReactions(currentAccount, message, reactions);
+                                 SQLitePreparedStatement state;
+                                 if (i == 0) {
+                                     state = database.executeFast("UPDATE messages_v2 SET data = ? WHERE mid = ? AND uid = ?");
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index 7ddff694e7..aaca829e7c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -4045,6 +4045,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+             return;
+         }
+         messageObject.reactionsLastCheckTime = System.currentTimeMillis();
++        visibleReactions = com.sersegmd.sergram.helpers.chat.LocalReactionsHelper.splitForSend(currentAccount, messageObject, visibleReactions);
+         TLRPC.TL_messages_sendReaction req = new TLRPC.TL_messages_sendReaction();
+         if (messageObject.messageOwner.isThreadMessage && messageObject.messageOwner.fwd_from != null) {
+             req.peer = getMessagesController().getInputPeer(messageObject.getFromChatId());
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 961d3c88bb..ee3a24845c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -25310,7 +25310,7 @@ public class ChatActivity extends BaseFragment implements
+                 if (filteredMessagesDict != null) {
+                     MessageObject messageObject = filteredMessagesDict.get(msgId);
+                     if (messageObject != null) {
+-                        MessageObject.updateReactions(messageObject.messageOwner, (TLRPC.TL_messageReactions) args[2]);
++                        MessageObject.updateReactions(currentAccount, messageObject.messageOwner, (TLRPC.TL_messageReactions) args[2]);
+                         messageObject.forceUpdate = true;
+                         messageObject.reactionsChanged = true;
+                     }
+@@ -25320,7 +25320,7 @@ public class ChatActivity extends BaseFragment implements
+                     FileLog.d("InuRx[" + classGuid + "] apply reactions did=" + did + " mid=" + msgId + " found=" + (messageObject != null) + " old=" + (messageObject == null ? null : com.sersegmd.sergram.helpers.chat.ReactionDebugHelper.describe(messageObject.messageOwner.reactions)) + " new=" + com.sersegmd.sergram.helpers.chat.ReactionDebugHelper.describe((TLRPC.TL_messageReactions) args[2]));
+                 }
+                 if (messageObject != null) {
+-                    MessageObject.updateReactions(messageObject.messageOwner, (TLRPC.TL_messageReactions) args[2]);
++                    MessageObject.updateReactions(currentAccount, messageObject.messageOwner, (TLRPC.TL_messageReactions) args[2]);
+                     messageObject.forceUpdate = true;
+                     messageObject.reactionsChanged = true;
+                     updateMessageAnimated(messageObject, true);
+@@ -35502,7 +35502,7 @@ public class ChatActivity extends BaseFragment implements
+     Runnable updateReactionRunnable;
+ 
+     private void showMultipleReactionsPromo(View cell, ReactionsLayoutInBubble.VisibleReaction visibleReaction, int currentChosenReactions) {
+-        if (SharedConfig.multipleReactionsPromoShowed || cell == null || visibleReaction == null || getUserConfig().isPremium()) {
++        if (SharedConfig.multipleReactionsPromoShowed || cell == null || visibleReaction == null || getUserConfig().isPremium() || com.sersegmd.sergram.InuConfig.LOCAL_REACTIONS.getValue()) {
+             return;
+         }
+         if (currentChosenReactions == 1) {

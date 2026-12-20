@@ -1,0 +1,52 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+index a75c38e7e7..9415337a41 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+@@ -3728,6 +3728,22 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+         return playMessage(messageObject, false);
+     }
+ 
++    public boolean inu_isMessagePreparedOnly() {
++        return playingMessageObject != null && audioPlayer == null && videoPlayer == null && !downloadingCurrentMessage;
++    }
++
++    public boolean inu_prepareMessage(final MessageObject messageObject) {
++        if (messageObject == null) {
++            return false;
++        }
++        playingMessageObject = messageObject;
++        downloadingCurrentMessage = false;
++        isPaused = true;
++        lastProgress = 0;
++        NotificationCenter.getInstance(messageObject.currentAccount).postNotificationName(NotificationCenter.messagePlayingPlayStateChanged, messageObject.getId());
++        return true;
++    }
++
+     public boolean playMessage(final MessageObject messageObject, boolean silent) {
+         if (messageObject == null) {
+             return false;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index e466d0106f..d909aa5791 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -4378,8 +4378,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     MediaController.getInstance().currentSavedMusicList = savedMusicList;
+                     MediaController.getInstance().getPlaylist().clear();
+                     MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
+-                    if (!sameList) MediaController.getInstance().playMessage(savedMusicList.list.get(0));
+-                    showDialog(new AudioPlayerAlert(getContext(), getResourceProvider()));
++                    if (!sameList) {
++                        if (com.sersegmd.sergram.InuConfig.DISABLE_PROFILE_MUSIC_AUTOPLAY.getValue()) {
++                            MediaController.getInstance().inu_prepareMessage(savedMusicList.list.get(0));
++                        } else {
++                            MediaController.getInstance().playMessage(savedMusicList.list.get(0));
++                        }
++                    }
++                    showDialog(new AudioPlayerAlert(getContext(), getResourceProvider()), dialog -> {
++                        if (MediaController.getInstance().currentSavedMusicList == savedMusicList && MediaController.getInstance().inu_isMessagePreparedOnly()) {
++                            MediaController.getInstance().cleanup();
++                        }
++                    });
+                 }
+             });
+ 

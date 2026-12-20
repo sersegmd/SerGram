@@ -1,0 +1,13 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+index 5d9db80cbf..55bd30c9de 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+@@ -1348,8 +1348,6 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+                     if (message.getId() == messageObject.getId()) {
+                         imageReceiver = cell.imageReceiver;
+                         cell.getLocationInWindow(coords);
+-                        coords[0] += Math.round(cell.imageReceiver.getImageX());
+-                        coords[1] += Math.round(cell.imageReceiver.getImageY());
+                     }
+                 } else if (view instanceof SharedDocumentCell) {
+                     SharedDocumentCell cell = (SharedDocumentCell) view;

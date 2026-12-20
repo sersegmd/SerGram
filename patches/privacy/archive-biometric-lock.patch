@@ -1,0 +1,24 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index e796c00e13..6cce7a8014 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -7183,6 +7183,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+     public void onResume() {
+         super.onResume();
+         listViewTick();
++        if (com.sersegmd.sergram.helpers.security.ArchiveLockHelper.shouldGate(this, folderId)) {
++            if (fragmentView != null) {
++                fragmentView.setAlpha(0f);
++            }
++            com.sersegmd.sergram.helpers.security.ArchiveLockHelper.gate(getParentActivity(),
++                () -> {
++                    if (fragmentView != null) {
++                        fragmentView.animate().alpha(1f).setDuration(150).start();
++                    }
++                },
++                this::finishFragment
++            );
++        }
+         if (dialogStoriesCell != null) {
+             dialogStoriesCell.onResume();
+         }

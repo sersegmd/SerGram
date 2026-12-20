@@ -1,0 +1,14 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+index bc3e0369f0..686373ed7b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+@@ -811,6 +811,9 @@ public class MessageObject {
+         }
+         isSpoilersRevealed = old.isSpoilersRevealed;
+         isMediaSpoilersRevealed = old.isMediaSpoilersRevealed;
++        expandedQuotes = old.expandedQuotes;
++        expandedExplanation = old.expandedExplanation;
++        factCheckExpanded = old.factCheckExpanded;
+         messageOwner.replyStory = old.messageOwner.replyStory;
+         if (messageOwner.media != null && old.messageOwner.media != null) {
+             messageOwner.media.storyItem = old.messageOwner.media.storyItem;

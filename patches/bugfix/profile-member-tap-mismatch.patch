@@ -1,0 +1,49 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+index 5642841de4..cc698549b4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+@@ -11066,6 +11066,15 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+ 
+         public ChatUsersAdapter(Context context) {
+             mContext = context;
++            setHasStableIds(true);
++        }
++
++        @Override
++        public long getItemId(int position) {
++            if (chatInfo == null || chatInfo.participants.participants.isEmpty()) {
++                return 0;
++            }
++            return chatInfo.participants.participants.get(sortedUsers.isEmpty() ? position : sortedUsers.get(position)).user_id;
+         }
+ 
+         @Override
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 4dfa295085..6555c2a9a4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -4993,10 +4993,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 ReportBottomSheet.openChat(ProfileActivity.this, getDialogId());
+             } else if (position >= membersStartRow && position < membersEndRow) {
+                 TLRPC.ChatParticipant participant;
+-                if (!sortedUsers.isEmpty()) {
+-                    participant = chatInfo.participants.participants.get(sortedUsers.get(position - membersStartRow));
++                if (!visibleSortedUsers.isEmpty()) {
++                    participant = visibleChatParticipants.get(visibleSortedUsers.get(position - membersStartRow));
+                 } else {
+-                    participant = chatInfo.participants.participants.get(position - membersStartRow);
++                    participant = visibleChatParticipants.get(position - membersStartRow);
+                 }
+                 onMemberClick(participant, false, view);
+             } else if (position == addMemberRow) {
+@@ -5543,8 +5543,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     return true;
+                 } else if (position >= membersStartRow && position < membersEndRow) {
+                     final TLRPC.ChatParticipant participant;
+-                    if (!sortedUsers.isEmpty()) {
+-                        participant = visibleChatParticipants.get(sortedUsers.get(position - membersStartRow));
++                    if (!visibleSortedUsers.isEmpty()) {
++                        participant = visibleChatParticipants.get(visibleSortedUsers.get(position - membersStartRow));
+                     } else {
+                         participant = visibleChatParticipants.get(position - membersStartRow);
+                     }

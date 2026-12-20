@@ -1,0 +1,50 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiPacksAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiPacksAlert.java
+index 35a2dfa8eb..e27736656a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiPacksAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiPacksAlert.java
+@@ -1520,6 +1520,16 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
+             } catch (Exception e) {
+                 FileLog.e(e);
+             }
++        } else if (id == 100) {
++            final int index = customEmojiPacks.stickerSets.indexOf(stickerSet);
++            com.sersegmd.sergram.helpers.StickerSetHelper.refreshStickerSet(currentAccount, (FrameLayout) containerView, resourcesProvider, stickerSet, newSet -> {
++                if (index < 0 || index >= customEmojiPacks.stickerSets.size()) {
++                    return;
++                }
++                customEmojiPacks.stickerSets.set(index, newSet);
++                customEmojiPacks.putStickerSet(index, newSet);
++                customEmojiPacks.onUpdate();
++            });
+         }
+     }
+ 
+@@ -1735,6 +1745,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
+                 addView(optionsButton, LayoutHelper.createFrame(40, 40, Gravity.TOP | Gravity.RIGHT, 0, 5, 5 - backgroundPaddingLeft / AndroidUtilities.density, 0));
+                 optionsButton.addSubItem(1, R.drawable.msg_share, LocaleController.getString(R.string.StickersShare));
+                 optionsButton.addSubItem(2, R.drawable.msg_link, LocaleController.getString(R.string.CopyLink));
++                optionsButton.addSubItem(100, R.drawable.msg_retry, LocaleController.getString(R.string.InuRefreshStickerSet));
+                 optionsButton.setOnClickListener(v -> optionsButton.toggleSubMenu());
+                 optionsButton.setDelegate(EmojiPacksAlert.this::onSubItemClick);
+                 optionsButton.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/StickersAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/StickersAlert.java
+index 69d24ed36a..c6fc8604e7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/StickersAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/StickersAlert.java
+@@ -1123,6 +1123,7 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
+         containerView.addView(optionsButton, LayoutHelper.createFrame(40, 40, Gravity.TOP | Gravity.RIGHT, 0, 5, 5, 0));
+         optionsButton.addSubItem(1, R.drawable.msg_share, LocaleController.getString(R.string.StickersShare));
+         optionsButton.addSubItem(2, R.drawable.msg_link, LocaleController.getString(R.string.CopyLink));
++        optionsButton.addSubItem(100, R.drawable.msg_retry, LocaleController.getString(R.string.InuRefreshStickerSet));
+ 
+         optionsButton.setOnClickListener(v -> {
+             checkOptions();
+@@ -1424,6 +1425,8 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
+                 dismiss();
+                 MediaDataController.getInstance(currentAccount).toggleStickerSet(getContext(), stickerSet, 1, parentFragment, false, false);
+             });
++        } else if (id == 100) {
++            com.sersegmd.sergram.helpers.StickerSetHelper.refreshStickerSet(currentAccount, (FrameLayout) containerView, resourcesProvider, stickerSet, this::updateStickerSet);
+         }
+     }
+ 

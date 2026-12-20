@@ -1,0 +1,35 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+index fa9cb2c543..798216c0ee 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+@@ -1418,7 +1418,15 @@ public class FilterTabsView extends FrameLayout {
+     }
+ 
+     public int getNextPageId(boolean forward) {
+-        return positionToId.get(currentPosition + (forward ? 1 : -1), -1);
++        int nextPos = currentPosition + (forward ? 1 : -1);
++        if (nextPos < 0 || nextPos >= tabs.size()) {
++            if (com.sersegmd.sergram.InuConfig.FOLDERS_INFINITE_SWIPE.getValue() && !tabs.isEmpty()) {
++                nextPos = forward ? 0 : tabs.size() - 1;
++                return positionToId.get(nextPos, -1);
++            }
++            return -1;
++        }
++        return positionToId.get(nextPos, -1);
+     }
+ 
+     public void removeTabs() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index 2542688dee..573896c718 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -13942,6 +13942,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             return true;
+         }
+ 
++        if (com.sersegmd.sergram.InuConfig.FOLDERS_INFINITE_SWIPE.getValue() && filterTabsView != null && filterTabsView.getTabsCount() >= 2) {
++            return false;
++        }
+         final boolean isFirstTab = filterTabsView == null || filterTabsView.getTabsCount() < 2 || filterTabsView.getCurrentTabId() == filterTabsView.getFirstTabId();
+         final boolean isLastTab = filterTabsView == null || filterTabsView.getTabsCount() < 2 || filterTabsView.getCurrentTabId() == filterTabsView.getLastTabId();
+         final int chatSwipeAction = SharedConfig.getChatSwipeAction(currentAccount);

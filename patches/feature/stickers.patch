@@ -1,0 +1,85 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index 9697d6db8a..e6953d138e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -266,6 +266,7 @@ import java.util.Locale;
+ import java.util.Stack;
+ import java.util.concurrent.atomic.AtomicReference;
+ 
++import com.sersegmd.sergram.InuConfig;
+ import me.vkryl.android.animator.BoolAnimator;
+ import me.vkryl.android.animator.FactorAnimator;
+ import me.vkryl.core.BitwiseUtils;
+@@ -9018,9 +9019,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                     float maxHeight;
+                     int maxWidth;
+                     if (AndroidUtilities.isTablet()) {
+-                        maxHeight = maxWidth = (int) (AndroidUtilities.getMinTabletSide() * 0.4f);
++                        maxHeight = maxWidth = (int) (AndroidUtilities.getMinTabletSide() * (0.4f + (InuConfig.STICKER_SIZE.getValue() - 14.0f) / 40));
+                     } else {
+-                        maxHeight = maxWidth = (int) (Math.min(getParentWidth(), AndroidUtilities.displaySize.y) * 0.5f);
++                        maxHeight = maxWidth = (int) (Math.min(getParentWidth(), AndroidUtilities.displaySize.y) * (0.5f + (InuConfig.STICKER_SIZE.getValue() - 14.0f) / 30));
+                     }
+                     String filter;
+                     if (messageObject.isAnimatedEmoji() || messageObject.isDice()) {
+@@ -9135,6 +9136,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                     } else {
+                         photoImage.setImage(null, null, thumb, null, messageObject, 0);
+                     }
++                    if (messageObject.useCustomPhoto) {
++                        photoImage.setImageBitmap(getResources().getDrawable(R.drawable.sticker));
++                    }
+                     if (!reactionsLayoutInBubble.isSmall) {
+                         reactionsLayoutInBubble.measure(maxWidth + dp(36), currentMessageObject.isOutOwner() && (currentMessageObject.isAnimatedEmoji() || currentMessageObject.isAnyKindOfSticker()) ? Gravity.RIGHT : Gravity.LEFT);
+                         reactionsLayoutInBubble.drawServiceShaderBackground = 1f;
+@@ -15867,6 +15871,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+         } else {
+             signWidth = 0;
+         }
++        if ((messageObject.isSticker() || messageObject.isAnimatedSticker() && !messageObject.isAnimatedEmoji()) && InuConfig.STICKER_TIME_MODE.isHideTime()) {
++            timeWidth -= timeTextWidth;
++            timeTextWidth = 0;
++            currentTimeString = "";
++        }
+     }
+ 
+     protected boolean shouldDrawSelectionOverlay() {
+@@ -21667,6 +21676,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+         if (!drawFromPinchToZoom && delegate != null && delegate.getPinchToZoomHelper() != null && delegate.getPinchToZoomHelper().isInOverlayModeFor(this) && shouldDrawTimeOnMedia()) {
+             return;
+         }
++        if (currentMessageObject != null && (currentMessageObject.isSticker() || currentMessageObject.isAnimatedSticker() && !currentMessageObject.isAnimatedEmoji()) && !isDrawSelectionBackground() && (InuConfig.STICKER_TIME_MODE.isHideFull() || !currentMessageObject.isOut() && InuConfig.STICKER_TIME_MODE.isHideIncoming())) {
++            return;
++        }
+         if (currentMessageObject != null && currentMessageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
+             return;
+         }
+@@ -21748,6 +21760,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+         if ((!drawTime || groupPhotoInvisible) && shouldDrawTimeOnMedia() || timeLayout == null || (currentMessageObject.deleted && currentPosition != null) || currentMessageObject.type == MessageObject.TYPE_PHONE_CALL) {
+             return;
+         }
++        if (shouldDrawTimeOnMedia() && currentMessageObject.isAnyKindOfSticker() && !currentMessageObject.isOutOwner() && timeWidth <= 0) {
++            return;
++        }
+         if (currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
+             Theme.chat_timePaint.setColor(
+                 ColorUtils.blendARGB(
+@@ -21858,7 +21873,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+             if (effectId != 0) {
+                 timeX -= dp(14 + 4);
+             }
+-            float x1 = timeX - dp(bigRadius ? 6 : 4);
++            boolean compactStickerTime = currentMessageObject != null && (currentMessageObject.isSticker() || currentMessageObject.isAnimatedSticker() && !currentMessageObject.isAnimatedEmoji()) && InuConfig.STICKER_TIME_MODE.isHideTime();
++            float x1 = timeX - dp(bigRadius ? 6 : compactStickerTime ? 2 : 4);
+             float offsetX = (currentMessageObject != null && currentMessageObject.isAnyKindOfSticker()) ? dp(2) : 0;
+             float timeY;
+             if (documentAttachType == DOCUMENT_ATTACH_TYPE_ROUND && (currentMessageObject == null || !currentMessageObject.isRoundOnce())) {
+@@ -21868,7 +21884,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+             }
+             float y1 = timeY - dp(23);
+             float timeHeight = Math.max(dp(17), Theme.chat_timePaint.getTextSize() + dp(5));
+-            rect.set(x1 - offsetX, y1, offsetX + x1 + timeWidth + dp((bigRadius ? 12 : 8) + (currentMessageObject.isOutOwner() ? 20 + (currentMessageObject.type == MessageObject.TYPE_EMOJIS ? 4 : 0) : 0)), y1 + timeHeight);
++            rect.set(x1 - offsetX, y1, offsetX + x1 + timeWidth + dp((bigRadius ? 12 : compactStickerTime ? 4 : 8) + (currentMessageObject.isOutOwner() ? 20 + (currentMessageObject.type == MessageObject.TYPE_EMOJIS ? 4 : 0) : 0)), y1 + timeHeight);
+ 
+             if (groupMedia != null) {
+                 groupMedia.drawBlurRect(canvas, rect, r, .5f * timeAlpha * alpha);

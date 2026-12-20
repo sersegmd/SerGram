@@ -1,0 +1,31 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index a358c24689..bd765eb69d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -4166,7 +4166,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                     }
+                     updateVisibleRows(MessagesController.UPDATE_MASK_SELECT_DIALOG);
+                     updateCounters(false);
+-                    selectedDialogsCountTextView.setNumber(selectedDialogs.size(), true);
++                    if (selectedDialogsCountTextView != null) selectedDialogsCountTextView.setNumber(selectedDialogs.size(), true);
+                 } else if (id == pin || id == read || id == delete || id == clear || id == mute || id == archive || id == block || id == archive2 || id == pin2) {
+                     performSelectedDialogsAction(selectedDialogs, id, true, false);
+                 }
+@@ -6982,7 +6982,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+     }
+ 
+     private void createActionMode(String tag) {
+-        if (actionBar.actionModeIsExist(tag)) {
++        if (actionBar.actionModeIsExist(tag) && selectedDialogsCountTextView != null && selectedDialogsCountTextView.getParent() == actionBar.getActionMode()) {
+             return;
+         }
+         final ActionBarMenu actionMode = actionBar.createActionMode(false, tag);
+@@ -10813,7 +10813,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             }
+         }
+         updateCounters(false);
+-        selectedDialogsCountTextView.setNumber(selectedDialogs.size(), updateAnimated);
++        if (selectedDialogsCountTextView != null) selectedDialogsCountTextView.setNumber(selectedDialogs.size(), updateAnimated);
+     }
+ 
+     private void closeSearch() {

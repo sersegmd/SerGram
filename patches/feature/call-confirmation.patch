@@ -1,0 +1,34 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/voip/VoIPHelper.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/voip/VoIPHelper.java
+index cb6f2e2a7f..fdac0e829e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/voip/VoIPHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/voip/VoIPHelper.java
+@@ -74,7 +74,11 @@ public class VoIPHelper {
+ 
+ 	private static final int VOIP_SUPPORT_ID = 4244000;
+ 
+-	public static void startCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance) {
++    public static void startCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance) {
++        inu_startCall(user, videoCall, canVideoCall, activity, userFull, accountInstance, false);
++    }
++
++	public static void inu_startCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance, boolean confirmed) {
+ 		if (accountInstance == null ? MessagesController.getInstance(UserConfig.selectedAccount).isFrozen() : accountInstance.getMessagesController().isFrozen()) {
+ 			AccountFrozenAlert.show(accountInstance == null ? UserConfig.selectedAccount : accountInstance.getCurrentAccount());
+ 			return;
+@@ -103,6 +107,16 @@ public class VoIPHelper {
+ 			return;
+ 		}
+ 
++        if (!confirmed && com.sersegmd.sergram.InuConfig.CALL_CONFIRMATION.getValue()) {
++            new AlertDialog.Builder(activity)
++                .setTitle(LocaleController.getString(R.string.InuCallConfirmationTitle))
++                .setMessage(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.InuCallConfirmationText, ContactsController.formatName(user.first_name, user.last_name))))
++                .setPositiveButton(LocaleController.getString(R.string.OK), (dialog, which) -> inu_startCall(user, videoCall, canVideoCall, activity, userFull, accountInstance, true))
++                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
++                .show();
++            return;
++        }
++
+ 		if (Build.VERSION.SDK_INT >= 23) {
+ 			int code;
+ 			ArrayList<String> permissions = new ArrayList<>();

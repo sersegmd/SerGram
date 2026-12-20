@@ -1,0 +1,14 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
+index 82ee75b30d..40a164aa45 100755
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
+@@ -3718,6 +3718,9 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
+ 			final boolean enableNs = !(sysNsAvailable && serverConfig.useSystemNs);
+ 			final String logFilePath = BuildVars.DEBUG_VERSION ? VoIPHelper.getLogFilePath("voip" + privateCall.id) : VoIPHelper.getLogFilePath("" + privateCall.id, false);
+ 			final String statsLogFilePath = VoIPHelper.getLogFilePath("" + privateCall.id, true);
++			if (com.sersegmd.sergram.InuConfig.FORCE_RELAY_CALLS.getValue()) {
++				privateCall.p2p_allowed = false;
++			}
+ 			final Instance.Config config = new Instance.Config(initializationTimeout, receiveTimeout, voipDataSaving, privateCall.p2p_allowed, enableAec, enableNs, true, false, serverConfig.enableStunMarking, logFilePath, statsLogFilePath, privateCall.protocol.max_layer, privateCall.custom_parameters == null ? "" : privateCall.custom_parameters.data);
+ 			lastLogFilePath = logFilePath;
+ 

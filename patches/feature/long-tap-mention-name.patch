@@ -1,0 +1,28 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index e26b4a8afa..547371555d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -7703,7 +7703,7 @@ public class ChatActivity extends BaseFragment implements
+             }
+         });
+         mentionContainer.getListView().setOnItemLongClickListener((view, position) -> {
+-            if (getParentActivity() == null || !mentionContainer.getAdapter().isLongClickEnabled()) {
++            if (getParentActivity() == null) {
+                 return false;
+             }
+             if (position == 0 || mentionContainer.getAdapter().isBannedInline()) {
+@@ -7711,6 +7711,14 @@ public class ChatActivity extends BaseFragment implements
+             }
+             position--;
+             Object object = mentionContainer.getAdapter().getItem(position);
++            if (object instanceof TLRPC.User) {
++                int start = mentionContainer.getAdapter().getResultStartPosition();
++                int len = mentionContainer.getAdapter().getResultLength();
++                return ChatHelper.maybeHandleMentionLongTap(this, chatActivityEnterView, (TLRPC.User) object, start, len);
++            }
++            if (!mentionContainer.getAdapter().isLongClickEnabled()) {
++                return false;
++            }
+             if (object instanceof MentionsAdapter.EphemeralCommand) {
+                 MentionsAdapter.EphemeralCommand ephemeralCommand = (MentionsAdapter.EphemeralCommand) object;
+                 if (mentionContainer.getAdapter().isBotCommands()) {

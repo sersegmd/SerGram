@@ -1,0 +1,13 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
+index f197048675..6f420981be 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
+@@ -417,7 +417,7 @@ public class ActionBarMenuItem extends FrameLayout {
+             View child = popupLayout.getItemAt(a);
+             Object tag = child.getTag();
+             // the items of the menu, and rows with an action of their own (a nested page)
+-            if (tag instanceof Integer ? (Integer) tag >= 100 : !child.hasOnClickListeners()) {
++            if (tag instanceof Integer ? child.getTag(R.id.object_tag) != null : !child.hasOnClickListeners()) {
+                 continue;
+             }
+             // the items are in a scrolled list inside the popup: relative to their own parent

@@ -1,0 +1,28 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
+index d62503a02c..cba37843fc 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
+@@ -321,8 +321,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+             int width = MeasureSpec.getSize(widthMeasureSpec);
+             int height = MeasureSpec.getSize(heightMeasureSpec);
+             boolean isPortrait = height > width;
+-            if (wasPortrait != isPortrait && isInPreviewMode()) {
+-                finishPreviewFragment();
++            if (wasPortrait != isPortrait && isInPreviewMode() && !inu_previewFinishPosted) {
++                inu_previewFinishPosted = true;
++                AndroidUtilities.runOnUIThread(() -> {
++                    inu_previewFinishPosted = false;
++                    finishPreviewFragment();
++                });
+             }
+             wasPortrait = isPortrait;
+ 
+@@ -587,6 +591,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+     private boolean previewOpenAnimationInProgress;
+     private ColorDrawable previewBackgroundDrawable;
+ 
++    private boolean inu_previewFinishPosted;
++
+     public LayoutContainer containerView;
+     public LayoutContainer containerViewBack;
+     public LayoutContainer sheetContainer;

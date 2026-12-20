@@ -1,0 +1,12 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+index 0f19e8d0e3..962bb15604 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -8168,6 +8168,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+         if (isCaptionOpen()) {
+             return;
+         }
++        applyCaption();
+         if (placeProvider != null && !doneButtonPressed) {
+             if (sendPhotoType == SELECT_TYPE_AVATAR) {
+                 if (!confirmed && setAvatarFor != null) {

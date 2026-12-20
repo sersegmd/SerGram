@@ -1,0 +1,22 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 72317417cb..30a4cbc237 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -757,7 +757,7 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     public int getMaxUserReactionsCount() {
+-        return getUserConfig().isPremium() && !com.sersegmd.sergram.InuConfig.LOCAL_PREMIUM.getValue() ? config.reactionsUserMaxPremium.get() : config.reactionsUserMaxDefault.get();
++        return getUserConfig().isPremium() ? config.reactionsUserMaxPremium.get() : config.reactionsUserMaxDefault.get();
+     }
+ 
+     public int getChatReactionsCount() {
+@@ -4827,7 +4827,7 @@ public class MessagesController extends BaseController implements NotificationCe
+         if (user == null) {
+             return false;
+         }
+-        com.sersegmd.sergram.helpers.LocalPremiumHelper.applyToSelfUser(user, currentAccount);
++        com.sersegmd.sergram.helpers.LocalPremiumHelper.applyToSelfUser(user, currentAccount, fromCache);
+         com.sersegmd.sergram.helpers.badges.BadgeRegistry.applyTo(user);
+         com.sersegmd.sergram.helpers.profile.LocalNameHelper.applyTo(user, currentAccount);
+         fromCache = fromCache && user.id / 1000 != 333 && user.id != 777000;

@@ -1,0 +1,103 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java b/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
+index 3b4a611fcd..807dd1e4d6 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
+@@ -247,7 +247,7 @@ public class TranslateController extends BaseController {
+         if (value && !currentValue) {
+             translatingDialogs.put(dialogId, true);
+             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogTranslate, dialogId, true);
+-            com.sersegmd.sergram.helpers.translate.engine.SerTranslate.resetDialog(dialogId);
++            com.sersegmd.sergram.helpers.translate.engine.SerTranslate.resetDialog(currentAccount, dialogId);
+             notified = true;
+         } else if (!value && currentValue) {
+             translatingDialogs.put((Long) dialogId, false);
+@@ -365,7 +365,8 @@ public class TranslateController extends BaseController {
+     }
+ 
+     public String getDialogTranslateTo(long dialogId) {
+-        String lang = translateDialogLanguage.get(dialogId);
++        String lang = com.sersegmd.sergram.helpers.translate.TranslationPreferences.incoming(currentAccount, dialogId);
++        if (lang == null) lang = translateDialogLanguage.get(dialogId);
+         if (lang == null) {
+             lang = com.sersegmd.sergram.helpers.translate.TranslateHelper.currentTargetLanguage();
+             if (lang.equals(getDialogDetectedLanguage(dialogId))) {
+@@ -384,6 +385,7 @@ public class TranslateController extends BaseController {
+         }
+ 
+         boolean wasTranslating = isTranslatingDialog(dialogId);
++        com.sersegmd.sergram.helpers.translate.TranslationPreferences.syncIncoming(currentAccount, dialogId, language);
+ 
+         if (wasTranslating) {
+             AndroidUtilities.runOnUIThread(() -> {
+@@ -401,7 +403,7 @@ public class TranslateController extends BaseController {
+         }
+ 
+         cancelTranslations(dialogId);
+-        com.sersegmd.sergram.helpers.translate.engine.SerTranslate.resetDialog(dialogId);
++        com.sersegmd.sergram.helpers.translate.engine.SerTranslate.resetDialog(currentAccount, dialogId);
+         synchronized (this) {
+             translatingDialogs.put(dialogId, false);
+         }
+@@ -906,9 +908,7 @@ public class TranslateController extends BaseController {
+         // sergram: keep the fork's own shadow state (translated link previews, manual-translate
+         // marker, kept-original body) in sync with whatever stock just invalidated above
+         com.sersegmd.sergram.helpers.translate.TranslateHelper.clearState(messageObject);
+-        com.sersegmd.sergram.helpers.translate.engine.SerTranslate.unfailMessage(
+-            dialogId, messageObject.getId(),
+-            messageObject.messageOwner.voiceTranscriptionOpen && messageObject.messageOwner.voiceTranscriptionFinal);
++        com.sersegmd.sergram.helpers.translate.engine.SerTranslate.unfailMessage(currentAccount, dialogId, messageObject.getId());
+         getMessagesStorage().updateMessageCustomParams(dialogId, messageObject.messageOwner);
+         AndroidUtilities.runOnUIThread(() -> {
+             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.messageTranslated, messageObject, false, isTranslatingDialog(dialogId));
+@@ -964,7 +964,6 @@ public class TranslateController extends BaseController {
+ 
+     public void cleanup() {
+         cancelAllTranslations();
+-        com.sersegmd.sergram.helpers.translate.engine.SerTranslate.cancelAll();
+         resetTranslatingDialogsCache();
+ 
+         translatingDialogs.clear();
+@@ -1190,7 +1189,7 @@ public class TranslateController extends BaseController {
+ 
+         // SerGram: route to third-party providers when one is selected.
+         if (com.sersegmd.sergram.helpers.translate.engine.SerTranslate.handle(
+-            dialogId, message.getId(), isTranscription, source.text, message.messageOwner.entities, language, callback, currentAccount)) {
++            dialogId, message.getId(), isTranscription, source.text, source.entities, language, callback, currentAccount)) {
+             return;
+         }
+ 
+@@ -1787,6 +1786,7 @@ public class TranslateController extends BaseController {
+         if (messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.summarizedOpen)
+             return loadingSummarizations.contains(Objects.hash(messageObject.getDialogId(), messageObject.getId(), isTranslatingDialog(messageObject.getDialogId()) ? 1 : 0));
+         if (com.sersegmd.sergram.helpers.translate.engine.SerTranslate.isInFlight(
++            currentAccount,
+             messageObject != null ? messageObject.getDialogId() : 0,
+             messageObject != null ? messageObject.getId() : 0,
+             messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.voiceTranscriptionOpen && messageObject.messageOwner.voiceTranscriptionFinal
+@@ -1813,7 +1813,7 @@ public class TranslateController extends BaseController {
+             return false;
+         }
+         final boolean isTranscription = messageObject.messageOwner != null && messageObject.messageOwner.voiceTranscriptionOpen && messageObject.messageOwner.voiceTranscriptionFinal;
+-        if (com.sersegmd.sergram.helpers.translate.engine.SerTranslate.isInFlight(messageObject.getDialogId(), messageObject.getId(), isTranscription)) {
++        if (com.sersegmd.sergram.helpers.translate.engine.SerTranslate.isInFlight(currentAccount, messageObject.getDialogId(), messageObject.getId(), isTranscription)) {
+             return true;
+         }
+         synchronized (this) {
+@@ -1832,7 +1832,7 @@ public class TranslateController extends BaseController {
+     }
+ 
+     public void cancelAllTranslations() {
+-        com.sersegmd.sergram.helpers.translate.engine.SerTranslate.cancelAll();
++        com.sersegmd.sergram.helpers.translate.engine.SerTranslate.cancelAll(currentAccount);
+         synchronized (this) {
+             for (ArrayList<PendingTranslation> translations : pendingTranslations.values()) {
+                 if (translations != null) {
+@@ -1890,7 +1890,7 @@ public class TranslateController extends BaseController {
+     }
+ 
+     public void cancelTranslations(long dialogId) {
+-        com.sersegmd.sergram.helpers.translate.engine.SerTranslate.cancelDialog(dialogId);
++        com.sersegmd.sergram.helpers.translate.engine.SerTranslate.cancelDialog(currentAccount, dialogId);
+         synchronized (this) {
+             ArrayList<PendingTranslation> translations = pendingTranslations.get(dialogId);
+             if (translations != null) {

@@ -1,0 +1,22 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index 84fb28954f..5a3961b8c2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -3725,6 +3725,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                 }
+                 com.sersegmd.sergram.helpers.chat.LinkPreviewSpoilerHelper.onTextSpoilerRevealed(this);
+                 invalidate();
++                invalidateOutbounds();
+             }));
+             if (explanationLayout != null) {
+                 for (MessageObject.TextLayoutBlock block : explanationLayout.textLayoutBlocks) {
+@@ -14468,6 +14469,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+ 
+                     if (needDrawTextDefault) {
+                         SpoilerEffect.renderWithRipple(this, invalidateSpoilersParent, blockSpoilersColor, 0, block.spoilersPatchedTextLayout, 0, block.textLayout, block.spoilers, canvas, currentPosition != null);
++                        if (!block.spoilers.isEmpty() && block.spoilers.get(0).getRippleProgress() != -1) {
++                            invalidateOutbounds();
++                        }
+                     }
+                     Emoji.emojiDrawingYOffset = 0;
+                 } catch (Exception e) {

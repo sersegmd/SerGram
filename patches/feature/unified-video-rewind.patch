@@ -1,0 +1,27 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+index f0c13095cc..32f9f0907c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -21182,20 +21182,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+             }
+             float x = longPressX;
+             int width = getContainerViewWidth();
+-            if (total > 180 * 1000) {
+-                boolean forward;
+-                if (x >= width / 3 * 2) {
+-                    forward = true;
+-                } else if (x < width / 3) {
+-                    forward = false;
+-                } else {
+-                    return;
+-                }
+-                longVideoPlayerRewinder.startRewind(videoPlayer, forward, currentVideoSpeed);
+-            } else {
+-                final boolean forward = x > width / 3;
+-                videoPlayerRewinder.startRewind(videoPlayer, forward, longPressX, currentVideoSpeed, seekSpeedDrawable);
+-            }
++            final boolean forward = x > width / 3;
++            videoPlayerRewinder.startRewind(videoPlayer, forward, longPressX, currentVideoSpeed, seekSpeedDrawable);
+         }
+     }
+ 

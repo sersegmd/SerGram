@@ -1,0 +1,52 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index f4740233aa..b786b81c40 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -7433,6 +7433,15 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     public void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, boolean forAll, int mode, boolean cacheOnly, long taskId, TLObject taskRequest, int topicId, boolean movedToScheduled, int movedToScheduledMessageId) {
++        // inu_ chunk to dodge server 100-id limit on TL_*_deleteMessages; secret-chat randoms only travel with first chunk
++        if (taskId == 0 && taskRequest == null && !cacheOnly && messages != null && messages.size() > 100) {
++            int total = messages.size();
++            for (int i = 100; i < total; i += 100) {
++                ArrayList<Integer> chunk = new ArrayList<>(messages.subList(i, Math.min(i + 100, total)));
++                deleteMessages(chunk, null, null, dialogId, forAll, mode, false, 0, null, topicId, false, 0);
++            }
++            messages = new ArrayList<>(messages.subList(0, 100));
++        }
+         final boolean scheduled = mode == ChatActivity.MODE_SCHEDULED;
+         final boolean quickReplies = mode == ChatActivity.MODE_QUICK_REPLIES;
+         final boolean welcomeMessages = mode == ChatActivity.MODE_WELCOME_MESSAGES;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index b035fc1e14..12e5718e0e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -1835,11 +1835,7 @@ public class ChatActivity extends BaseFragment implements
+                         return;
+                     }
+                     if (messageObject.contentType == 0) {
+-                        if (selected && selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= 100) {
+-                            limitReached = true;
+-                        } else {
+-                            limitReached = false;
+-                        }
++                        limitReached = false;
+                         RecyclerView.ViewHolder holder = chatListView.findViewHolderForAdapterPosition(position);
+                         if (holder != null && holder.itemView instanceof ChatMessageCell) {
+                             processRowSelect(holder.itemView, false, x, y);
+@@ -20612,14 +20608,6 @@ public class ChatActivity extends BaseFragment implements
+                     }
+                 }
+             } else {
+-                if (selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= 100) {
+-                    AndroidUtilities.shakeView(selectedMessagesCountTextView);
+-                    Vibrator vibrator = (Vibrator) ApplicationLoader.applicationContext.getSystemService(Context.VIBRATOR_SERVICE);
+-                    if (vibrator != null) {
+-                        vibrator.vibrate(200);
+-                    }
+-                    return;
+-                }
+                 selectedMessagesIds[index].put(messageObject.getId(), messageObject);
+                 if (!isReport()) {
+                     if ((messageObject.type == MessageObject.TYPE_TEXT || messageObject.isAnimatedEmoji() || messageObject.caption != null) && !(messageObject.messageOwner != null && messageObject.messageOwner.noforwards)) {

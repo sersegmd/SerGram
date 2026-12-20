@@ -1,0 +1,116 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsAdapter.java
+index a7206a9583..6d996d1fb1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsAdapter.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsAdapter.java
+@@ -1266,7 +1266,8 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
+         int toIndex = fixPosition(toPosition);
+         TLRPC.Dialog fromDialog = dialogs.get(fromIndex);
+         TLRPC.Dialog toDialog = dialogs.get(toIndex);
+-        if (dialogsType == 7 || dialogsType == 8) {
++        if (com.sersegmd.sergram.helpers.dialogs.PinHelper.swapLocalPins(currentAccount, folderId, dialogsType == 7 || dialogsType == 8 ? MessagesController.getInstance(currentAccount).selectedDialogFilter[dialogsType == 8 ? 1 : 0] : null, fromDialog.id, toDialog.id)) {
++        } else if (dialogsType == 7 || dialogsType == 8) {
+             MessagesController.DialogFilter filter = MessagesController.getInstance(currentAccount).selectedDialogFilter[dialogsType == 8 ? 1 : 0];
+             int idx1 = filter.pinnedDialogs.get(fromDialog.id);
+             int idx2 = filter.pinnedDialogs.get(toDialog.id);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/DownscaleScrollableNoiseSuppressor.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/DownscaleScrollableNoiseSuppressor.java
+index 6b32179d49..a671d89678 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/DownscaleScrollableNoiseSuppressor.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/DownscaleScrollableNoiseSuppressor.java
+@@ -149,6 +149,7 @@ public class DownscaleScrollableNoiseSuppressor {
+         }
+ 
+         public void setPrimaryEffectBlur(float radius) {
++            radius *= com.sersegmd.sergram.InuConfig.LIQUID_GLASS_BLUR.getValue() / 100f;
+             final float downsampledRadiusX = downscaleRadius(radius, scaleX);
+             final float downsampledRadiusY = downscaleRadius(radius, scaleY);
+             setPrimaryEffect(RenderEffect.createBlurEffect(
+@@ -159,6 +160,7 @@ public class DownscaleScrollableNoiseSuppressor {
+         }
+ 
+         public void setPrimaryEffectBlur(float radius, RenderEffect secondEffect) {
++            radius *= com.sersegmd.sergram.InuConfig.LIQUID_GLASS_BLUR.getValue() / 100f;
+             final float downsampledRadiusX = downscaleRadius(radius, scaleX);
+             final float downsampledRadiusY = downscaleRadius(radius, scaleY);
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+index 0116170d4c..6387f5a762 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -1288,7 +1288,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+                     thickness,
+                     boundProps.liquidIntensity,
+                     boundProps.liquidIndex,
+-                    backgroundColor,
++                    Theme.multAlpha(backgroundColor, com.sersegmd.sergram.InuConfig.LIQUID_GLASS_TINT.getValue() / 100f),
+                     originX - sL, originY - sT,
+                     downsample
+                 );
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index 061f5916f4..fc9ccad713 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -2567,6 +2567,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             if (dialog == null || !isDialogPinned(dialog) || DialogObject.isFolderDialogId(dialogId)) {
+                 return false;
+             }
++            if (source.itemView instanceof DialogCell && !com.sersegmd.sergram.helpers.dialogs.PinHelper.canMove(currentAccount, folderId, viewPages[0].dialogsType == 7 || viewPages[0].dialogsType == 8 ? getMessagesController().selectedDialogFilter[viewPages[0].dialogsType == 8 ? 1 : 0] : null, ((DialogCell) source.itemView).getDialogId(), dialogId)) {
++                return false;
++            }
+             int fromIndex = source.getAdapterPosition();
+             int toIndex = target.getAdapterPosition();
+             if (parentPage.listView.getItemAnimator() == null) {
+@@ -4564,6 +4567,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                             dialogCell.avatarImage.getImageX(), dialogCell.avatarImage.getImageY(),
+                             dialogCell.avatarImage.getImageX2(), dialogCell.avatarImage.getImageY2()
+                     );
++                    long dialogId = dialogCell.getDialogId();
++                    if (com.sersegmd.sergram.InuConfig.DIALOG_AVATAR_OPENS_PROFILE.getValue() && dialogId != 0 && !DialogObject.isEncryptedDialog(dialogId) && AndroidUtilities.rectTmp.contains(x, y)) {
++                        Bundle args = new Bundle();
++                        if (dialogId < 0) {
++                            args.putLong("chat_id", -dialogId);
++                        } else {
++                            args.putLong("user_id", dialogId);
++                        }
++                        presentFragment(new ProfileActivity(args));
++                        return;
++                    }
+                 }
+                 onItemClick(view, position, viewPage.dialogsAdapter, x, y);
+             });
+@@ -7349,6 +7363,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+     public void onResume() {
+         super.onResume();
+         listViewTick();
++        checkUi_itemOptionsVisibility();
+         if (com.sersegmd.sergram.helpers.security.ArchiveLockHelper.shouldGate(this, folderId)) {
+             if (fragmentView != null) {
+                 fragmentView.setAlpha(0f);
+@@ -14602,10 +14617,27 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         final float factor1 = 1f - animatorSearchVisible.getFloatValue();
+         final float factor2 = 1f - getRightSlidingProgress();
+         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
+-        final float factor = factor1 * factor2 * factor3;
++        final float factor = factor1 * factor2 * factor3 * (inu_hasOptionsItems() ? 1f : 0f);
+         FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
+     }
+ 
++    private boolean inu_hasOptionsItems() {
++        if (optionsItem == null || isArchive() || communityId != 0) return true;
++        final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
++        final boolean proxyVisible = proxyMenuSubItem != null && (preferences.getBoolean("proxy_enabled", false) && !TextUtils.isEmpty(preferences.getString("proxy_ip", ""))
++                || getMessagesController().blockedCountry && !SharedConfig.proxyList.isEmpty());
++        final boolean walletAvailable = getMessagesController().config.walletAvailable.get();
++        if (!walletAvailable) {
++            TLRPC.TL_attachMenuBots menuBots = MediaDataController.getInstance(currentAccount).getAttachMenuBots();
++            if (menuBots != null && menuBots.bots != null) {
++                for (TLRPC.TL_attachMenuBot bot : menuBots.bots) {
++                    if (bot.show_in_side_menu) return true;
++                }
++            }
++        }
++        return com.sersegmd.sergram.helpers.menu.DialogsMenuHelper.hasMainItems(walletAvailable, proxyVisible);
++    }
++
+     private void checkUi_itemPasscodeVisibility() {
+         final float factor0 = SharedConfig.passcodeHash.isEmpty() ? 0 : 1;
+         final float factor1 = 1f - animatorSearchVisible.getFloatValue();

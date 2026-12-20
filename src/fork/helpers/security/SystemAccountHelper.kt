@@ -1,0 +1,44 @@
+package com.sersegmd.sergram.helpers.security
+
+import android.accounts.AccountManager
+import com.sersegmd.sergram.InuConfig
+import org.telegram.messenger.ApplicationLoader
+import org.telegram.messenger.ContactsController
+import org.telegram.messenger.UserConfig
+
+object SystemAccountHelper {
+    private const val ACCOUNT_TYPE = "com.sersegmd.sergram"
+
+    @JvmStatic
+    fun isHidden(): Boolean = InuConfig.HIDE_SYSTEM_ACCOUNT.value
+
+    // sergram: a hidden account has no system account either
+    @JvmStatic
+    fun isHidden(account: Int): Boolean = isHidden() || PasscodeHelper.isAccountHidden(account)
+
+    // sergram: call on the global queue, removeAccount is async and checkAppAccount already runs there
+    @JvmStatic
+    fun purgeIfHidden(): Boolean {
+        if (!isHidden()) return false
+        try {
+            val am = AccountManager.get(ApplicationLoader.applicationContext)
+            for (account in am.getAccountsByType(ACCOUNT_TYPE)) {
+                try {
+                    am.removeAccount(account, null, null)
+                } catch (_: Exception) {
+                }
+            }
+        } catch (_: Throwable) {
+        }
+        return true
+    }
+
+    @JvmStatic
+    fun onToggled() {
+        for (account in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+            if (UserConfig.getInstance(account).isClientActivated) {
+                ContactsController.getInstance(account).checkAppAccount()
+            }
+        }
+    }
+}

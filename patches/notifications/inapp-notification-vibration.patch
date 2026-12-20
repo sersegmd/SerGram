@@ -1,0 +1,13 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+index 8fc6ff30ee..c2eb13c71a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+@@ -4080,7 +4080,7 @@ public class NotificationsController extends BaseController implements Notificat
+                     }
+                     newSettingsHash = Utilities.MD5(newSettings.toString());
+                     newSettings.setLength(0);
+-                    if (isInApp && importance != channelImportance) {
++                    if (isInApp && (importance != channelImportance || !isEmptyVibration(vibrationPattern) != vibrate)) {
+                         shouldOverwrite = true;
+                     } else if (!newSettingsHash.equals(settings)) {
+                         SharedPreferences.Editor editor = null;

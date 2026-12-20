@@ -1,0 +1,73 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ArticleViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/ArticleViewer.java
+index 1e0ec4c8fa..25fe403a5d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ArticleViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ArticleViewer.java
+@@ -2001,6 +2001,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
+             int count = webPage.cached_page.blocks.size();
+             for (int a = 0; a < count; a++) {
+                 TL_iv.PageBlock block = webPage.cached_page.blocks.get(a);
++                if (com.sersegmd.sergram.helpers.translate.InstantViewHelper.shouldHideBlock(block)) continue;
+                 if (a == 0) {
+                     block.first = true;
+                     if (block instanceof TL_iv.pageBlockCover) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index a96c7d9d9a..9697d6db8a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -6484,7 +6484,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                     drawSideButton = 2;
+                 }
+             }
+-            drawSummarizeButton = TranslateController.isSummarizable(messageObject);
++            drawSummarizeButton = !com.sersegmd.sergram.InuConfig.HIDE_MESSAGE_SUMMARY.getValue() && TranslateController.isSummarizable(messageObject);
+             if (isCompactMode()) {
+                 // no share/go-to side buttons in compact mode; comments and sponsored actions have no other entry point
+                 if (drawSideButton == 1 || drawSideButton == 2) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/CaptionPhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/CaptionPhotoViewer.java
+index 46f6f866bf..340da3b602 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/CaptionPhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/CaptionPhotoViewer.java
+@@ -529,7 +529,7 @@ public class CaptionPhotoViewer extends CaptionContainerView {
+ 
+     private boolean shownAiButton;
+     private void showAiButton(boolean show_) {
+-        final boolean show = show_;
++        final boolean show = show_ && !com.sersegmd.sergram.InuConfig.HIDE_AI_EDITOR.getValue();
+ 
+         if (shownAiButton == show) return;
+         if (show) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index b0057d603f..a70d8b3d4a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -7629,7 +7629,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 AndroidUtilities.runOnUIThread(() -> showAutoRewriteHint(false), 320);
+             });
+             aiItem = true;
+-        } else if (canOpenAiEditor()) {
++        } else if (canOpenAiEditor() && !com.sersegmd.sergram.InuConfig.HIDE_AI_REWRITE_MENU.getValue()) {
+             options.add(0, menuAiIcon(), getString(R.string.AIRewriteWithAI), Theme.key_actionBarDefaultSubmenuItemIcon, Theme.key_actionBarDefaultSubmenuItem, () -> {
+                 if (messageSendPreview != null) {
+                     messageSendPreview.dismiss(false);
+@@ -8791,7 +8791,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+ 
+     private boolean shownAiButton;
+     private void showAiButton(boolean show_) {
+-        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()); // [DICTATION] the styles island replaces it
++        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()) && !com.sersegmd.sergram.InuConfig.HIDE_AI_EDITOR.getValue(); // [DICTATION] the styles island replaces it
+ 
+         if (shownAiButton == show) return;
+         if (show) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+index 464ba9186f..83a15d1368 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -8234,7 +8234,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+ 
+     private boolean shownAiButton;
+     private void showAiButton(boolean show_) {
+-        final boolean show = show_ && (baseFragment instanceof ChatActivity && !((ChatActivity) baseFragment).isSecretChat());
++        final boolean show = show_ && (baseFragment instanceof ChatActivity && !((ChatActivity) baseFragment).isSecretChat()) && !com.sersegmd.sergram.InuConfig.HIDE_AI_EDITOR.getValue();
+ 
+         if (shownAiButton == show) return;
+         if (show) {

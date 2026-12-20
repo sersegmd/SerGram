@@ -1,0 +1,16 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+index 325594a286..65883380cc 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+@@ -9656,7 +9656,11 @@ public class MediaDataController extends BaseController {
+                     }
+                 }
+             }
++            if (com.sersegmd.sergram.InuConfig.SUGGEST_CUSTOM_EMOJI_AFTER.getValue()) {
++            result.addAll(animatedResult);
++            } else {
+             result.addAll(0, animatedResult);
++            }
+             if (onDone != null) {
+                 onDone.run();
+             }

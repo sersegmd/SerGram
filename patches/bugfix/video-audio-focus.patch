@@ -1,0 +1,45 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/VideoPlayer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/VideoPlayer.java
+index ebee685438..416eefb5a8 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/VideoPlayer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/VideoPlayer.java
+@@ -1350,6 +1350,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
+ 
+     public void releasePlayer(boolean async) {
+         activePlayers.remove(playerId);
++        inu_audioFocus.release();
+         if (player != null) {
+             player.release();
+             player = null;
+@@ -1643,6 +1644,12 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
+     }
+ 
+ 
++    private final com.sersegmd.sergram.helpers.media.TransientAudioFocus inu_audioFocus = new com.sersegmd.sergram.helpers.media.TransientAudioFocus(this);
++
++    public void inu_setTransientAudioFocus(boolean enabled) {
++        inu_audioFocus.setEnabled(enabled);
++    }
++
+     private boolean handleAudioFocus = false;
+     public void handleAudioFocus(boolean handleAudioFocus) {
+         this.handleAudioFocus = handleAudioFocus;
+@@ -1688,6 +1695,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
+     @Override
+     public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
+         maybeReportPlayerState();
++        inu_audioFocus.onPlayerStateChanged(playWhenReady, playbackState);
+         if (playWhenReady && playbackState == Player.STATE_READY && !isMuted() && shouldPauseOther) {
+             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.playerDidStartPlaying, this);
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+index 0756d7a76a..f0c13095cc 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -10677,6 +10677,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+                     }
+                 };
+                 videoPlayer.setOnQualityChangeListener(this::updateQualityItems);
++                videoPlayer.inu_setTransientAudioFocus(SharedConfig.pauseMusicOnMedia && currentMessageObject != null && currentMessageObject.isVideo());
+                 newPlayerCreated = true;
+             }
+             if (videoTextureView != null) {

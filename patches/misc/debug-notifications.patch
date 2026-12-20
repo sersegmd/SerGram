@@ -1,0 +1,70 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+index d28e9cd890..5ec0e7dd66 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+@@ -1221,6 +1221,7 @@ public class NotificationsController extends BaseController implements Notificat
+             for (int a = 0; a < messageObjects.size(); a++) {
+                 MessageObject messageObject = messageObjects.get(a);
+                 if (com.sersegmd.sergram.helpers.NotificationsHelper.shouldSuppressMessageNotification(messageObject)) {
++                    com.sersegmd.sergram.helpers.NotificationDebugHelper.onPushMessageSkipped(messageObject.getDialogId(), messageObject.getId(), "fork suppression");
+                     com.sersegmd.sergram.helpers.NotificationsHelper.removeFromNotifications(messageObject);
+                     continue;
+                 }
+@@ -5400,6 +5401,7 @@ public class NotificationsController extends BaseController implements Notificat
+                 }
+             }
+ 
++            com.sersegmd.sergram.helpers.NotificationDebugHelper.onAvatarResolved(currentAccount, dialogId, "dialog", chat != null ? chat : user, avatarFile);
+             if (chat != null) {
+                 Person.Builder personBuilder = new Person.Builder().setName(name);
+                 if (avatarFile != null && avatarFile.exists() && Build.VERSION.SDK_INT >= 28) {
+@@ -5608,6 +5610,9 @@ public class NotificationsController extends BaseController implements Notificat
+ 
+                     if (person == null || !TextUtils.equals(person.getName(), personName)) {
+                         Person.Builder personBuilder = new Person.Builder().setName(personName);
++                        if (!preview[0] || DialogObject.isEncryptedDialog(dialogId) || Build.VERSION.SDK_INT < 28) {
++                            com.sersegmd.sergram.helpers.NotificationDebugHelper.onPersonIconSkipped(dialogId, "preview=" + preview[0]);
++                        }
+                         if (preview[0] && !DialogObject.isEncryptedDialog(dialogId) && Build.VERSION.SDK_INT >= 28) {
+                             File avatar = null;
+                             if (DialogObject.isUserDialog(dialogId) || isChannel) {
+@@ -5624,6 +5629,7 @@ public class NotificationsController extends BaseController implements Notificat
+                                 if (sender != null && sender.photo != null && sender.photo.photo_small != null && sender.photo.photo_small.volume_id != 0 && sender.photo.photo_small.local_id != 0) {
+                                     avatar = getFileLoader().getPathToAttach(sender.photo.photo_small, true);
+                                 }
++                                com.sersegmd.sergram.helpers.NotificationDebugHelper.onAvatarResolved(currentAccount, dialogId, "sender" + fromId, sender, avatar);
+                             }
+                             if (avatar == null && dialogId == UserObject.VERIFY && messageObject.getForwardedFromId() != null) {
+                                 if (uid >= 0) {
+@@ -6038,6 +6044,7 @@ public class NotificationsController extends BaseController implements Notificat
+             }
+             FileLog.d("showExtraNotifications: holders["+a+"].call()");
+             holder.call();
++            com.sersegmd.sergram.helpers.NotificationDebugHelper.onNotificationPosted(holder.id, holder.dialogId);
+             if (!unsupportedNotificationShortcut() && !ids.isEmpty()) {
+                 ShortcutManagerCompat.removeDynamicShortcuts(ApplicationLoader.applicationContext, ids);
+             }
+@@ -6135,8 +6142,8 @@ public class NotificationsController extends BaseController implements Notificat
+                 });
+                 IconCompat icon = IconCompat.createWithBitmap(bitmap);
+                 personBuilder.setIcon(icon);
+-            } catch (Throwable ignore) {
+-
++            } catch (Throwable e) {
++                com.sersegmd.sergram.helpers.NotificationDebugHelper.onAvatarDecodeFailed(dialogId, avatar, e);
+             }
+         }
+         return personBuilder;
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerController.java b/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerController.java
+index 856ace4aba..74b8c99508 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerController.java
+@@ -473,6 +473,8 @@ public class PushListenerController {
+                                 }
+                                 if (msg_id > currentReadValue) {
+                                     processNotification = true;
++                                } else {
++                                    com.sersegmd.sergram.helpers.NotificationDebugHelper.onPushSkippedAsRead(dialogId, msg_id, currentReadValue);
+                                 }
+                             } else if (random_id != 0) {
+                                 if (!MessagesStorage.getInstance(account).checkMessageByRandomId(random_id)) {

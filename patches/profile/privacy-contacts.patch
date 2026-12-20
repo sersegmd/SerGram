@@ -1,0 +1,40 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index e31ac8f7f7..323225fcd9 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -4818,6 +4818,7 @@ public class MessagesController extends BaseController implements NotificationCe
+         com.sersegmd.sergram.helpers.profile.LocalNameHelper.applyTo(user, currentAccount);
+         fromCache = fromCache && user.id / 1000 != 333 && user.id != 777000;
+         TLRPC.User oldUser = users.get(user.id);
++        if (!fromCache) com.sersegmd.sergram.helpers.profile.ContactChangesHelper.onUserChanged(currentAccount, oldUser, user);
+         if (oldUser == user && !force) {
+             return false;
+         }
+@@ -5830,6 +5831,7 @@ public class MessagesController extends BaseController implements NotificationCe
+                         }
+                     }
+                     com.sersegmd.sergram.helpers.profile.LocalNameHelper.applyTo(userFull, currentAccount);
++                    com.sersegmd.sergram.helpers.profile.ContactChangesHelper.onFullUserChanged(currentAccount, user.id, fullUsers.get(user.id), userFull);
+                     fullUsers.put(user.id, userFull);
+                     final boolean contactBlockedChanged = syncUserContactBlocked(user.id, userFull);
+                     getTranslateController().updateDialogFull(user.id);
+@@ -6115,6 +6117,7 @@ public class MessagesController extends BaseController implements NotificationCe
+             settings.business_bot_manage_url = "https://telegram.org/";
+         }
+         editor.apply();
++        com.sersegmd.sergram.helpers.chat.UserInfoSaverHelper.onSavePeerSettings(currentAccount, dialogId, settings);
+         userPeerSettings.put(dialogId, settings);
+         if (spamChanged) {
+             getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+@@ -6254,9 +6257,9 @@ public class MessagesController extends BaseController implements NotificationCe
+     public TLRPC.PeerSettings getPeerSettings(long dialogId) {
+         TLRPC.UserFull userFull = getUserFull(dialogId);
+         if (userFull != null && userFull.settings != null) {
+-            return userFull.settings;
++            return com.sersegmd.sergram.helpers.chat.UserInfoSaverHelper.onGetPeerSettings(currentAccount, dialogId, userFull.settings);
+         }
+-        return userPeerSettings.get(dialogId);
++        return com.sersegmd.sergram.helpers.chat.UserInfoSaverHelper.onGetPeerSettings(currentAccount, dialogId, userPeerSettings.get(dialogId));
+     }
+ 
+     public void loadPeerSettings(TLRPC.User currentUser, TLRPC.Chat currentChat) {

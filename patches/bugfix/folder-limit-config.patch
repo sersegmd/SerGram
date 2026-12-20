@@ -1,0 +1,38 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FiltersListBottomSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FiltersListBottomSheet.java
+index a4500a807e..8275cbbe12 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FiltersListBottomSheet.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FiltersListBottomSheet.java
+@@ -247,6 +247,11 @@ public class FiltersListBottomSheet extends BottomSheet implements NotificationC
+             }
+         });
+         listView.setOnItemClickListener((view, position) -> {
++            if (adapter.getItem(position) == null && com.sersegmd.sergram.helpers.dialogs.FolderHelper.isFolderLimitReached(currentAccount)) {
++                dismiss();
++                fragment.showDialog(new org.telegram.ui.Components.Premium.LimitReachedBottomSheet(fragment, fragment.getParentActivity(), org.telegram.ui.Components.Premium.LimitReachedBottomSheet.TYPE_FOLDERS, currentAccount, null));
++                return;
++            }
+             delegate.didSelectFilter(adapter.getItem(position), view instanceof BottomSheet.BottomSheetCell ? ((BottomSheet.BottomSheetCell) view).isChecked() : false);
+             if (inu_dialog != null && adapter.getItem(position) != null) {
+                 adapter.notifyItemChanged(position);
+@@ -420,7 +425,7 @@ public class FiltersListBottomSheet extends BottomSheet implements NotificationC
+         @Override
+         public int getItemCount() {
+             int count = dialogFilters.size();
+-            if (count < 10) {
++            if (fragment.getMessagesController().getDialogFilters().size() < fragment.getMessagesController().dialogFiltersLimitPremium) {
+                 count++;
+             }
+             return count;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/FiltersSetupActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/FiltersSetupActivity.java
+index 030644db23..46e71855ad 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/FiltersSetupActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/FiltersSetupActivity.java
+@@ -659,7 +659,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
+         ArrayList<TLRPC.TL_dialogFilterSuggested> suggestedFilters = getMessagesController().suggestedFilters;
+         ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
+         items.add(ItemInner.asHint());
+-        if (!suggestedFilters.isEmpty() && dialogFilters.size() < 10) {
++        if (!suggestedFilters.isEmpty() && !com.sersegmd.sergram.helpers.dialogs.FolderHelper.isFolderLimitReached(currentAccount)) {
+             int start = items.size();
+             items.add(ItemInner.asHeader(LocaleController.getString(R.string.FilterRecommended)));
+             for (int i = 0; i < suggestedFilters.size(); ++i) {

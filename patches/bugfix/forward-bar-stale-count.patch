@@ -1,0 +1,18 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 9de87b5f9d..4b45341dc4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -16243,6 +16243,13 @@ public class ChatActivity extends BaseFragment implements
+                 if (messagePreviewParams.isEmpty() && editingMessageObject == null) {
+                     messagePreviewParams = null;
+                 }
++                if (messagePreviewParams != null && messagePreviewParams.forwardMessages != null) {
++                    ArrayList<MessageObject> selectedToForward = new ArrayList<>();
++                    messagePreviewParams.forwardMessages.getSelectedMessages(selectedToForward);
++                    if (!selectedToForward.isEmpty() && selectedToForward.size() < messageObjectsToForward.size()) {
++                        messageObjectsToForward = selectedToForward;
++                    }
++                }
+                 editingMessageObject = null;
+                 chatActivityEnterView.setEditingMessageObject(null, null, false);
+                 forbidForwardingWithDismiss = false;

@@ -1,0 +1,48 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+index 1d05735d79..421d0a3a23 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+@@ -99,7 +99,7 @@ import java.util.List;
+ import java.util.Locale;
+ import java.util.Map;
+ import java.util.concurrent.CountDownLatch;
+-import java.util.function.Consumer;
++import java.util.function.Consumer;import com.sersegmd.sergram.helpers.NotificationsHelper;
+ 
+ public class NotificationsController extends BaseController implements NotificationCenter.NotificationCenterDelegate {
+ 
+@@ -1139,6 +1139,7 @@ public class NotificationsController extends BaseController implements Notificat
+ 
+             for (int a = 0; a < messageObjects.size(); a++) {
+                 MessageObject messageObject = messageObjects.get(a);
++                if (com.sersegmd.sergram.helpers.NotificationsHelper.shouldSuppressMessageNotification(messageObject)) continue;
+                 if (messageObject.messageOwner != null && (messageObject.isImportedForward() ||
+                         messageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetMessagesTTL ||
+                         messageObject.messageOwner.silent && (messageObject.messageOwner.action instanceof TLRPC.TL_messageActionContactSignUp || messageObject.messageOwner.action instanceof TLRPC.TL_messageActionUserJoined)) ||
+@@ -4178,7 +4179,7 @@ public class NotificationsController extends BaseController implements Notificat
+     }
+ 
+     private void showOrUpdateNotification(boolean notifyAboutLast) {
+-        if (!getUserConfig().isClientActivated() || pushMessages.isEmpty() && storyPushMessages.isEmpty() || !SharedConfig.showNotificationsForAllAccounts && currentAccount != UserConfig.selectedAccount) {
++        if (!getUserConfig().isClientActivated() || pushMessages.isEmpty() && storyPushMessages.isEmpty() || NotificationsHelper.shouldSuppressNotifications(currentAccount) || !SharedConfig.showNotificationsForAllAccounts && currentAccount != UserConfig.selectedAccount) {
+             dismissNotification();
+             return;
+         }
+@@ -4662,7 +4663,7 @@ public class NotificationsController extends BaseController implements Notificat
+             PendingIntent contentIntent = PendingIntent.getActivity(ApplicationLoader.applicationContext, 0, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_ONE_SHOT);
+ 
+             mBuilder.setContentTitle(name)
+-                    .setSmallIcon(R.drawable.notification)
++                    .setSmallIcon(NotificationsHelper.smallIconRes())
+                     .setAutoCancel(true)
+                     .setNumber(total_unread_count)
+                     .setContentIntent(contentIntent)
+@@ -5665,7 +5666,7 @@ public class NotificationsController extends BaseController implements Notificat
+ 
+             NotificationCompat.Builder builder = new NotificationCompat.Builder(ApplicationLoader.applicationContext)
+                     .setContentTitle(name)
+-                    .setSmallIcon(R.drawable.notification)
++                    .setSmallIcon(NotificationsHelper.smallIconRes())
+                     .setContentText(text.toString())
+                     .setAutoCancel(true)
+                     .setNumber(dialogKey.story ? storyPushMessages.size() : messageObjects.size())

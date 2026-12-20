@@ -1,0 +1,69 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
+index 8a30663f93..c0445b30ca 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
+@@ -128,6 +128,9 @@ public abstract class BaseFragment {
+ 
+         public boolean onAttachedBackPressed();
+         public boolean showDialog(Dialog dialog);
++        default boolean inu_showDialog(Dialog dialog, Dialog.OnDismissListener onDismissListener) {
++            return showDialog(dialog);
++        }
+ 
+         public void setKeyboardHeightFromParent(int keyboardHeight);
+ 
+@@ -992,7 +995,7 @@ public abstract class BaseFragment {
+         if (sheetsStack != null) {
+             for (int i = sheetsStack.size() - 1; i >= 0; --i) {
+                 if (sheetsStack.get(i).isShown()) {
+-                    if (sheetsStack.get(i).showDialog(dialog)) {
++                    if (sheetsStack.get(i).inu_showDialog(dialog, onDismissListener)) {
+                         return dialog;
+                     }
+                 }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/PremiumPreviewBottomSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/PremiumPreviewBottomSheet.java
+index c27b9a8ac0..8baaec32d7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/PremiumPreviewBottomSheet.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/PremiumPreviewBottomSheet.java
+@@ -207,11 +207,19 @@ public class PremiumPreviewBottomSheet extends BottomSheetWithRecyclerListView i
+ 
+     @Override
+     public boolean showDialog(Dialog dialog) {
++        return inu_showDialog(dialog, null);
++    }
++
++    @Override
++    public boolean inu_showDialog(Dialog dialog, Dialog.OnDismissListener onDismissListener) {
+         if (iconTextureView != null) {
+             iconTextureView.setDialogVisible(true);
+         }
+         starParticlesView.setPaused(true);
+         dialog.setOnDismissListener(dialog1 -> {
++            if (onDismissListener != null) {
++                onDismissListener.onDismiss(dialog1);
++            }
+             if (iconTextureView != null) {
+                 iconTextureView.setDialogVisible(false);
+             }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/StoryViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/StoryViewer.java
+index cdea1292ec..436e697364 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/StoryViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/StoryViewer.java
+@@ -1898,9 +1898,17 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
+ 
+     @Override
+     public boolean showDialog(Dialog dialog) {
++        return inu_showDialog(dialog, null);
++    }
++
++    @Override
++    public boolean inu_showDialog(Dialog dialog, Dialog.OnDismissListener onDismissListener) {
+         try {
+             currentDialog = dialog;
+             dialog.setOnDismissListener(dialog1 -> {
++                if (onDismissListener != null) {
++                    onDismissListener.onDismiss(dialog1);
++                }
+                 if (dialog1 == currentDialog) {
+                     currentDialog = null;
+                     updatePlayingMode();

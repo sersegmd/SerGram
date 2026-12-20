@@ -1,0 +1,81 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/BotHelpCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/BotHelpCell.java
+index 3a3c8d0d34..f0ebadd10e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/BotHelpCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/BotHelpCell.java
+@@ -94,6 +94,9 @@ public class BotHelpCell extends View {
+ 
+     private boolean animating;
+ 
++    public Runnable inu_onPhotoClick;
++    private boolean inu_photoPressed;
++
+     public interface BotHelpCellDelegate {
+         void didPressUrl(String url);
+     }
+@@ -242,6 +245,10 @@ public class BotHelpCell extends View {
+         }
+     }
+ 
++    public ImageReceiver inu_getPhotoImage() {
++        return isPhotoVisible && !"setup".equals(currentPhotoKey) ? imageReceiver : null;
++    }
++
+     public CharSequence getText() {
+         if (textLayout == null) {
+             return null;
+@@ -254,6 +261,19 @@ public class BotHelpCell extends View {
+         float x = event.getX();
+         float y = event.getY();
+ 
++        if (event.getAction() == MotionEvent.ACTION_DOWN) {
++            inu_photoPressed = inu_onPhotoClick != null && inu_getPhotoImage() != null && imageReceiver.isInsideImage(x - getSideMenuWidth() / 2f, y);
++        }
++        if (inu_photoPressed) {
++            if (event.getAction() == MotionEvent.ACTION_UP) {
++                inu_onPhotoClick.run();
++            }
++            if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
++                inu_photoPressed = false;
++            }
++            return true;
++        }
++
+         boolean result = false;
+         if (textLayout != null) {
+             if (event.getAction() == MotionEvent.ACTION_DOWN || pressedLink != null && event.getAction() == MotionEvent.ACTION_UP) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index a72721846f..b3029d0b0e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -21598,6 +21598,8 @@ public class ChatActivity extends BaseFragment implements
+                         }
+                     }
+                 }
++            } else if (view instanceof BotHelpCell && messageObject == null && fileLocation == null) {
++                imageReceiver = ((BotHelpCell) view).inu_getPhotoImage();
+             }
+ 
+             if (imageReceiver != null) {
+@@ -21608,6 +21610,9 @@ public class ChatActivity extends BaseFragment implements
+                 view.getLocationInWindow(coords);
+                 PhotoViewer.PlaceProviderObject object = new PhotoViewer.PlaceProviderObject();
+                 object.viewX = coords[0];
++                if (view instanceof BotHelpCell) {
++                    object.viewX += ((BotHelpCell) view).getSideMenuWidth() / 2;
++                }
+                 object.viewY = coords[1] - 0 + view.getPaddingTop();
+                 object.parentView = chatListView;
+                 object.animatingImageView = null;
+@@ -39595,6 +39600,12 @@ public class ChatActivity extends BaseFragment implements
+                         return ChatActivity.this.getSideMenuWidth();
+                     }
+                 };
++                ((BotHelpCell) view).inu_onPhotoClick = () -> com.sersegmd.sergram.helpers.chat.BotDescriptionMediaHelper.openMedia(ChatActivity.this, currentUser == null ? null : botInfo.get(currentUser.id), new PhotoViewer.EmptyPhotoViewerProvider() {
++                    @Override
++                    public PhotoViewer.PlaceProviderObject getPlaceForPhoto(MessageObject messageObject, TLRPC.FileLocation fileLocation, int index, boolean needPreview, boolean closing) {
++                        return ChatActivity.this.getPlaceForPhoto(null, null, index, needPreview, true);
++                    }
++                });
+                 ((BotHelpCell) view).setDelegate(url -> {
+                     if (url.startsWith("@")) {
+                         getMessagesController().openByUserName(url.substring(1), ChatActivity.this, 0);

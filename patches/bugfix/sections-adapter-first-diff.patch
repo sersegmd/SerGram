@@ -1,0 +1,32 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+index 8f9e56ddaf..3d17d7d72d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+@@ -335,6 +335,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
+         private int count;
+ 
+         private ArrayList<Integer> hashes = new ArrayList<>();
++        private boolean hashesComputed;
+ 
+         public void cleanupCache() {
+             if (sectionCache == null) {
+@@ -452,9 +453,10 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
+ 
+         public void update(boolean diff) {
+             ArrayList<Integer> oldHashes = new ArrayList<>(hashes);
++            boolean hadHashes = hashesComputed;
+             updateHashes();
+ 
+-            if (diff) {
++            if (diff && hadHashes) {
+                 DiffUtil.calculateDiff(new DiffUtil.Callback() {
+                     @Override
+                     public int getOldListSize() {
+@@ -484,6 +486,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
+         public void updateHashes() {
+             cleanupCache();
+ 
++            hashesComputed = true;
+             hashes.clear();
+ 
+             for (int i = 0, N = internalGetSectionCount(); i < N; i++) {

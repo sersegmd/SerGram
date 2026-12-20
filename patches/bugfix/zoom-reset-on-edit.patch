@@ -1,0 +1,22 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+index 8be59b4114..b4afb9a06b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -15917,7 +15917,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+ 
+         int prevIndex = currentIndex;
+         currentIndex = index;
+-        setIsAboutToSwitchToIndex(currentIndex, init, animateCaption);
++        setIsAboutToSwitchToIndex(currentIndex, init, animateCaption, force);
+ 
+         boolean isVideo = false;
+         boolean isLivePhoto = false;
+@@ -15938,7 +15938,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+             }
+             MessageObject newMessageObject = imagesArr.get(currentIndex);
+             final boolean noforwards = newMessageObject != null && (MessagesController.getInstance(currentAccount).isPeerNoForwards(newMessageObject.getDialogId()) || (newMessageObject.messageOwner != null && newMessageObject.messageOwner.noforwards) || newMessageObject.hasRevealedExtendedMedia());
+-            sameImage = init && currentMessageObject != null && currentMessageObject.getId() == newMessageObject.getId();
++            sameImage = (init || force) && currentMessageObject != null && currentMessageObject.getId() == newMessageObject.getId();
+             if (sameImage) {
+                 newMessageObject.putInDownloadsStore = currentMessageObject.putInDownloadsStore;
+             }

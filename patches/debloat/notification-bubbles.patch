@@ -1,0 +1,13 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+index ddf7585c15..1d05735d79 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+@@ -3724,7 +3724,7 @@ public class NotificationsController extends BaseController implements Notificat
+             } else {
+                 icon = IconCompat.createWithResource(ApplicationLoader.applicationContext, R.drawable.book_group);
+             }
+-            if (supportsBubble) {
++            if (supportsBubble && !com.sersegmd.sergram.InuConfig.DISABLE_CHAT_BUBBLES.getValue()) {
+                 NotificationCompat.BubbleMetadata.Builder bubbleBuilder =
+                         new NotificationCompat.BubbleMetadata.Builder(
+                                 PendingIntent.getActivity(ApplicationLoader.applicationContext, 0, intent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT),

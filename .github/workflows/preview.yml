@@ -1,0 +1,104 @@
+name: Sign a reviewed ARM64 preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft_id:
+        description: Draft prerelease ID
+        type: string
+        required: true
+      update_existing:
+        description: Update a published preview from a versioned draft
+        type: boolean
+        default: false
+      host:
+        description: Exact 40-character local Android host fingerprint
+        type: string
+        required: true
+      version:
+        description: Prerelease version
+        type: string
+        required: true
+      inugram_sha256:
+        description: Approved SHA-256 for inugram
+        type: string
+        required: true
+      extera_sha256:
+        description: Approved SHA-256 for exteraGram
+        type: string
+        required: true
+
+permissions: {}
+concurrency:
+  group: engine-${{ inputs.host }}
+  cancel-in-progress: false
+env:
+  DRAFT_ID: ${{ inputs.draft_id }}
+  HOST: ${{ inputs.host }}
+  VERSION: ${{ inputs.version }}
+  UPDATE_EXISTING: ${{ inputs.update_existing && 'true' || 'false' }}
+  INU: ${{ inputs.inugram_sha256 }}
+  EXTERA: ${{ inputs.extera_sha256 }}
+
+jobs:
+  inspect:
+    if: github.repository == 'sersegmd/SerGram' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test the release tooling
+        run: |
+          cargo test --locked --manifest-path engine/Cargo.toml
+      - name: Verify the two archives before requesting review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cargo run --locked --manifest-path engine/Cargo.toml -- review-preview "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA" | tee digests
+          if [ "$UPDATE_EXISTING" = true ]; then
+            cargo run --locked --manifest-path engine/Cargo.toml -- update-release --check preview | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Host $HOST" >> "$GITHUB_STEP_SUMMARY"
+          cat digests >> "$GITHUB_STEP_SUMMARY"
+
+  sign:
+    needs: inspect
+    environment: engine-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: cargo build --locked --manifest-path engine/Cargo.toml
+      - name: Fetch and recheck the reviewed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: cargo run --locked --manifest-path engine/Cargo.toml -- review-preview "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA"
+      - name: Sign the exact pair
+        env:
+          ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
+        run: engine/target/debug/engine release --release packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
+      - name: Update the existing preview with the reviewed files
+        if: inputs.update_existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: engine/target/debug/engine update-release --publish preview
+      - name: Publish after checking the uploaded catalog and both archives
+        if: inputs.update_existing == false
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "engines-$HOST" --repo sersegmd/SerGram signed/catalog.json signed/catalog.sig
+          cargo run --locked --manifest-path engine/Cargo.toml -- review-preview "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA" --publish
+      - name: Mirror signed engines to Telegram
+        env:
+          ENGINE_MIRROR_BOT_TOKEN: ${{ secrets.ENGINE_MIRROR_BOT_TOKEN }}
+        run: engine/target/debug/engine telegram-mirror

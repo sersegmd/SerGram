@@ -1,0 +1,47 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+index e3178de712..99a7414f1d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -4331,6 +4331,9 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+     }
+ 
+     private void showCaptionLimitBulletin(BaseFragment parentFragment) {
++        if (com.sersegmd.sergram.InuConfig.HIDE_CAPTION_LIMIT_UPSELL.getValue()) {
++            return;
++        }
+         if (!(parentFragment instanceof ChatActivity) || !ChatObject.isChannelAndNotMegaGroup(((ChatActivity) parentFragment).getCurrentChat())) {
+             return;
+         }
+@@ -8563,7 +8566,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+                     naturalWidths.put(position, (int) attachButton.glassTabView.measureAttachTabWidth());
+                     attachButton.glassTabView.setAdditionalWidth(getAdditionalWidth(position));
+                     attachButton.glassTabView.setCounter(err ? "!" : null, err, false);
+-                    attachButton.glassTabView.setPremiumBadge(needPremium && !UserConfig.getInstance(currentAccount).isPremium());
++                    attachButton.glassTabView.setPremiumBadge(needPremium && !UserConfig.getInstance(currentAccount).isPremium() && !com.sersegmd.sergram.InuConfig.HIDE_ATTACH_PREMIUM_BADGES.getValue());
+                     // a recycled button (a rebind of all, e.g. after a permission prompt) takes this tab's selection
+                     attachButton.updateCheckedState(false);
+                     break;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
+index bfa9260e11..b33bfae115 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
+@@ -3938,7 +3938,8 @@ public class EmojiView extends FrameLayout implements
+         private float lockT;
+         private Boolean lockShow;
+         private ValueAnimator lockAnimator;
+-        private void updateLock(boolean show, boolean animated) {
++        private void updateLock(boolean inu_show, boolean animated) {
++            final boolean show = inu_show && !com.sersegmd.sergram.InuConfig.HIDE_EMOJI_PREMIUM_UPSELL.getValue();
+             if (lockAnimator != null) {
+                 lockAnimator.cancel();
+                 lockAnimator = null;
+@@ -4325,7 +4326,8 @@ public class EmojiView extends FrameLayout implements
+ 
+         private int currentButtonState;
+         private AnimatorSet stateAnimator;
+-        public void updateState(int state, boolean animated) {
++        public void updateState(int inu_state, boolean animated) {
++            final int state = (inu_state == BUTTON_STATE_LOCKED && com.sersegmd.sergram.InuConfig.HIDE_EMOJI_PREMIUM_UPSELL.getValue()) ? BUTTON_STATE_EMPTY : inu_state;
+             if ((state == BUTTON_STATE_EMPTY) != (currentButtonState == BUTTON_STATE_EMPTY)) {
+                 requestLayout();
+             }

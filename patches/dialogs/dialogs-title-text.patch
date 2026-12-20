@@ -1,0 +1,124 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index 1b07c9e5ae..eeec4260a3 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -1571,6 +1571,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                                     viewPages[0].dialogsAdapter.resume();
+                                     viewPages[1].dialogsAdapter.pause();
+                                 }
++                                // The swipe has settled -- committed to the target page, or snapped
++                                // back to the original one (backAnimation) -- so viewPages[0] is
++                                // authoritative and this is where the name is allowed to change.
++                                inu_updateSettledFolderTitle();
+                                 viewPages[1].setVisibility(View.GONE);
+                                 showScrollbars(true);
+                                 tabsAnimationInProgress = false;
+@@ -2974,6 +2978,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+     private Drawable premiumStar;
+ 
+     public void updateStatus(TLRPC.User user, boolean animated) {
++        inu_applyDialogsTitle();
+         if (dialogStoriesCell != null) {
+             dialogStoriesCell.updateStatus(user, animated);
+         }
+@@ -3511,7 +3516,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                 statusDrawable.center = true;
+                 if (com.sersegmd.sergram.helpers.security.ParanoiaHelper.isDisguised()) {
+                 } else {
+-                    actionBar.setTitle(com.sersegmd.sergram.helpers.chat.ChatHelper.getDialogsTitle(currentAccount), statusDrawable);
++                    inu_applyDialogsTitle();
+                 }
+                 logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
+                 logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
+@@ -3667,6 +3672,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                         checkListLoad(viewPages[0]);
+                         viewPages[0].dialogsAdapter.resume();
+                         viewPages[1].dialogsAdapter.pause();
++                        inu_updateSettledFolderTitle();
+                     }
+                 }
+ 
+@@ -6911,6 +6917,45 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         switchToCurrentSelectedMode(false);
+     }
+ 
++    public MessagesController.DialogFilter inu_getCurrentFilter() {
++        if (viewPages == null || viewPages.length == 0 || viewPages[0] == null) {
++            return null;
++        }
++        ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
++        int index = viewPages[0].selectedType;
++        return index >= 0 && index < filters.size() ? filters.get(index) : null;
++    }
++
++    // Settled page only: the tabs animation end, the swipe progress==1 callback, and
++    // switchToCurrentSelectedMode when nothing is in flight. Never mid-swipe -- the drag-reversal
++    // reset and the touch-interrupt path both abandon a transition without notifying us, so
++    // committing a title early would leave the target folder's name on a page the user left.
++    private void inu_updateSettledFolderTitle() {
++        MessagesController.DialogFilter filter = inu_getCurrentFilter();
++        if (filter == null) {
++            return;
++        }
++        inu_applyDialogsTitle();
++        if (dialogStoriesCell != null) {
++            dialogStoriesCell.updateItems(true, false);
++        }
++    }
++
++    private void inu_applyDialogsTitle() {
++        if (actionBar == null || communityId != 0 || com.sersegmd.sergram.helpers.security.ParanoiaHelper.isDisguised()) {
++            return;
++        }
++        if (folderId != 0 && !com.sersegmd.sergram.InuConfig.DIALOGS_TITLE_TEXT_OVERRIDE_ARCHIVE.getValue()) {
++            return;
++        }
++        CharSequence title = com.sersegmd.sergram.helpers.chat.ChatHelper.getDialogsTitle(this, currentAccount);
++        SimpleTextView titleView = actionBar.getTitleTextView();
++        if (titleView != null && titleView.getVisibility() == View.VISIBLE && titleView.getAlpha() == 1f && !TextUtils.equals(titleView.getText(), title)) {
++            actionBar.setTitleAnimated(title, animatingForward, 220, CubicBezierInterpolator.DEFAULT);
++        }
++        actionBar.setTitle(title, statusDrawable);
++    }
++
+     public void switchToCurrentSelectedMode(boolean animated) {
+         for (int a = 0; a < viewPages.length; a++) {
+             viewPages[a].listView.stopScroll();
+@@ -6938,6 +6983,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             viewPages[1].isLocked = filter.locked;
+         }
+ 
++        if (!animated && !startedTracking && !tabsAnimationInProgress) {
++            inu_updateSettledFolderTitle();
++        }
++
+         viewPages[a].dialogsAdapter.setDialogsType(viewPages[a].dialogsType);
+         viewPages[a].layoutManager.scrollToPositionWithOffset(viewPages[a].dialogsType == DIALOGS_TYPE_DEFAULT && hasHiddenArchive() && viewPages[a].archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN ? 1 : 0, (int) scrollYOffset);
+         checkListLoad(viewPages[a]);
+@@ -7029,6 +7078,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                 FolderHelper.refreshSelectedTab(filterTabsView, viewPages[0].selectedType, filters.size());
+                 if (updateCurrentTab) {
+                     switchToCurrentSelectedMode(false);
++                } else {
++                    inu_applyDialogsTitle();
+                 }
+                 if (filterTabsView.isLocked(filterTabsView.getCurrentTabId())) {
+                     filterTabsView.selectFirstTab();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
+index 57267f1177..c6a29e2880 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
+@@ -629,11 +629,11 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+                     currentTitle = str;
+                 }
+             } else {
+-                currentTitle = menuItemsOffset < dp(50) ? (com.sersegmd.sergram.helpers.security.ParanoiaHelper.isDisguised() ? null : com.sersegmd.sergram.helpers.chat.ChatHelper.getDialogsTitle(currentAccount)) :
++                currentTitle = menuItemsOffset < dp(50) || com.sersegmd.sergram.helpers.chat.ChatHelper.overridesStoriesTitle() ? (com.sersegmd.sergram.helpers.security.ParanoiaHelper.isDisguised() ? null : com.sersegmd.sergram.helpers.chat.ChatHelper.getDialogsTitle(fragment, currentAccount)) :
+                     LocaleController.getString(R.string.MyStory);
+             }
+         } else {
+-            currentTitle = menuItemsOffset < dp(50) ? (com.sersegmd.sergram.helpers.security.ParanoiaHelper.isDisguised() ? null : com.sersegmd.sergram.helpers.chat.ChatHelper.getDialogsTitle(currentAccount)) :
++            currentTitle = menuItemsOffset < dp(50) || com.sersegmd.sergram.helpers.chat.ChatHelper.overridesStoriesTitle() ? (com.sersegmd.sergram.helpers.security.ParanoiaHelper.isDisguised() ? null : com.sersegmd.sergram.helpers.chat.ChatHelper.getDialogsTitle(fragment, currentAccount)) :
+                 LocaleController.formatPluralString("Stories", totalCount);
+         }
+ 

@@ -1,0 +1,16 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 8da4ffc978..6cbe77b6c7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -15251,6 +15251,11 @@ public class MessagesController extends BaseController implements NotificationCe
+                 TLRPC.updates_Difference res = (TLRPC.updates_Difference) response;
+                 if (res instanceof TLRPC.TL_updates_differenceTooLong) {
+                     AndroidUtilities.runOnUIThread(() -> {
++                        if (com.sersegmd.sergram.helpers.accounts.BotAccountHelper.applyDifferenceTooLong(currentAccount, res.pts, date, qts)) {
++                            gettingDifference = false;
++                            getDifference();
++                            return;
++                        }
+                         loadedFullUsers.clear();
+                         loadedFullChats.clear();
+                         resetDialogs(true, getMessagesStorage().getLastSeqValue(), res.pts, date, qts);

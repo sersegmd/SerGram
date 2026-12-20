@@ -1,0 +1,13 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index 0c3d490ed7..7a5b58d7d2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -16564,7 +16564,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+ 
+                 CharSequence name = null;
+                 hasReplyQuote = messageObject.messageOwner.reply_to != null && (messageObject.messageOwner.reply_to.flags & 64) != 0 && messageObject.messageOwner.reply_to.quote_text != null && !messageObject.inu_isReplyToDeletedMessage();
+-                isReplyQuote = hasReplyQuote && messageObject.messageOwner.reply_to.quote;
++                isReplyQuote = hasReplyQuote && (messageObject.messageOwner.reply_to.quote || com.sersegmd.sergram.helpers.chat.ChatHelper.isReplyToInaccessibleChat(currentAccount, messageObject));
+                 final boolean showQuote = isReplyQuote && messageObject.messageOwner.reply_to.quote;
+                 if (isReplyQuote && showQuote && replyQuoteDrawable == null) {
+                     replyQuoteDrawable = getContext().getResources().getDrawable(R.drawable.mini_quote).mutate();

@@ -1,0 +1,24 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 2e6226927e..9dbfb6de54 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -1663,6 +1663,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+ 
+         public void setBackgroundColorId(MessagesController.PeerColor peerColor, boolean animated) {
++            final boolean wasHasColorById = hasColorById;
+             if (peerColor != null) {
+                 hasColorById = true;
+                 color1 = peerColor.getBgColor1(Theme.isCurrentThemeDark());
+@@ -1689,9 +1690,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     btnColor = Theme.multAlpha(PeerColorActivity.adaptProfileEmojiColor(getThemedColor(Theme.key_actionBarDefault)), .15f);
+                 }
+             }
+-            if (!animated) {
++            if (!animated || hasColorById != wasHasColorById) {
+                 color1Animated.set(color1, true);
+                 color2Animated.set(color2, true);
++                hasColorAnimated.set(hasColorById ? 1f : 0f, true);
+             }
+             backgroundGradientY = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+                     + ActionBar.getCurrentActionBarHeight()

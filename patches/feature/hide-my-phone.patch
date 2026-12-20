@@ -1,0 +1,26 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 0eed83e92f..1fa38d8e9b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -14437,7 +14437,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                         if (user != null && !TextUtils.isEmpty(vcardPhone)) {
+                             text = PhoneFormat.getInstance().format("+" + vcardPhone);
+                             phoneNumber = vcardPhone;
+-                        } else if (user != null && !TextUtils.isEmpty(user.phone)) {
++                        } else if (user != null && !TextUtils.isEmpty(user.phone) && !(user.self && com.sersegmd.sergram.InuConfig.HIDE_MY_PHONE_NUMBER.getValue())) {
+                             text = PhoneFormat.getInstance().format("+" + user.phone);
+                             phoneNumber = user.phone;
+                         } else {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+index 18ab30c7d9..edba124bf7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -534,7 +534,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+         titleView.setText(Emoji.replaceEmoji(UserObject.getUserName(user), titleView.getPaint().getFontMetricsInt(), false));
+         final StringBuilder sb = new StringBuilder();
+         if (user != null) {
+-            sb.append(PhoneFormat.getInstance().format("+" + user.phone));
++            sb.append(com.sersegmd.sergram.InuConfig.HIDE_MY_PHONE_NUMBER.getValue() ? getString(R.string.MobileHidden) : PhoneFormat.getInstance().format("+" + user.phone));
+         }
+         final String username = UserObject.getPublicUsername(user);
+         if (username != null) {

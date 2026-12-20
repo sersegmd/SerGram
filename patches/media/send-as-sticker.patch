@@ -1,0 +1,155 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index f747855e50..725a85673c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -9520,7 +9520,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+     private final static int ERROR_TYPE_UNSUPPORTED = 1;
+     private final static int ERROR_TYPE_FILE_TOO_LARGE = 2;
+ 
+-    private static int prepareSendingDocumentInternal(AccountInstance accountInstance, String path, String originalPath, Uri uri, String mime, long dialogId, MessageObject replyToMsg, MessageObject replyToTopMsg, TL_stories.StoryItem storyItem, ChatActivity.ReplyQuote quote, final ArrayList<TLRPC.MessageEntity> entities, final MessageObject editingMessageObject, long[] groupId, boolean isGroupFinal, CharSequence caption, boolean notify, int scheduleDate, int scheduleRepeatPeriod, Integer[] docType, boolean forceDocument, SendMessageChatArguments sendMessageChatArguments, long effectId, boolean invertMedia, long payStars, long monoForumPeerId, MessageSuggestionParams suggestionParams, PollSendParams pollSendParams, int pollIndex, boolean inu_mp4AsVideo) {
++    private static int prepareSendingDocumentInternal(AccountInstance accountInstance, String path, String originalPath, Uri uri, String mime, long dialogId, MessageObject replyToMsg, MessageObject replyToTopMsg, TL_stories.StoryItem storyItem, ChatActivity.ReplyQuote quote, final ArrayList<TLRPC.MessageEntity> entities, final MessageObject editingMessageObject, long[] groupId, boolean isGroupFinal, CharSequence caption, boolean notify, int scheduleDate, int scheduleRepeatPeriod, Integer[] docType, boolean forceDocument, SendMessageChatArguments sendMessageChatArguments, long effectId, boolean invertMedia, long payStars, long monoForumPeerId, MessageSuggestionParams suggestionParams, PollSendParams pollSendParams, int pollIndex, boolean inu_mp4AsVideo, boolean inu_keyboardSticker) {
+         final long forcedPollGroupId = pollSendParams != null ? pollSendParams.groupId : 0;
+ 
+         if ((path == null || path.length() == 0) && uri == null) {
+@@ -9548,7 +9548,12 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+             } else {
+                 hasExt = true;
+             }
+-            path = MediaController.copyFileToCache(uri, extension);
++            if (inu_keyboardSticker && !(MediaController.isWebp(uri) && shouldSendWebPAsSticker(null, uri))) {
++                File sticker = com.sersegmd.sergram.helpers.chat.StickerSendHelper.convertKeyboardSticker(uri);
++                path = sticker != null ? sticker.getAbsolutePath() : null;
++            } else {
++                path = MediaController.copyFileToCache(uri, extension);
++            }
+             if (path == null) {
+                 return ERROR_TYPE_UNSUPPORTED;
+             }
+@@ -10253,7 +10258,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                     mediaCount++;
+                     long prevGroupId = groupId[0];
+                     final boolean isGroupFinal = !forcedPollDoNotSendFinal && (pollSendParams == null && mediaCount == 10 || a == count - 1);
+-                    error = prepareSendingDocumentInternal(accountInstance, paths.get(a), originalPaths.get(a), null, mime, dialogId, replyToMsg, replyToTopMsg, storyItem, quote, a == 0 ? captionEntities : null, editingMessageObject, groupId, isGroupFinal, captionFinal, notify, scheduleDate, scheduleRepeatPeriod, docType, inputContent == null, sendMessageChatArguments, first ? effectId : 0, invertMedia, payStars, monoForumPeerId, suggestionParams, pollSendParams, pollSendIndexes!= null ? pollSendIndexes.get(a) : -1, true);
++                    error = prepareSendingDocumentInternal(accountInstance, paths.get(a), originalPaths.get(a), null, mime, dialogId, replyToMsg, replyToTopMsg, storyItem, quote, a == 0 ? captionEntities : null, editingMessageObject, groupId, isGroupFinal, captionFinal, notify, scheduleDate, scheduleRepeatPeriod, docType, inputContent == null, sendMessageChatArguments, first ? effectId : 0, invertMedia, payStars, monoForumPeerId, suggestionParams, pollSendParams, pollSendIndexes!= null ? pollSendIndexes.get(a) : -1, true, false);
+                     first = false;
+                     if (prevGroupId != groupId[0] || groupId[0] == -1) {
+                         mediaCount = 1;
+@@ -10283,7 +10288,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                     mediaCount++;
+                     long prevGroupId = groupId[0];
+                     final boolean isGroupFinal = !forcedPollDoNotSendFinal && (pollSendParams == null && mediaCount == 10 || a == count - 1);
+-                    error = prepareSendingDocumentInternal(accountInstance, null, null, uris.get(a), mime, dialogId, replyToMsg, replyToTopMsg, storyItem, quote, captionEntitiesFinal, editingMessageObject, groupId, isGroupFinal, captionFinal, notify, scheduleDate, scheduleRepeatPeriod, docType, inputContent == null, sendMessageChatArguments, first ? effectId : 0, invertMedia, payStars, monoForumPeerId, suggestionParams, pollSendParams, pollSendUriIndexes != null ? pollSendUriIndexes.get(a) : -1, true);
++                    Uri uri = uris.get(a);
++                    boolean inu_keyboardSticker = inputContent != null && uri != null && uri.equals(inputContent.getContentUri())
++                            && "image/webp".equals(mime) && com.sersegmd.sergram.helpers.chat.StickerSendHelper.isKeyboardSticker(inputContent.getDescription());
++                    error = prepareSendingDocumentInternal(accountInstance, null, null, uri, mime, dialogId, replyToMsg, replyToTopMsg, storyItem, quote, captionEntitiesFinal, editingMessageObject, groupId, isGroupFinal, captionFinal, notify, scheduleDate, scheduleRepeatPeriod, docType, inputContent == null, sendMessageChatArguments, first ? effectId : 0, invertMedia, payStars, monoForumPeerId, suggestionParams, pollSendParams, pollSendUriIndexes != null ? pollSendUriIndexes.get(a) : -1, true, inu_keyboardSticker);
+                     first = false;
+                     if (prevGroupId != groupId[0] || groupId[0] == -1) {
+                         mediaCount = 1;
+@@ -10993,6 +11001,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+ 
+     @UiThread
+     public static void prepareSendingMedia(AccountInstance accountInstance, ArrayList<SendingMediaInfo> media, long dialogId, MessageObject replyToMsg, MessageObject replyToTopMsg, TL_stories.StoryItem storyItem, ChatActivity.ReplyQuote quote, boolean forceDocument, boolean groupMedia, MessageObject editingMessageObject, TLRPC.TL_inputPollAnswer pollToAddOptionMessageObject, boolean notify, int scheduleDate, int scheduleRepeatPeriod, int mode, boolean updateStikcersOrder, InputContentInfoCompat inputContent, SendMessageChatArguments sendMessageChatArguments, long effectId, boolean invertMedia, long payStars, long monoForumPeerId, MessageSuggestionParams suggestionParams, PollSendParams pollSendParams, boolean forcedPollDoNotSendFinal) {
++        com.sersegmd.sergram.helpers.chat.StickerSendHelper.applyIfArmed(media);
+         if (media.isEmpty()) {
+             return;
+         }
+@@ -11889,7 +11898,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                         mediaCount = 0;
+                     }
+                     mediaCount++;
+-                    int error = prepareSendingDocumentInternal(accountInstance, sendAsDocuments.get(a), sendAsDocumentsOriginal.get(a), sendAsDocumentsUri.get(a), extension, dialogId, replyToMsg, replyToTopMsg, storyItem, quote, sendAsDocumentsEntities.get(a), editingMessageObject, groupId2, mediaCount == 10 || a == documentsCount - 1, sendAsDocumentsCaptions.get(a), notify, scheduleDate, 0, null, forceDocument, sendMessageChatArguments, effectId, invertMedia, payStars, monoForumPeerId, suggestionParams, null, -1, false);
++                    int error = prepareSendingDocumentInternal(accountInstance, sendAsDocuments.get(a), sendAsDocumentsOriginal.get(a), sendAsDocumentsUri.get(a), extension, dialogId, replyToMsg, replyToTopMsg, storyItem, quote, sendAsDocumentsEntities.get(a), editingMessageObject, groupId2, mediaCount == 10 || a == documentsCount - 1, sendAsDocumentsCaptions.get(a), notify, scheduleDate, 0, null, forceDocument, sendMessageChatArguments, effectId, invertMedia, payStars, monoForumPeerId, suggestionParams, null, -1, false, false);
+                     handleError(error, accountInstance);
+                 }
+             }
+@@ -12435,7 +12444,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                     }
+                 });
+             } else {
+-                prepareSendingDocumentInternal(accountInstance, videoPath, videoPath, null, null, dialogId, replyToMsg, replyToTopMsg, storyItem, quote, entities, editingMessageObject, null, false, caption, notify, scheduleDate, scheduleRepeatPeriod, null, forceDocument, sendMessageChatArguments, 0, invertMedia, stars, monoForumPeerId, suggestionParams, null, -1, false);
++                prepareSendingDocumentInternal(accountInstance, videoPath, videoPath, null, null, dialogId, replyToMsg, replyToTopMsg, storyItem, quote, entities, editingMessageObject, null, false, caption, notify, scheduleDate, scheduleRepeatPeriod, null, forceDocument, sendMessageChatArguments, 0, invertMedia, stars, monoForumPeerId, suggestionParams, null, -1, false, false);
+             }
+         }).start();
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index ce867a1a36..e57d674931 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -7992,11 +7992,12 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 return;
+             }
+             ClipDescription description = inputContentInfo.getDescription();
+-            if (description.hasMimeType("image/gif")) {
+-                SendMessagesHelper.prepareSendingDocument(accountInstance, null, null, inputContentInfo.getContentUri(), null, "image/gif", dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, null, notify, 0, inputContentInfo, parentFragment != null ? parentFragment.getMessageChatSendParams() : null, false);
+-            } else {
+-                SendMessagesHelper.prepareSendingPhoto(accountInstance, null, inputContentInfo.getContentUri(), dialog_id, replyingMessageObject, getThreadMessage(), replyingQuote, null, null, null, inputContentInfo, 0, null, notify, 0, parentFragment == null ? 0 : parentFragment.getChatMode(), parentFragment != null ? parentFragment.getMessageChatSendParams() : null);
+-            }
++            ArrayList<Uri> uris = new ArrayList<>(1);
++            uris.add(inputContentInfo.getContentUri());
++            SendMessagesHelper.prepareSendingDocuments(accountInstance, null, null, uris, null, null,
++                description.hasMimeType("image/gif") ? "image/gif" : "image/webp", dialog_id, replyingMessageObject,
++                getThreadMessage(), null, replyingQuote, null, notify, scheduleDate, scheduleRepeatPeriod, inputContentInfo,
++                parentFragment != null ? parentFragment.getMessageChatSendParams() : null, 0, false, 0, 0, null);
+             if (delegate != null) {
+                 delegate.onMessageSend(null, true, scheduleDate, scheduleRepeatPeriod, 0);
+             }
+@@ -8025,15 +8026,17 @@ public class ChatActivityEnterView extends FrameLayout implements
+                             return false;
+                         }
+                     }
+-                    boolean isGboardSticker = inputContentInfo.getDescription().getExtras() != null && inputContentInfo.getDescription().getExtras().getBoolean("com.google.android.inputmethod.content.IS_STICKER");
+-                    if (inputContentInfo.getDescription().hasMimeType("image/gif") || isGboardSticker || (inputContentInfo.getDescription().hasMimeType("image/webp") && SendMessagesHelper.shouldSendWebPAsSticker(null, inputContentInfo.getContentUri()))) {
++                    ClipDescription description = inputContentInfo.getDescription();
++                    Uri uri = inputContentInfo.getContentUri();
++                    boolean isGboardSticker = com.sersegmd.sergram.helpers.chat.StickerSendHelper.isKeyboardSticker(description);
++                    if (description.hasMimeType("image/gif") || isGboardSticker || (description.hasMimeType("image/webp") && MediaController.isWebp(uri) && SendMessagesHelper.shouldSendWebPAsSticker(null, uri))) {
+                         if (isInScheduleMode()) {
+                             AlertsCreator.createScheduleDatePickerDialog(parentActivity, parentFragment.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> send(inputContentInfo, notify, scheduleDate, scheduleRepeatPeriod), resourcesProvider);
+                         } else {
+                             send(inputContentInfo, true, 0, 0);
+                         }
+                     } else {
+-                        editPhoto(inputContentInfo.getContentUri(), inputContentInfo.getDescription().getMimeType(0));
++                        editPhoto(uri, description.getMimeType(0));
+                     }
+                     return true;
+                 };
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+index 99a7414f1d..4b98877433 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -3976,6 +3976,18 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+                     }).show();
+                 });
+             }
++            if (editingMessageObject == null && (currentAttachLayout == photoLayout || currentAttachLayout == photoPreviewLayout) && com.sersegmd.sergram.helpers.chat.StickerSendHelper.canSendSelected(this)) {
++                options.add(R.drawable.msg_sticker, getString(R.string.InuSendAsSticker), () -> {
++                    final long effectId = messageSendPreview != null ? messageSendPreview.getSelectedEffect() : 0;
++                    writeButton.setEffect(ChatAttachAlert.this.effectId = effectId);
++                    com.sersegmd.sergram.helpers.chat.StickerSendHelper.arm();
++                    final boolean shownDialog = sendPressed(true, 0, 0, effectId, isCaptionAbove());
++                    if (messageSendPreview != null) {
++                        messageSendPreview.dismiss(!shownDialog);
++                        messageSendPreview = null;
++                    }
++                });
++            }
+             if (editingMessageObject == null && !self) {
+                 options.add(R.drawable.input_notify_off, getString(R.string.SendWithoutSound), () -> {
+                     final long effectId = messageSendPreview != null ? messageSendPreview.getSelectedEffect() : 0;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+index 879ac8259f..a03d5ce286 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -7655,6 +7655,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+             final ItemOptions options = ItemOptions.makeOptions(containerView, new DarkThemeResourceProvider(), view)
+                 .addIf(showSendAsFile, R.drawable.msg_sendfile, getString(multipleSelected ? R.string.SendAsFiles : R.string.SendAsFile), () -> sendPressed(true, 0, 0, false, true, false))
+                 .addIf(showSendAsRound, R.drawable.entiny_circle, getString(R.string.InuSendAsRoundVideo), this::inu_sendAsRoundVideoPressed)
++                .addIf(!canEdit && com.sersegmd.sergram.helpers.chat.StickerSendHelper.canSendPhoto(parentChatActivity, currentObject), R.drawable.msg_sticker, getString(R.string.InuSendAsSticker), () -> {
++                    com.sersegmd.sergram.helpers.chat.StickerSendHelper.arm();
++                    sendPressed(true, 0, 0);
++                })
+                 .addIf(canReplace, R.drawable.msg_send, getString(R.string.SendAsNewPhoto), () -> sendPressed(true, 0, 0))
+                 .addIf(canReplace, R.drawable.msg_replace, getString(R.string.ReplacePhoto), this::replacePressed)
+                 .addIf(showSchedule, R.drawable.msg_calendar2, getString(userIsSelf ? R.string.SetReminder : R.string.ScheduleMessage), this::showScheduleDatePickerDialog)

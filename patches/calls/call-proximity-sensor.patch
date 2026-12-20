@@ -1,0 +1,15 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
+index 0c7e3c6928..86adc72c00 100755
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
+@@ -5273,6 +5273,10 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
+ 	@Override
+ 	public void onSensorChanged(SensorEvent event) {
+ 		lastSensorEvent = event;
++		if (com.sersegmd.sergram.InuConfig.DISABLE_CALL_PROXIMITY.getValue()) {
++			checkIsNear(false);
++			return;
++		}
+ 		if (unmutedByHold || remoteVideoState == Instance.VIDEO_STATE_ACTIVE || videoState[CAPTURE_DEVICE_CAMERA] == Instance.VIDEO_STATE_ACTIVE) {
+ 			return;
+ 		}

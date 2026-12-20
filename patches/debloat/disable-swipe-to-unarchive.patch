@@ -1,0 +1,14 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index 6b48943bc5..1d5530a3d5 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -2404,6 +2404,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             if (waitingForDialogsAnimationEnd(parentPage) || parentLayout != null && parentLayout.isInPreviewMode() || rightSlidingDialogContainer.hasFragment() || communityId != 0) {
+                 return 0;
+             }
++            if (folderId == 1 && !actionBar.isActionModeShowed(null) && com.sersegmd.sergram.InuConfig.DISABLE_SWIPE_TO_UNARCHIVE.getValue()) {
++                return 0;
++            }
+             if (swipingFolder && swipeFolderBack) {
+                 if (viewHolder.itemView instanceof DialogCell) {
+                     ((DialogCell) viewHolder.itemView).swipeCanceled = true;

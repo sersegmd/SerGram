@@ -1,0 +1,204 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index a0cef03844..96fb16942f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -14382,11 +14382,14 @@ public class MessagesController extends BaseController implements NotificationCe
+             if (UserConfig.selectedAccount == currentAccount) {
+                 int account = -1;
+                 for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+-                    if (UserConfig.getInstance(a).isClientActivated()) {
++                    if (UserConfig.getInstance(a).isClientActivated() && !com.sersegmd.sergram.helpers.security.PasscodeHelper.isAccountHiddenByPasscode(a)) {
+                         account = a;
+                         break;
+                     }
+                 }
++                if (account == -1) {
++                    com.sersegmd.sergram.helpers.security.PasscodeHelper.lockIfHiddenAccountsLeft();
++                }
+                 if (account != -1) {
+                     UserConfig.selectedAccount = account;
+                     UserConfig.getInstance(0).saveConfig(false);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java
+index 7183c7b933..1ad9121e50 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java
+@@ -7659,7 +7659,7 @@ public class AlertsCreator {
+         com.sersegmd.sergram.helpers.dialogs.AccountOrderHelper.sort(inu_accountNumbers);
+         for (int a : inu_accountNumbers) {
+             TLRPC.User u = UserConfig.getInstance(a).getCurrentUser();
+-            if (u != null) {
++            if (u != null && !com.sersegmd.sergram.helpers.security.PasscodeHelper.isAccountHidden(a)) {
+                 AccountSelectCell cell = new AccountSelectCell(parentActivity, false);
+                 cell.setAccount(a, false);
+                 cell.setPadding(dp(14), 0, dp(14), 0);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
+index 8d4bcffefc..a4b4641df8 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
+@@ -1111,7 +1111,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+                 onPasscodeError();
+                 return;
+             }
+-            if (!SharedConfig.checkPasscode(password)) {
++            if (!com.sersegmd.sergram.helpers.security.PasscodeHelper.check(getContext(), password)) {
+                 SharedConfig.increaseBadPasscodeTries();
+                 if (SharedConfig.passcodeRetryInMs > 0) {
+                     checkRetryTextView();
+@@ -1384,7 +1384,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+ 
+     protected void checkFingerprint() {
+         if (dismissing) return;
+-        if (Build.VERSION.SDK_INT < 23) {
++        if (Build.VERSION.SDK_INT < 23 || !SharedConfig.appLocked) {
+             return;
+         }
+         Activity parentActivity = AndroidUtilities.findActivity(getContext());
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index 4acd7b1c44..5017d5ef7f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -162,6 +162,7 @@ import org.telegram.ui.ActionBar.ThemeDescription;
+ import org.telegram.ui.Adapters.DialogsAdapter;
+ import org.telegram.ui.Adapters.DialogsSearchAdapter;
+ import org.telegram.ui.Adapters.FiltersView;
++import org.telegram.ui.Cells.AccountSelectCell;
+ import org.telegram.ui.Cells.ActiveGiftAuctionsHintCell;
+ import org.telegram.ui.Cells.AnimatedStatusView;
+ import org.telegram.ui.Cells.ArchiveHintInnerCell;
+@@ -3875,6 +3876,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             imageView.getImageReceiver().setCurrentAccount(currentAccount);
+             Drawable thumb = user != null && user.photo != null && user.photo.strippedBitmap != null ? user.photo.strippedBitmap : avatarDrawable;
+             imageView.setImage(ImageLocation.getForUserOrChat(currentAccount, user, ImageLocation.TYPE_SMALL), "50_50", ImageLocation.getForUserOrChat(user, ImageLocation.TYPE_STRIPPED), "50_50", thumb, user);
++
++            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
++                TLRPC.User u = AccountInstance.getInstance(a).getUserConfig().getCurrentUser();
++                if (u != null && !com.sersegmd.sergram.helpers.security.PasscodeHelper.isAccountHidden(a)) {
++                    AccountSelectCell cell = new AccountSelectCell(context, false);
++                    cell.setAccount(a, true);
++                    switchItem.addSubItem(10 + a, cell, dp(230), dp(48));
++                }
++            }
+         }
+ 
+         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+@@ -14516,7 +14526,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+ 
+         accountNumbers.clear();
+         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+-            if (UserConfig.getInstance(a).isClientActivated()) {
++            if (UserConfig.getInstance(a).isClientActivated() && !com.sersegmd.sergram.helpers.security.PasscodeHelper.isAccountHidden(a)) {
+                 accountNumbers.add(a);
+             }
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index 7860e46b2c..5494b16e48 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -1309,7 +1309,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+     private void switchToAvailableAccountOrLogout() {
+         int account = -1;
+         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+-            if (UserConfig.getInstance(a).isClientActivated()) {
++            if (UserConfig.getInstance(a).isClientActivated() && !com.sersegmd.sergram.helpers.security.PasscodeHelper.isAccountHiddenByPasscode(a)) {
+                 account = a;
+                 break;
+             }
+@@ -1328,6 +1328,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+                 rightActionBarLayout.rebuildLogout();
+             }
+             presentFragment(new IntroActivity().setOnLogout());
++            if (com.sersegmd.sergram.helpers.security.PasscodeHelper.lockIfHiddenAccountsLeft()) {
++                showPasscodeActivity(false, false, -1, -1, null, null);
++            }
+         }
+     }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
+index f83d307656..9c22b87b33 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
+@@ -1675,6 +1675,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+     private boolean pendingSwitchingAccount;
+ 
+     private void onAuthSuccess(TLRPC.TL_auth_authorization res, boolean afterSignup) {
++        com.sersegmd.sergram.InuHooks.onAuthSuccess(currentAccount);
+         MessagesController.getInstance(currentAccount).cleanup();
+         ConnectionsManager.getInstance(currentAccount).setUserId(res.user.id);
+         UserConfig.getInstance(currentAccount).clearConfig();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
+index 36171e1462..3fdae2afc1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
+@@ -713,7 +713,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+ 
+         accountNumbers.clear();
+         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+-            if (UserConfig.getInstance(a).isClientActivated()) {
++            if (UserConfig.getInstance(a).isClientActivated() && !com.sersegmd.sergram.helpers.security.PasscodeHelper.isAccountHidden(a)) {
+                 accountNumbers.add(a);
+             }
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PasscodeActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/PasscodeActivity.java
+index 76f30a27a1..4894f43018 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PasscodeActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PasscodeActivity.java
+@@ -176,6 +176,8 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
+         this.type = type;
+     }
+ 
++    public int inu_account = -1;
++
+     @Override
+     public boolean onFragmentCreate() {
+         super.onFragmentCreate();
+@@ -313,6 +315,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
+                                 .setMessage(LocaleController.getString(R.string.DisablePasscodeConfirmMessage))
+                                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                                 .setPositiveButton(LocaleController.getString(R.string.DisablePasscodeTurnOff), (dialog, which) -> {
++                                    com.sersegmd.sergram.helpers.security.PasscodeHelper.clearAll();
+                                     SharedConfig.passcodeHash = "";
+                                     SharedConfig.appLocked = false;
+                                     SharedConfig.saveConfig();
+@@ -1009,6 +1012,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
+                 return;
+             }
+ 
++            if (com.sersegmd.sergram.helpers.security.PasscodeHelper.handleSetupSubmit(this, firstPassword)) return;
+             boolean isFirst = SharedConfig.passcodeHash.isEmpty();
+             try {
+                 SharedConfig.passcodeSalt = new byte[16];
+@@ -1062,7 +1066,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
+                 onPasscodeError();
+                 return;
+             }
+-            if (!SharedConfig.checkPasscode(password)) {
++            if (!com.sersegmd.sergram.helpers.security.PasscodeHelper.check(getParentActivity(), password)) {
+                 SharedConfig.increaseBadPasscodeTries();
+                 passwordEditText.setText("");
+                 for (CodeNumberField f : codeFieldContainer.codeField) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+index 52953de5cd..f4ce7a1b1d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -735,7 +735,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+ 
+         accountNumbers.clear();
+         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+-            if (UserConfig.getInstance(a).isClientActivated() && currentAccount != a) {
++            if (UserConfig.getInstance(a).isClientActivated() && currentAccount != a && !com.sersegmd.sergram.helpers.security.PasscodeHelper.isAccountHidden(a)) {
+                 accountNumbers.add(a);
+             }
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java
+index 3985d89ad7..b11059ff52 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java
+@@ -302,7 +302,7 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
+     private void updateAccounts() {
+         accountNumbers.clear();
+         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+-            if (UserConfig.getInstance(a).isClientActivated() && currentAccount != a) {
++            if (UserConfig.getInstance(a).isClientActivated() && currentAccount != a && !com.sersegmd.sergram.helpers.security.PasscodeHelper.isAccountHidden(a)) {
+                 accountNumbers.add(a);
+             }
+         }

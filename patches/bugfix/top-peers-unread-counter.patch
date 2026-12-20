@@ -1,0 +1,19 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/HintDialogCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/HintDialogCell.java
+index 83f7ad8ded..67c973c118 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/HintDialogCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/HintDialogCell.java
+@@ -121,6 +121,14 @@ public class HintDialogCell extends FrameLayout implements Theme.Colorable {
+             checkBox.setChecked(false, false);
+             setWillNotDraw(false);
+         }
++
++        NotificationCenter.getInstance(currentAccount).listen(this, NotificationCenter.updateInterfaces, args -> update((Integer) args[0]));
++    }
++
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        update(0);
+     }
+ 
+     public void showPremiumBlocked() {

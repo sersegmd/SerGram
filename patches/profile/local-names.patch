@@ -1,0 +1,137 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ImageLocation.java b/TMessagesProj/src/main/java/org/telegram/messenger/ImageLocation.java
+index 9a3d48cfef..e5517961f6 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ImageLocation.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ImageLocation.java
+@@ -165,6 +165,9 @@ public class ImageLocation {
+     }
+ 
+     public static ImageLocation getForUser(int currentAccount, TLRPC.User user, int type) {
++        if (user != null && com.sersegmd.sergram.helpers.profile.LocalNameHelper.hasAvatar(currentAccount, user.id)) {
++            return com.sersegmd.sergram.helpers.profile.LocalNameHelper.avatarLocation(currentAccount, user.id, type);
++        }
+         if (user == null || user.photo == null) {
+             return null;
+         }
+@@ -247,6 +250,9 @@ public class ImageLocation {
+         return getForChat(UserConfig.selectedAccount, chat, type);
+     }
+     public static ImageLocation getForChat(int currentAccount, TLRPC.Chat chat, int type) {
++        if (chat != null && com.sersegmd.sergram.helpers.profile.LocalNameHelper.hasAvatar(currentAccount, -chat.id)) {
++            return com.sersegmd.sergram.helpers.profile.LocalNameHelper.avatarLocation(currentAccount, -chat.id, type);
++        }
+         if (chat == null || chat.photo == null) {
+             return null;
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 133d479b18..62ea03499c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -4815,6 +4815,7 @@ public class MessagesController extends BaseController implements NotificationCe
+         }
+         com.sersegmd.sergram.helpers.LocalPremiumHelper.applyToSelfUser(user, currentAccount);
+         com.sersegmd.sergram.helpers.badges.BadgeRegistry.applyTo(user);
++        com.sersegmd.sergram.helpers.profile.LocalNameHelper.applyTo(user, currentAccount);
+         fromCache = fromCache && user.id / 1000 != 333 && user.id != 777000;
+         TLRPC.User oldUser = users.get(user.id);
+         if (oldUser == user && !force) {
+@@ -4971,6 +4972,7 @@ public class MessagesController extends BaseController implements NotificationCe
+             return;
+         }
+         com.sersegmd.sergram.helpers.badges.BadgeRegistry.applyTo(chat);
++        com.sersegmd.sergram.helpers.profile.LocalNameHelper.applyTo(chat, currentAccount);
+         TLRPC.Chat oldChat = chats.get(chat.id);
+         if (oldChat == chat) {
+             return;
+@@ -5702,6 +5704,7 @@ public class MessagesController extends BaseController implements NotificationCe
+                     if (old != null) {
+                         res.full_chat.inviterId = old.inviterId;
+                     }
++                    com.sersegmd.sergram.helpers.profile.LocalNameHelper.applyTo(res.full_chat, currentAccount);
+                     fullChats.put(chatId, res.full_chat);
+                     getTranslateController().updateDialogFull(-chatId);
+ 
+@@ -5826,6 +5829,7 @@ public class MessagesController extends BaseController implements NotificationCe
+                             getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
+                         }
+                     }
++                    com.sersegmd.sergram.helpers.profile.LocalNameHelper.applyTo(userFull, currentAccount);
+                     fullUsers.put(user.id, userFull);
+                     final boolean contactBlockedChanged = syncUserContactBlocked(user.id, userFull);
+                     getTranslateController().updateDialogFull(user.id);
+@@ -8602,6 +8606,7 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     public void putChatFull(TLRPC.ChatFull chatFull) {
++        com.sersegmd.sergram.helpers.profile.LocalNameHelper.applyTo(chatFull, currentAccount);
+         fullChats.put(chatFull.id, chatFull);
+         getTranslateController().updateDialogFull(-chatFull.id);
+     }
+@@ -8615,6 +8620,7 @@ public class MessagesController extends BaseController implements NotificationCe
+                 }
+             }
+             if (info != null) {
++                com.sersegmd.sergram.helpers.profile.LocalNameHelper.applyTo(info, currentAccount);
+                 if (fullChats.get(chatId) == null) {
+                     fullChats.put(chatId, info);
+                     getTranslateController().updateDialogFull(-chatId);
+@@ -8663,6 +8669,7 @@ public class MessagesController extends BaseController implements NotificationCe
+                 }
+             }
+             if (info != null) {
++                com.sersegmd.sergram.helpers.profile.LocalNameHelper.applyTo(info, currentAccount);
+                 if (fullUsers.get(user.id) == null) {
+                     fullUsers.put(user.id, info);
+                     getTranslateController().updateDialogFull(user.id);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileGalleryView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileGalleryView.java
+index f954da1f66..b5456e312f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileGalleryView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileGalleryView.java
+@@ -587,7 +587,7 @@ public class ProfileGalleryView extends CircularViewPager implements Notificatio
+         if (imageLocation == null || thumbLocation == null || settingMainPhoto != 0) {
+             return false;
+         }
+-        if (prevImageLocation == null || prevImageLocation.location.local_id != imageLocation.location.local_id) {
++        if (prevImageLocation == null || (prevImageLocation.location != null && imageLocation.location != null ? prevImageLocation.location.local_id != imageLocation.location.local_id : !java.util.Objects.equals(prevImageLocation.path, imageLocation.path))) {
+             if (!imagesLocations.isEmpty()) {
+                 prevImageLocation = imageLocation;
+                 if (reload && dialogPhotos != null) {
+@@ -745,7 +745,7 @@ public class ProfileGalleryView extends CircularViewPager implements Notificatio
+             ArrayList<ImageLocation> arrayList = b == 0 ? thumbsLocations : imagesLocations;
+             for (int a = 0, N = arrayList.size(); a < N; a++) {
+                 ImageLocation loc = arrayList.get(a);
+-                if (loc == null || loc.location == null) {
++                if (loc == null || loc.location == null || thumbLocation.location == null || imageLocation.location == null) {
+                     continue;
+                 }
+                 if (loc.dc_id == thumbLocation.dc_id && loc.location.local_id == thumbLocation.location.local_id && loc.location.volume_id == thumbLocation.location.volume_id ||
+@@ -971,7 +971,20 @@ public class ProfileGalleryView extends CircularViewPager implements Notificatio
+                         imagesUploadProgress.add(null);
+                     }
+                 }
+-                for (int a = 0; a < arrayList.size(); a++) {
++                final boolean inu_localAvatar = com.sersegmd.sergram.helpers.profile.LocalNameHelper.hasAvatar(currentAccount, dialogId);
++                if (inu_localAvatar && !DialogObject.isChatDialog(dialogId)) {
++                    currentImageLocation = ImageLocation.getForUserOrChat(currentAccount, user, ImageLocation.TYPE_BIG);
++                    imagesLocations.add(currentImageLocation);
++                    thumbsLocations.add(ImageLocation.getForUserOrChat(currentAccount, user, ImageLocation.TYPE_SMALL));
++                    vectorAvatars.add(null);
++                    thumbsFileNames.add(null);
++                    photos.add(null);
++                    videoLocations.add(null);
++                    videoFileNames.add(null);
++                    imagesLocationsSizes.add(-1);
++                    imagesUploadProgress.add(null);
++                }
++                for (int a = 0; a < arrayList.size() && !inu_localAvatar; a++) {
+                     TLRPC.Photo photo = arrayList.get(a);
+                     if (photo == null || photo instanceof TLRPC.TL_photoEmpty || photo.sizes == null) {
+                         photos.add(null);
+@@ -997,7 +1010,7 @@ public class ProfileGalleryView extends CircularViewPager implements Notificatio
+                         boolean cont = false;
+                         for (int b = 0, N = photo.sizes.size(); b < N; b++) {
+                             TLRPC.PhotoSize size = photo.sizes.get(b);
+-                            if (size.location != null && size.location.local_id == currentImageLocation.location.local_id && size.location.volume_id == currentImageLocation.location.volume_id) {
++                            if (size.location != null && currentImageLocation.location != null && size.location.local_id == currentImageLocation.location.local_id && size.location.volume_id == currentImageLocation.location.volume_id) {
+                                 photos.set(0, photo);
+                                 if (!photo.video_sizes.isEmpty()) {
+                                     videoLocations.set(0, ImageLocation.getForPhoto(FileLoader.getClosestVideoSizeWithSize(photo.video_sizes, 1000), photo));

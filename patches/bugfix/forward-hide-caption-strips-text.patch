@@ -1,0 +1,13 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index 40ad968ff2..a6c4c54c40 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -2546,7 +2546,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+ 
+                     newMsg.flags |= 8388608;
+                 }
+-                if (!hideCaption || newMsg.media == null) {
++                if (!hideCaption || MessageObject.isMediaEmpty(newMsg)) {
+                     newMsg.message = msgObj.messageOwner.message;
+                 }
+                 if (msgObj.messageOwner.rich_message != null) {

@@ -1,0 +1,78 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
+index cae61e1dcf..ce26fcb271 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
+@@ -128,6 +128,7 @@ import org.telegram.messenger.MessagesStorage;
+ import org.telegram.messenger.NotificationCenter;
+ import org.telegram.messenger.PasskeysController;
+ import org.telegram.messenger.PushListenerController;
++import com.sersegmd.sergram.helpers.LoginHelper;
+ import org.telegram.messenger.R;
+ import org.telegram.messenger.SRPHelper;
+ import org.telegram.messenger.SharedConfig;
+@@ -235,7 +236,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+             MODE_CHANGE_PHONE_NUMBER = 2,
+             MODE_CHANGE_LOGIN_EMAIL = 3;
+ 
+-    private final static int VIEW_PHONE_INPUT = 0,
++    public final static int VIEW_PHONE_INPUT = 0,
+             VIEW_CODE_MESSAGE = 1,
+             VIEW_CODE_SMS = 2,
+             VIEW_CODE_FLASH_CALL = 3,
+@@ -356,6 +357,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+     private RadialProgressView radialProgressView;
+ 
+     private ImageView proxyButtonView;
++    private ImageView menuButton;
+     private ProxyDrawable proxyDrawable;
+ 
+     // Open animation stuff
+@@ -592,6 +594,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+                 marginLayoutParams = (MarginLayoutParams) proxyButtonView.getLayoutParams();
+                 marginLayoutParams.topMargin = AndroidUtilities.dp(16) + statusBarHeight;
+ 
++                marginLayoutParams = (MarginLayoutParams) menuButton.getLayoutParams();
++                marginLayoutParams.topMargin = AndroidUtilities.dp(16) + statusBarHeight;
++
+                 marginLayoutParams = (MarginLayoutParams) radialProgressView.getLayoutParams();
+                 marginLayoutParams.topMargin = AndroidUtilities.dp(16) + statusBarHeight;
+ 
+@@ -782,15 +787,17 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+         proxyButtonView.setOnClickListener(v -> presentFragment(new ProxyListActivity()));
+         proxyButtonView.setAlpha(0f);
+         proxyButtonView.setVisibility(View.GONE);
+-        sizeNotifierFrameLayout.addView(proxyButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 16, 16));
++        sizeNotifierFrameLayout.addView(proxyButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 56, 16));
+         updateProxyButton(false, true);
+ 
++        menuButton = LoginHelper.addMenuButton(sizeNotifierFrameLayout, this, currentAccount, () -> activityMode == MODE_LOGIN && currentViewNum == VIEW_PHONE_INPUT);
++
+         radialProgressView = new RadialProgressView(context);
+         radialProgressView.setSize(AndroidUtilities.dp(20));
+         radialProgressView.setAlpha(0);
+         radialProgressView.setScaleX(0.1f);
+         radialProgressView.setScaleY(0.1f);
+-        sizeNotifierFrameLayout.addView(radialProgressView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 0, 16, 16, 0));
++        sizeNotifierFrameLayout.addView(radialProgressView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 0, 16, 32, 0));
+ 
+         floatingButtonIcon = new TransformableLoginButtonView(context);
+         floatingButtonIcon.setTransformType(TransformableLoginButtonView.TRANSFORM_OPEN_ARROW);
+@@ -1660,7 +1667,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+         onAuthSuccess(res);
+     }
+ 
+-    private void onAuthSuccess(TLRPC.TL_auth_authorization res) {
++    public void onAuthSuccess(TLRPC.TL_auth_authorization res) {
+         onAuthSuccess(res, false);
+     }
+ 
+@@ -3305,9 +3312,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+                         }
+                     }
+                 }
+-                if (activityMode == MODE_LOGIN) {
+-                    requestPasskey(false);
+-                }
+             }, SHOW_DELAY);
+         }
+ 

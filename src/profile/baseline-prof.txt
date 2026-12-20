@@ -1,0 +1,2 @@
+HSPLcom/sersegmd/sergram/helpers/plugins/**->**(**)**
+HSPLcom/sersegmd/sergram/core/plugins/**->**(**)**

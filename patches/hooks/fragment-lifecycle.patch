@@ -1,0 +1,28 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
+index c0445b30ca..f33b338aa7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
+@@ -651,6 +651,7 @@ public abstract class BaseFragment {
+ 
+     @CallSuper
+     public void onFragmentDestroy() {
++        com.sersegmd.sergram.InuHooks.onFragmentPause(this);
+         getConnectionsManager().cancelRequestsForGuid(classGuid);
+         getMessagesStorage().cancelTasksForGuid(classGuid);
+         isFinished = true;
+@@ -689,6 +690,7 @@ public abstract class BaseFragment {
+ 
+     @CallSuper
+     public void onResume() {
++        com.sersegmd.sergram.InuHooks.onFragmentResume(this);
+         isPaused = false;
+         if (actionBar != null) {
+             actionBar.onResume();
+@@ -701,6 +703,7 @@ public abstract class BaseFragment {
+ 
+     @CallSuper
+     public void onPause() {
++        com.sersegmd.sergram.InuHooks.onFragmentPause(this);
+         if (actionBar != null) {
+             actionBar.onPause();
+         }
