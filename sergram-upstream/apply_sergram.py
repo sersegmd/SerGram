@@ -287,6 +287,18 @@ android {{{version_override}
 def patch_google_services(tg_root: Path) -> None:
     gs_app = tg_root / "TMessagesProj_App/google-services.json"
     app_gradle = tg_root / "TMessagesProj_App/build.gradle"
+    library_gradle = tg_root / "TMessagesProj/build.gradle"
+    if library_gradle.is_file():
+        txt = library_gradle.read_text(encoding="utf-8")
+        new_txt = re.sub(
+            r"^\s*apply\s+plugin:\s*['\"]com\.google\.gms\.google-services['\"]\s*$",
+            "// apply plugin: 'com.google.gms.google-services' (disabled: Android library module)",
+            txt,
+            flags=re.MULTILINE,
+        )
+        if new_txt != txt:
+            library_gradle.write_text(new_txt, encoding="utf-8")
+            log("INFO", "Disabled google-services plugin in TMessagesProj library module")
     if gs_app.is_file() and gs_app.stat().st_size > 0:
         log("OK", "Using provided google-services.json")
         return

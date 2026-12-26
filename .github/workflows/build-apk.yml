@@ -149,7 +149,6 @@ jobs:
                 printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 --decode > upstream/Telegram-Android/TMessagesProj_App/google-services.json
                 ;;
             esac
-            cp upstream/Telegram-Android/TMessagesProj_App/google-services.json upstream/Telegram-Android/TMessagesProj/google-services.json
             echo "Injected google-services.json"
           else
             echo "::notice::GOOGLE_SERVICES_JSON secret not set; google-services plugin will be skipped."
@@ -251,8 +250,7 @@ jobs:
         if: always()
         run: |
           rm -f "$RUNNER_TEMP/sergram-release.jks" \
-            upstream/Telegram-Android/TMessagesProj_App/google-services.json \
-            upstream/Telegram-Android/TMessagesProj/google-services.json
+            upstream/Telegram-Android/TMessagesProj_App/google-services.json
 
       - name: Upload SerGram APK
         uses: actions/upload-artifact@v4
