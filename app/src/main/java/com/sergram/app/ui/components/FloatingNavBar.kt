@@ -26,12 +26,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sergram.app.data.NavBarStyle
 import com.sergram.app.ui.theme.LocalSerGramColors
@@ -59,10 +62,11 @@ enum class SerGramTab(
     val activeIcon: ImageVector,
     val inactiveIcon: ImageVector
 ) {
-    HOME("home", "Home", Icons.Rounded.Shield, Icons.Outlined.Shield),
+    CHATS("chats", "Chats", Icons.Rounded.ChatBubble, Icons.Outlined.ChatBubbleOutline),
+    ARCHIVE("saved", "Saved", Icons.Rounded.Bookmark, Icons.Outlined.BookmarkBorder),
+    PRIVACY("privacy", "Privacy", Icons.Rounded.Shield, Icons.Outlined.Shield),
     EXPLORE("explore", "Explore", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
-    ADDONS("addons", "Add-ons", Icons.Rounded.Extension, Icons.Outlined.Extension),
-    UPDATES("updates", "Updates", Icons.Rounded.NewReleases, Icons.Outlined.NewReleases)
+    SETTINGS("settings", "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings)
 }
 
 @Composable
@@ -93,7 +97,9 @@ fun SerGramBottomNav(
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(
@@ -112,7 +118,7 @@ fun SerGramBottomNav(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(
@@ -123,8 +129,8 @@ fun SerGramBottomNav(
                 tonalElevation = 6.dp
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     SerGramTab.entries.forEach { tab ->
@@ -146,7 +152,7 @@ fun SerGramBottomNav(
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(bg)
                                 .clickable { onSelect(tab) }
-                                .padding(horizontal = if (selected) 18.dp else 14.dp)
+                                .padding(horizontal = if (selected) 14.dp else 11.dp)
                                 .testTag("nav_${tab.route}"),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
@@ -155,7 +161,7 @@ fun SerGramBottomNav(
                                 imageVector = if (selected) tab.activeIcon else tab.inactiveIcon,
                                 contentDescription = tab.label,
                                 tint = fg,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             AnimatedVisibility(
                                 visible = selected,
@@ -163,10 +169,10 @@ fun SerGramBottomNav(
                                 exit = fadeOut(spring()) + shrinkHorizontally(spring())
                             ) {
                                 Row {
-                                    Spacer(Modifier.width(7.dp))
+                                    Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = tab.label,
-                                        style = MaterialTheme.typography.labelLarge,
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = fg,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1

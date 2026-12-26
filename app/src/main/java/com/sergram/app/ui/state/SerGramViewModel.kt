@@ -13,6 +13,13 @@ import com.sergram.app.data.PermissionItem
 import com.sergram.app.data.PreferencesStore
 import com.sergram.app.data.SerGramRepository
 import com.sergram.app.data.StoredPrefs
+import com.sergram.app.telegram.ArchiveEntry
+import com.sergram.app.telegram.AuthUiState
+import com.sergram.app.telegram.ChatMessageUi
+import com.sergram.app.telegram.ChatSummary
+import com.sergram.app.telegram.TelegramClientManager
+import com.sergram.app.telegram.TextTools
+import com.sergram.app.telegram.UserProfile
 import com.sergram.app.ui.theme.AccentStyle
 import com.sergram.app.ui.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +45,7 @@ class SerGramViewModel(application: Application) : AndroidViewModel(application)
 
     private val repository = SerGramRepository(application)
     private val store = PreferencesStore(application)
+    private val telegram = TelegramClientManager(application)
 
     private val _dataState = MutableStateFlow<AppDataState>(AppDataState.Loading)
     val dataState: StateFlow<AppDataState> = _dataState.asStateFlow()
@@ -47,6 +55,16 @@ class SerGramViewModel(application: Application) : AndroidViewModel(application)
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = StoredPrefs()
     )
+
+    val authState: StateFlow<AuthUiState> = telegram.authState
+    val currentUser: StateFlow<UserProfile?> = telegram.currentUser
+    val chats: StateFlow<List<ChatSummary>> = telegram.chats
+    val activeMessages: StateFlow<List<ChatMessageUi>> = telegram.activeChatMessages
+    val archive: StateFlow<List<ArchiveEntry>> = telegram.archive
+    val connectionLabel: StateFlow<String> = telegram.connectionLabel
+
+    private val _openedChat = MutableStateFlow<ChatSummary?>(null)
+    val openedChat: StateFlow<ChatSummary?> = _openedChat.asStateFlow()
 
     private val _featureQuery = MutableStateFlow("")
     val featureQuery: StateFlow<String> = _featureQuery.asStateFlow()
@@ -68,7 +86,64 @@ class SerGramViewModel(application: Application) : AndroidViewModel(application)
             }
             _dataState.value = loaded
         }
+
+        viewModelScope.launch {
+            prefs.collect { p ->
+                telegram.syncPrivacySettings(
+                    ghostMode = p.privacyStates["ghost_mode"] == true,
+                    antiDelete = p.privacyStates["anti_delete"] != false,
+                    trackEdits = p.privacyStates["track_edits"] != false,
+                    readReceiptsOff = p.privacyStates["hide_read_receipts"] != false,
+                    typingOff = p.privacyStates["hide_typing"] != false,
+                    onlineOff = p.privacyStates["hide_online"] != false
+                )
+            }
+        }
+
+        telegram.start()
     }
+
+    fun submitPhone(phone: String) = telegram.submitPhone(phone)
+    fun submitCode(code: String) = telegram.submitCode(code)
+    fun submitPassword(password: String, hint: String) = telegram.submitPassword(password, hint)
+    fun logout() {
+        _openedChat.value = null
+        telegram.logout()
+    }
+
+    fun openChat(chat: ChatSummary) {
+        _openedChat.value = chat
+        telegram.openChat(chat.id)
+    }
+
+    fun closeChat() {
+        _openedChat.value = null
+        telegram.closeChat()
+    }
+
+    fun sendMessage(rawText: String, silentOverride: Boolean? = null) {
+        val chat = _openedChat.value ?: return
+        val processed = if (prefs.value.privacyStates["calculator"] != false) {
+            TextTools.tryCalculateMessage(rawText)
+        } else {
+            rawText
+        }
+        telegram.sendTextMessage(chat.id, processed, silentOverride)
+    }
+
+    fun onTyping() {
+        val chat = _openedChat.value ?: return
+        telegram.sendTypingIndicator(chat.id)
+    }
+
+    fun markChatReadLocal(chatId: Long) = telegram.markChatRead(chatId, localOnly = true)
+    fun markChatReadRemote(chatId: Long) = telegram.markChatRead(chatId, localOnly = false)
+    fun deleteMessage(chatId: Long, messageId: Long, forBoth: Boolean) =
+        telegram.deleteMessage(chatId, messageId, forBoth)
+
+    fun refreshChats() = telegram.refreshChats()
+    fun clearArchive() = telegram.clearArchive()
+    fun removeArchiveEntry(id: String) = telegram.removeArchiveEntry(id)
 
     fun updateFeatureQuery(query: String) {
         _featureQuery.value = query
@@ -80,12 +155,6 @@ class SerGramViewModel(application: Application) : AndroidViewModel(application)
 
     fun selectStatus(status: String) {
         _selectedStatus.value = status
-    }
-
-    fun openFeatureCategory(category: String) {
-        _featureQuery.value = ""
-        _selectedStatus.value = "All"
-        _selectedCategory.value = category
     }
 
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { store.setThemeMode(mode) }

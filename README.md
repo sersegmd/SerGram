@@ -6,7 +6,7 @@
 
 ### Your Telegram. Your Rules.
 
-A polished Android app built with Kotlin and Jetpack Compose, configured for automated APK builds via GitHub Actions.
+A smooth Android Telegram client built with Kotlin, Jetpack Compose, and prebuilt TDLib — featuring Ghost Mode, anti-deletion, edit history, live message filters, screenshot blocking, and built-in calculator. Configured for automated APK builds via GitHub Actions with no Rust, C++, CMake, or NDK compilation required.
 
 </div>
 
@@ -20,7 +20,7 @@ The workflow at `.github/workflows/build-apk.yml` automatically builds, signs, a
 | --- | --- |
 | `KEYSTORE_BASE64` | Base64-encoded release signing keystore |
 | `KEYSTORE_PASSWORD` | Password for the keystore |
-| `KEY_PASSWORD` | Password for the signing key (alias is auto-detected if `KEY_ALIAS` is not set) |
+| `KEY_PASSWORD` | Password for the signing key (alias is auto-detected from the keystore) |
 | `GOOGLE_SERVICES_JSON` | Raw or Base64-encoded `google-services.json` |
 | `TELEGRAM_API_ID` | Numeric API ID from `my.telegram.org` |
 | `TELEGRAM_API_HASH` | API hash from `my.telegram.org` |

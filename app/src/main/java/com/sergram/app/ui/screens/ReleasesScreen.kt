@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -57,6 +58,7 @@ import com.sergram.app.data.ChangelogLang
 import com.sergram.app.data.ChangelogRelease
 import com.sergram.app.data.NavBarStyle
 import com.sergram.app.data.StoredPrefs
+import com.sergram.app.telegram.UserProfile
 import com.sergram.app.ui.components.GlassCard
 import com.sergram.app.ui.components.SectionHeading
 import com.sergram.app.ui.components.SerGramSwitchRow
@@ -69,6 +71,8 @@ import com.sergram.app.ui.theme.ThemeMode
 fun ReleasesScreen(
     changelogs: List<ChangelogRelease>,
     prefs: StoredPrefs,
+    currentUser: UserProfile?,
+    onLogout: () -> Unit,
     onSetLang: (ChangelogLang) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
     onSetAccentStyle: (AccentStyle) -> Unit,
@@ -79,9 +83,10 @@ fun ReleasesScreen(
 ) {
     val context = LocalContext.current
     val ext = LocalSerGramColors.current
-    var showPreferences by remember { mutableStateOf(false) }
+    var showPreferences by remember { mutableStateOf(true) }
     var expandedId by remember(changelogs) { mutableStateOf(changelogs.firstOrNull()?.id) }
     var confirmReset by remember { mutableStateOf(false) }
+    var confirmLogout by remember { mutableStateOf(false) }
 
     fun openUrl(url: String) {
         runCatching {
@@ -109,12 +114,12 @@ fun ReleasesScreen(
             ) {
                 Column {
                     Text(
-                        text = if (showPreferences) "Appearance" else "What's New",
+                        text = if (showPreferences) "Settings" else "What's New",
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = if (showPreferences) "Theme, colors and layout"
+                        text = if (showPreferences) "Account, theme and layout"
                         else "Latest improvements and updates",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -137,16 +142,16 @@ fun ReleasesScreen(
         item {
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 SegmentedButton(
-                    selected = !showPreferences,
-                    onClick = { showPreferences = false },
-                    shape = SegmentedButtonDefaults.itemShape(0, 2),
-                    label = { Text("Updates") }
-                )
-                SegmentedButton(
                     selected = showPreferences,
                     onClick = { showPreferences = true },
+                    shape = SegmentedButtonDefaults.itemShape(0, 2),
+                    label = { Text("Settings") }
+                )
+                SegmentedButton(
+                    selected = !showPreferences,
+                    onClick = { showPreferences = false },
                     shape = SegmentedButtonDefaults.itemShape(1, 2),
-                    label = { Text("Appearance") }
+                    label = { Text("What's New") }
                 )
             }
         }
@@ -241,6 +246,67 @@ fun ReleasesScreen(
                 }
             }
         } else {
+            if (currentUser != null) {
+                item {
+                    SectionHeading(title = "Account")
+                    Spacer(Modifier.height(8.dp))
+                    GlassCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = currentUser.fullName.firstOrNull()?.uppercase() ?: "S",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = currentUser.fullName.ifBlank { "Telegram user" },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                val subtitle = buildString {
+                                    if (currentUser.username.isNotBlank()) append("@${currentUser.username}")
+                                    if (currentUser.phone.isNotBlank()) {
+                                        if (isNotEmpty()) append(" · ")
+                                        append("+${currentUser.phone.trimStart('+')}")
+                                    }
+                                }.ifBlank { "Connected" }
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(
+                                onClick = { confirmLogout = true },
+                                modifier = Modifier.testTag("settings_logout_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                    contentDescription = "Sign out",
+                                    tint = ext.dangerRed,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("Sign out", color = ext.dangerRed)
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 GlassCard {
                     Text(
@@ -340,6 +406,28 @@ fun ReleasesScreen(
                 }
             }
         }
+    }
+
+    if (confirmLogout) {
+        AlertDialog(
+            onDismissRequest = { confirmLogout = false },
+            title = { Text("Sign out of SerGram?") },
+            text = { Text("You will be disconnected from your account on this device.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onLogout()
+                        confirmLogout = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ext.dangerRed)
+                ) {
+                    Text("Sign out")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmLogout = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (confirmReset) {

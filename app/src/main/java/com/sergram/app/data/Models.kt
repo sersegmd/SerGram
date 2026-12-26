@@ -58,49 +58,73 @@ object SerGramDefaults {
         PrivacyToggleDef(
             key = "ghost_mode",
             title = "Ghost mode",
-            subtitle = "Hide read receipts, story views, online status and typing",
+            subtitle = "Master switch to stay invisible and send messages silently",
             defaultEnabled = false
+        ),
+        PrivacyToggleDef(
+            key = "hide_read_receipts",
+            title = "Hide read receipts",
+            subtitle = "Open chats without marking messages as read for others",
+            defaultEnabled = true
+        ),
+        PrivacyToggleDef(
+            key = "hide_typing",
+            title = "Hide typing status",
+            subtitle = "Never show \"typing...\" while writing a message",
+            defaultEnabled = true
+        ),
+        PrivacyToggleDef(
+            key = "hide_online",
+            title = "Stay offline",
+            subtitle = "Keep your online status hidden while Ghost mode is on",
+            defaultEnabled = true
         ),
         PrivacyToggleDef(
             key = "anti_delete",
             title = "Keep deleted messages",
-            subtitle = "Save deleted messages and see earlier versions of edits",
+            subtitle = "Preserve deleted messages inside chats and the Archive",
+            defaultEnabled = true
+        ),
+        PrivacyToggleDef(
+            key = "track_edits",
+            title = "Save edit history",
+            subtitle = "Track every edited message with added and removed words",
             defaultEnabled = true
         ),
         PrivacyToggleDef(
             key = "allow_screenshots",
             title = "Allow screenshots",
-            subtitle = "Take screenshots inside private and protected chats",
+            subtitle = "Turn off screen capture blocking inside the app",
+            defaultEnabled = false
+        ),
+        PrivacyToggleDef(
+            key = "hide_preview_spoiler",
+            title = "Blur chat previews",
+            subtitle = "Mask message previews in the chat list for extra privacy",
             defaultEnabled = false
         ),
         PrivacyToggleDef(
             key = "adblock",
-            title = "Block ads & clutter",
-            subtitle = "Hide sponsored posts, promo chats and banners",
+            title = "Message filters & clutter block",
+            subtitle = "Apply your filters to incoming chats and messages",
             defaultEnabled = true
         ),
         PrivacyToggleDef(
-            key = "protected_chats",
-            title = "Save protected content",
-            subtitle = "Copy, forward and save media from restricted chats",
-            defaultEnabled = false
-        ),
-        PrivacyToggleDef(
-            key = "strip_metadata",
-            title = "Clean photo & video info",
-            subtitle = "Remove location, camera and date details before sending",
-            defaultEnabled = false
-        ),
-        PrivacyToggleDef(
-            key = "force_relay",
-            title = "Private call routing",
-            subtitle = "Keep your network address hidden during calls",
-            defaultEnabled = false
+            key = "calculator",
+            title = "Built-in calculator",
+            subtitle = "Send =2+2*3 as 2+2*3 = 8 automatically",
+            defaultEnabled = true
         ),
         PrivacyToggleDef(
             key = "zalgo_filter",
             title = "Clean distorted text",
-            subtitle = "Smooth out stacked decorative marks in chats",
+            subtitle = "Smooth out stacked decorative marks in incoming messages",
+            defaultEnabled = true
+        ),
+        PrivacyToggleDef(
+            key = "unread_first",
+            title = "Unread chats first",
+            subtitle = "Keep unread conversations pinned right beneath pinned chats",
             defaultEnabled = false
         )
     )

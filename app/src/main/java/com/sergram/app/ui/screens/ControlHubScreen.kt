@@ -22,16 +22,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.KeyboardHide
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.MarkChatRead
+import androidx.compose.material.icons.rounded.MarkChatUnread
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhoneInTalk
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SignalWifiOff
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -77,8 +83,8 @@ fun ControlHubScreen(
     onToggleFilterRule: (String) -> Unit,
     onDeleteFilterRule: (String) -> Unit,
     onOpenCategory: (String) -> Unit,
-    onOpenAddons: () -> Unit,
-    onOpenUpdates: () -> Unit,
+    onOpenArchive: () -> Unit,
+    onOpenSettings: () -> Unit,
     contentPadding: PaddingValues
 ) {
     val ext = LocalSerGramColors.current
@@ -92,7 +98,7 @@ fun ControlHubScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("screen_home"),
+            .testTag("screen_privacy"),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -169,9 +175,9 @@ fun ControlHubScreen(
                             modifier = Modifier.weight(1f)
                         )
                         MetricBadge(
-                            value = if (prefs.safetyProtection) "Protected" else "Paused",
-                            label = "Safety",
-                            color = if (prefs.safetyProtection) ext.activeGreen else ext.cautionAmber,
+                            value = if (prefs.privacyStates["allow_screenshots"] == true) "Open" else "Blocked",
+                            label = "Screen lock",
+                            color = if (prefs.privacyStates["allow_screenshots"] == true) ext.cautionAmber else ext.activeGreen,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -237,9 +243,10 @@ fun ControlHubScreen(
                 SerGramDefaults.privacyToggles.forEachIndexed { index, def ->
                     val checked = prefs.privacyStates[def.key] ?: def.defaultEnabled
                     val accent = when (def.key) {
-                        "ghost_mode" -> ext.pluginViolet
-                        "adblock" -> ext.activeGreen
-                        "allow_screenshots", "protected_chats" -> MaterialTheme.colorScheme.secondary
+                        "ghost_mode", "hide_read_receipts", "hide_typing", "hide_online" -> ext.pluginViolet
+                        "adblock", "zalgo_filter" -> ext.activeGreen
+                        "allow_screenshots", "hide_preview_spoiler" -> MaterialTheme.colorScheme.secondary
+                        "anti_delete", "track_edits" -> ext.dangerRed
                         else -> MaterialTheme.colorScheme.primary
                     }
                     SerGramSwitchRow(
@@ -309,19 +316,19 @@ fun ControlHubScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuickTile(
-                    icon = Icons.Rounded.Extension,
-                    title = "Add-ons",
-                    subtitle = if (prefs.safetyProtection) "Safety checks on" else "Safety paused",
-                    tint = ext.pluginViolet,
-                    onClick = onOpenAddons,
+                    icon = Icons.Rounded.Bookmark,
+                    title = "Saved History",
+                    subtitle = "Deleted & edited notes",
+                    tint = ext.dangerRed,
+                    onClick = onOpenArchive,
                     modifier = Modifier.weight(1f)
                 )
                 QuickTile(
-                    icon = Icons.Rounded.NewReleases,
-                    title = "What's New",
-                    subtitle = "Latest improvements",
+                    icon = Icons.Rounded.Settings,
+                    title = "Settings",
+                    subtitle = "Theme, account & updates",
                     tint = ext.activeGreen,
-                    onClick = onOpenUpdates,
+                    onClick = onOpenSettings,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -394,12 +401,19 @@ private fun QuickTile(
 
 private fun iconForToggle(key: String): ImageVector = when (key) {
     "ghost_mode" -> Icons.Rounded.VisibilityOff
+    "hide_read_receipts" -> Icons.Rounded.MarkChatRead
+    "hide_typing" -> Icons.Rounded.KeyboardHide
+    "hide_online" -> Icons.Rounded.SignalWifiOff
     "anti_delete" -> Icons.Rounded.DeleteSweep
+    "track_edits" -> Icons.Rounded.EditNote
     "allow_screenshots" -> Icons.Rounded.Screenshot
+    "hide_preview_spoiler" -> Icons.Rounded.VisibilityOff
     "adblock" -> Icons.Rounded.Block
+    "calculator" -> Icons.Rounded.Calculate
+    "zalgo_filter" -> Icons.Rounded.TextFields
+    "unread_first" -> Icons.Rounded.MarkChatUnread
     "protected_chats" -> Icons.Rounded.LockOpen
     "strip_metadata" -> Icons.Rounded.PhotoLibrary
     "force_relay" -> Icons.Rounded.PhoneInTalk
-    "zalgo_filter" -> Icons.Rounded.TextFields
     else -> Icons.Rounded.AutoAwesome
 }

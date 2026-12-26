@@ -111,7 +111,6 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS_SECRET: ${{ secrets.KEY_ALIAS }}
         run: |
           STORE_PATH="$RUNNER_TEMP/sergram-release.jks"
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$STORE_PATH"
@@ -120,14 +119,11 @@ jobs:
             exit 1
           fi
 
-          ALIAS="$KEY_ALIAS_SECRET"
+          ALIAS="$(keytool -list -keystore "$STORE_PATH" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null \
+            | awk -F',' '/PrivateKeyEntry/{print $1; exit}' \
+            | tr -d '[:space:]')"
           if [ -z "$ALIAS" ]; then
-            ALIAS="$(keytool -list -keystore "$STORE_PATH" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null \
-              | awk -F',' '/PrivateKeyEntry/{print $1; exit}' \
-              | tr -d '[:space:]')"
-          fi
-          if [ -z "$ALIAS" ]; then
-            echo "::error::Could not determine key alias from keystore. Add KEY_ALIAS secret or verify KEYSTORE_PASSWORD."
+            echo "::error::Could not determine key alias from keystore. Verify KEYSTORE_BASE64 and KEYSTORE_PASSWORD."
             exit 1
           fi
 
@@ -154,6 +150,8 @@ jobs:
           KEY_ALIAS: ${{ steps.keystore.outputs.key_alias }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           HAS_SIGNING: ${{ steps.check_secrets.outputs.has_signing }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           REQUESTED_TYPE: ${{ inputs.build_type || 'release' }}
         run: |
           GRADLE_CMD="gradle"

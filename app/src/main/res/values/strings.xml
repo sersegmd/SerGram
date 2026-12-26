@@ -2,10 +2,11 @@
 <resources>
     <string name="app_name">SerGram</string>
     <string name="tagline">Your Telegram. Your Rules.</string>
-    <string name="nav_home">Home</string>
+    <string name="nav_chats">Chats</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_privacy">Privacy</string>
     <string name="nav_explore">Explore</string>
-    <string name="nav_addons">Add-ons</string>
-    <string name="nav_updates">Updates</string>
+    <string name="nav_settings">Settings</string>
     <string name="cd_sergram_logo">SerGram logo</string>
     <string name="cd_search">Search</string>
     <string name="cd_clear_search">Clear search</string>
