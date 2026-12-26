@@ -59,10 +59,10 @@ enum class SerGramTab(
     val activeIcon: ImageVector,
     val inactiveIcon: ImageVector
 ) {
-    HUB("hub", "Control", Icons.Rounded.Shield, Icons.Outlined.Shield),
-    FEATURES("features", "Features", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
-    ENGINES("engines", "Engines", Icons.Rounded.Extension, Icons.Outlined.Extension),
-    RELEASES("releases", "Releases", Icons.Rounded.NewReleases, Icons.Outlined.NewReleases)
+    HOME("home", "Home", Icons.Rounded.Shield, Icons.Outlined.Shield),
+    EXPLORE("explore", "Explore", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+    ADDONS("addons", "Add-ons", Icons.Rounded.Extension, Icons.Outlined.Extension),
+    UPDATES("updates", "Updates", Icons.Rounded.NewReleases, Icons.Outlined.NewReleases)
 }
 
 @Composable

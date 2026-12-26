@@ -23,17 +23,17 @@ data class StoredPrefs(
     val navBarStyle: NavBarStyle = NavBarStyle.FLOATING_PILL,
     val compactRows: Boolean = false,
     val changelogLang: ChangelogLang = ChangelogLang.EN,
-    val telegramMirror: Boolean = true,
+    val mirrorDownloads: Boolean = true,
     val safeMode: Boolean = false,
-    val compatMode: Boolean = false,
-    val unsafeMode: Boolean = false,
-    val scannerEnabled: Boolean = true,
-    val inugramEngineEnabled: Boolean = true,
-    val exteraEngineEnabled: Boolean = false,
+    val smoothMode: Boolean = false,
+    val fullAccess: Boolean = false,
+    val safetyProtection: Boolean = true,
+    val standardAddonsEnabled: Boolean = true,
+    val extendedAddonsEnabled: Boolean = false,
     val privacyStates: Map<String, Boolean> = SerGramDefaults.privacyToggles.associate { it.key to it.defaultEnabled },
     val bookmarkedFeatures: Set<String> = emptySet(),
-    val reviewedGrants: Set<String> = emptySet(),
-    val regexRules: List<RegexRule> = SerGramDefaults.defaultRegexRules
+    val reviewedPermissions: Set<String> = emptySet(),
+    val filterRules: List<MessageFilterRule> = SerGramDefaults.defaultFilterRules
 )
 
 class PreferencesStore(private val context: Context) {
@@ -44,16 +44,16 @@ class PreferencesStore(private val context: Context) {
         val NAV_BAR_STYLE = stringPreferencesKey("nav_bar_style")
         val COMPACT_ROWS = booleanPreferencesKey("compact_rows")
         val CHANGELOG_LANG = stringPreferencesKey("changelog_lang")
-        val TELEGRAM_MIRROR = booleanPreferencesKey("telegram_mirror")
+        val MIRROR_DOWNLOADS = booleanPreferencesKey("mirror_downloads")
         val SAFE_MODE = booleanPreferencesKey("safe_mode")
-        val COMPAT_MODE = booleanPreferencesKey("compat_mode")
-        val UNSAFE_MODE = booleanPreferencesKey("unsafe_mode")
-        val SCANNER_ENABLED = booleanPreferencesKey("scanner_enabled")
-        val INUGRAM_ENGINE = booleanPreferencesKey("inugram_engine")
-        val EXTERA_ENGINE = booleanPreferencesKey("extera_engine")
+        val SMOOTH_MODE = booleanPreferencesKey("smooth_mode")
+        val FULL_ACCESS = booleanPreferencesKey("full_access")
+        val SAFETY_PROTECTION = booleanPreferencesKey("safety_protection")
+        val STANDARD_ADDONS = booleanPreferencesKey("standard_addons")
+        val EXTENDED_ADDONS = booleanPreferencesKey("extended_addons")
         val BOOKMARKS = stringSetPreferencesKey("bookmarks")
-        val REVIEWED_GRANTS = stringSetPreferencesKey("reviewed_grants")
-        val REGEX_RULES = stringPreferencesKey("regex_rules")
+        val REVIEWED_PERMISSIONS = stringSetPreferencesKey("reviewed_permissions")
+        val FILTER_RULES = stringPreferencesKey("filter_rules")
     }
 
     val prefsFlow: Flow<StoredPrefs> = context.sergramDataStore.data.map { prefs ->
@@ -66,17 +66,17 @@ class PreferencesStore(private val context: Context) {
             navBarStyle = prefs[Keys.NAV_BAR_STYLE]?.let { runCatching { NavBarStyle.valueOf(it) }.getOrNull() } ?: NavBarStyle.FLOATING_PILL,
             compactRows = prefs[Keys.COMPACT_ROWS] ?: false,
             changelogLang = if (prefs[Keys.CHANGELOG_LANG] == "uk") ChangelogLang.UK else ChangelogLang.EN,
-            telegramMirror = prefs[Keys.TELEGRAM_MIRROR] ?: true,
+            mirrorDownloads = prefs[Keys.MIRROR_DOWNLOADS] ?: true,
             safeMode = prefs[Keys.SAFE_MODE] ?: false,
-            compatMode = prefs[Keys.COMPAT_MODE] ?: false,
-            unsafeMode = prefs[Keys.UNSAFE_MODE] ?: false,
-            scannerEnabled = prefs[Keys.SCANNER_ENABLED] ?: true,
-            inugramEngineEnabled = prefs[Keys.INUGRAM_ENGINE] ?: true,
-            exteraEngineEnabled = prefs[Keys.EXTERA_ENGINE] ?: false,
+            smoothMode = prefs[Keys.SMOOTH_MODE] ?: false,
+            fullAccess = prefs[Keys.FULL_ACCESS] ?: false,
+            safetyProtection = prefs[Keys.SAFETY_PROTECTION] ?: true,
+            standardAddonsEnabled = prefs[Keys.STANDARD_ADDONS] ?: true,
+            extendedAddonsEnabled = prefs[Keys.EXTENDED_ADDONS] ?: false,
             privacyStates = privacyMap,
             bookmarkedFeatures = prefs[Keys.BOOKMARKS] ?: emptySet(),
-            reviewedGrants = prefs[Keys.REVIEWED_GRANTS] ?: emptySet(),
-            regexRules = decodeRegexRules(prefs[Keys.REGEX_RULES]) ?: SerGramDefaults.defaultRegexRules
+            reviewedPermissions = prefs[Keys.REVIEWED_PERMISSIONS] ?: emptySet(),
+            filterRules = decodeFilterRules(prefs[Keys.FILTER_RULES]) ?: SerGramDefaults.defaultFilterRules
         )
     }
 
@@ -112,44 +112,44 @@ class PreferencesStore(private val context: Context) {
         }
     }
 
-    suspend fun toggleGrantReviewed(grantName: String) {
+    suspend fun togglePermissionReviewed(permissionId: String) {
         context.sergramDataStore.edit { prefs ->
-            val current = prefs[Keys.REVIEWED_GRANTS]?.toMutableSet() ?: mutableSetOf()
-            if (!current.add(grantName)) current.remove(grantName)
-            prefs[Keys.REVIEWED_GRANTS] = current
+            val current = prefs[Keys.REVIEWED_PERMISSIONS]?.toMutableSet() ?: mutableSetOf()
+            if (!current.add(permissionId)) current.remove(permissionId)
+            prefs[Keys.REVIEWED_PERMISSIONS] = current
         }
     }
 
-    suspend fun setEngineFlag(flag: String, value: Boolean) {
+    suspend fun setAddonFlag(flag: String, value: Boolean) {
         context.sergramDataStore.edit { prefs ->
             when (flag) {
-                "telegram_mirror" -> prefs[Keys.TELEGRAM_MIRROR] = value
+                "mirror_downloads" -> prefs[Keys.MIRROR_DOWNLOADS] = value
                 "safe_mode" -> prefs[Keys.SAFE_MODE] = value
-                "compat_mode" -> prefs[Keys.COMPAT_MODE] = value
-                "unsafe_mode" -> prefs[Keys.UNSAFE_MODE] = value
-                "scanner_enabled" -> prefs[Keys.SCANNER_ENABLED] = value
-                "inugram_engine" -> prefs[Keys.INUGRAM_ENGINE] = value
-                "extera_engine" -> prefs[Keys.EXTERA_ENGINE] = value
+                "smooth_mode" -> prefs[Keys.SMOOTH_MODE] = value
+                "full_access" -> prefs[Keys.FULL_ACCESS] = value
+                "safety_protection" -> prefs[Keys.SAFETY_PROTECTION] = value
+                "standard_addons" -> prefs[Keys.STANDARD_ADDONS] = value
+                "extended_addons" -> prefs[Keys.EXTENDED_ADDONS] = value
             }
         }
     }
 
-    suspend fun saveRegexRules(rules: List<RegexRule>) {
-        context.sergramDataStore.edit { it[Keys.REGEX_RULES] = encodeRegexRules(rules) }
+    suspend fun saveFilterRules(rules: List<MessageFilterRule>) {
+        context.sergramDataStore.edit { it[Keys.FILTER_RULES] = encodeFilterRules(rules) }
     }
 
     suspend fun resetAll() {
         context.sergramDataStore.edit { it.clear() }
     }
 
-    private fun encodeRegexRules(rules: List<RegexRule>): String {
+    private fun encodeFilterRules(rules: List<MessageFilterRule>): String {
         val arr = JSONArray()
         rules.forEach { rule ->
             arr.put(
                 JSONObject()
                     .put("id", rule.id)
                     .put("name", rule.name)
-                    .put("pattern", rule.pattern)
+                    .put("phrase", rule.phrase)
                     .put("mode", rule.mode.name)
                     .put("enabled", rule.enabled)
             )
@@ -157,7 +157,7 @@ class PreferencesStore(private val context: Context) {
         return arr.toString()
     }
 
-    private fun decodeRegexRules(raw: String?): List<RegexRule>? {
+    private fun decodeFilterRules(raw: String?): List<MessageFilterRule>? {
         if (raw.isNullOrBlank()) return null
         return runCatching {
             val arr = JSONArray(raw)
@@ -165,12 +165,12 @@ class PreferencesStore(private val context: Context) {
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
                     add(
-                        RegexRule(
+                        MessageFilterRule(
                             id = o.getString("id"),
                             name = o.getString("name"),
-                            pattern = o.getString("pattern"),
-                            mode = runCatching { RegexActionMode.valueOf(o.getString("mode")) }
-                                .getOrDefault(RegexActionMode.CLEAN),
+                            phrase = o.getString("phrase"),
+                            mode = runCatching { FilterActionMode.valueOf(o.getString("mode")) }
+                                .getOrDefault(FilterActionMode.REMOVE),
                             enabled = o.optBoolean("enabled", true)
                         )
                     )

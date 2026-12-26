@@ -1,0 +1,211 @@
+name: Build SerGram APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Build variant to compile'
+        required: false
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - debug
+      publish_release:
+        description: 'Publish APK as a GitHub Release (requires tag or manual run)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build & Sign Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Verify required secrets
+        id: check_secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "has_signing=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_signing=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Signing secrets missing; build will fall back to debug keystore."
+          fi
+
+          if [ -n "$TELEGRAM_API_ID" ] && [ -n "$TELEGRAM_API_HASH" ]; then
+            if ! echo "$TELEGRAM_API_ID" | grep -Eq '^[0-9]+$'; then
+              echo "::error::TELEGRAM_API_ID must be numeric."
+              exit 1
+            fi
+            {
+              echo "TELEGRAM_API_ID=$TELEGRAM_API_ID"
+              echo "TELEGRAM_API_HASH=$TELEGRAM_API_HASH"
+            } > .env
+            echo "has_telegram_api=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_telegram_api=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            trimmed="$(printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]')"
+            case "$GOOGLE_SERVICES_JSON" in
+              \{*)
+                printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+                ;;
+              *)
+                printf '%s' "$trimmed" | base64 --decode > app/google-services.json
+                ;;
+            esac
+            if [ ! -s app/google-services.json ]; then
+              echo "::error::Failed to decode GOOGLE_SERVICES_JSON."
+              exit 1
+            fi
+            echo "has_google_services=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_google_services=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Decode release keystore and resolve alias
+        id: keystore
+        if: steps.check_secrets.outputs.has_signing == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS_SECRET: ${{ secrets.KEY_ALIAS }}
+        run: |
+          STORE_PATH="$RUNNER_TEMP/sergram-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$STORE_PATH"
+          if [ ! -s "$STORE_PATH" ]; then
+            echo "::error::Decoded keystore file is empty."
+            exit 1
+          fi
+
+          ALIAS="$KEY_ALIAS_SECRET"
+          if [ -z "$ALIAS" ]; then
+            ALIAS="$(keytool -list -keystore "$STORE_PATH" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null \
+              | awk -F',' '/PrivateKeyEntry/{print $1; exit}' \
+              | tr -d '[:space:]')"
+          fi
+          if [ -z "$ALIAS" ]; then
+            echo "::error::Could not determine key alias from keystore. Add KEY_ALIAS secret or verify KEYSTORE_PASSWORD."
+            exit 1
+          fi
+
+          echo "store_path=$STORE_PATH" >> "$GITHUB_OUTPUT"
+          echo "key_alias=$ALIAS" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure debug keystore fallback
+        if: steps.check_secrets.outputs.has_signing != 'true'
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Compile APK
+        env:
+          STORE_PATH: ${{ steps.keystore.outputs.store_path }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ steps.keystore.outputs.key_alias }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          HAS_SIGNING: ${{ steps.check_secrets.outputs.has_signing }}
+          REQUESTED_TYPE: ${{ inputs.build_type || 'release' }}
+        run: |
+          GRADLE_CMD="gradle"
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            GRADLE_CMD="./gradlew"
+          fi
+
+          if [ "$REQUESTED_TYPE" = "debug" ]; then
+            TASK=":app:assembleDebug"
+            OUT_DIR="app/build/outputs/apk/debug"
+          else
+            TASK=":app:assembleRelease"
+            OUT_DIR="app/build/outputs/apk/release"
+          fi
+
+          if [ "$HAS_SIGNING" = "true" ] && [ "$REQUESTED_TYPE" = "release" ]; then
+            "$GRADLE_CMD" "$TASK" --no-daemon --stacktrace \
+              -Pandroid.injected.signing.store.file="$STORE_PATH" \
+              -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          else
+            "$GRADLE_CMD" "$TASK" --no-daemon --stacktrace
+          fi
+
+          APK_FILE="$(find "$OUT_DIR" -maxdepth 1 -name '*.apk' | head -n 1)"
+          if [ -z "$APK_FILE" ] || [ ! -s "$APK_FILE" ]; then
+            echo "::error::APK output not found in $OUT_DIR"
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$APK_FILE" "dist/SerGram-${REQUESTED_TYPE}.apk"
+          ls -lh "dist/SerGram-${REQUESTED_TYPE}.apk"
+
+      - name: Cleanup sensitive temp files
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/sergram-release.jks" app/google-services.json .env
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SerGram-APK-${{ inputs.build_type || 'release' }}
+          path: dist/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          generate_release_notes: true
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}

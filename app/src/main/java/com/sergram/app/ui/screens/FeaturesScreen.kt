@@ -1,15 +1,11 @@
 package com.sergram.app.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,7 +20,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -36,13 +31,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sergram.app.data.FeatureItem
-import com.sergram.app.data.RepoMeta
 import com.sergram.app.ui.components.FeatureDetailSheet
 import com.sergram.app.ui.components.GlassCard
 import com.sergram.app.ui.components.StatusPill
@@ -51,31 +44,26 @@ import com.sergram.app.ui.components.statusColorFor
 @Composable
 fun FeaturesScreen(
     features: List<FeatureItem>,
-    repoMeta: RepoMeta,
     bookmarks: Set<String>,
     query: String,
     selectedCategory: String,
     selectedStatus: String,
-    selectedOrigin: String,
     compact: Boolean,
     onQueryChange: (String) -> Unit,
     onCategorySelect: (String) -> Unit,
     onStatusSelect: (String) -> Unit,
-    onOriginSelect: (String) -> Unit,
     onToggleBookmark: (String) -> Unit,
     onCopied: (String) -> Unit,
     contentPadding: PaddingValues
 ) {
     var inspected by remember { mutableStateOf<FeatureItem?>(null) }
-    var showPatches by remember { mutableStateOf(false) }
 
     val categories = remember(features) {
         listOf("All", "Saved") + features.map { it.category }.distinct().sorted()
     }
-    val statuses = listOf("All", "active", "inherited", "plugin", "experimental", "removed")
-    val origins = listOf("All", "SerGram", "inugram")
+    val statuses = listOf("Active", "Included", "Add-on", "Preview")
 
-    val filtered = remember(features, bookmarks, query, selectedCategory, selectedStatus, selectedOrigin) {
+    val filtered = remember(features, bookmarks, query, selectedCategory, selectedStatus) {
         val q = query.trim().lowercase()
         features.filter { item ->
             val matchCat = when (selectedCategory) {
@@ -83,21 +71,19 @@ fun FeaturesScreen(
                 "Saved" -> item.id in bookmarks
                 else -> item.category == selectedCategory
             }
-            val matchStatus = selectedStatus == "All" || item.status.contains(selectedStatus)
-            val matchOrigin = selectedOrigin == "All" || item.origin.equals(selectedOrigin, ignoreCase = true)
+            val matchStatus = selectedStatus == "All" || item.status.equals(selectedStatus, ignoreCase = true)
             val matchQuery = q.isEmpty() ||
-                item.id.lowercase().contains(q) ||
                 item.name.lowercase().contains(q) ||
                 item.details.lowercase().contains(q) ||
                 item.category.lowercase().contains(q)
-            matchCat && matchStatus && matchOrigin && matchQuery
+            matchCat && matchStatus && matchQuery
         }
     }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("screen_features"),
+            .testTag("screen_explore"),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -107,72 +93,17 @@ fun FeaturesScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Features Catalog",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "${filtered.size} of ${features.size} items · FEATURES.md",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                FilterChip(
-                    selected = showPatches,
-                    onClick = { showPatches = !showPatches },
-                    label = { Text("${repoMeta.totalPatches} patches") }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Explore Features",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
-            }
-        }
-
-        if (showPatches) {
-            item {
-                GlassCard {
-                    Text(
-                        text = "Patch stack breakdown",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    val maxCount = repoMeta.patchAreas.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        repoMeta.patchAreas.take(10).forEach { area ->
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = area.area,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "${area.count}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                LinearProgressIndicator(
-                                    progress = { area.count.toFloat() / maxCount.toFloat() },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(6.dp)
-                                        .clip(RoundedCornerShape(99.dp)),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                                )
-                            }
-                        }
-                    }
-                }
+                Text(
+                    text = "${filtered.size} features available in SerGram",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -180,7 +111,7 @@ fun FeaturesScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text("Search ID, feature or details...") },
+                placeholder = { Text("Search privacy, media, appearance...") },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = "Search") },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
@@ -199,7 +130,7 @@ fun FeaturesScreen(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("features_search_input")
+                    .testTag("explore_search_input")
             )
         }
 
@@ -211,26 +142,18 @@ fun FeaturesScreen(
                             selected = selectedCategory == cat,
                             onClick = { onCategorySelect(cat) },
                             label = {
-                                val text = if (cat == "Saved") "Saved (${bookmarks.size})"
-                                else cat.replaceFirstChar { it.uppercase() }
+                                val text = if (cat == "Saved") "Saved (${bookmarks.size})" else cat
                                 Text(text, maxLines = 1)
                             }
                         )
                     }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(origins) { origin ->
-                        FilterChip(
-                            selected = selectedOrigin == origin,
-                            onClick = { onOriginSelect(origin) },
-                            label = { Text(origin) }
-                        )
-                    }
-                    items(statuses.drop(1)) { st ->
+                    items(statuses) { st ->
                         FilterChip(
                             selected = selectedStatus == st,
                             onClick = { onStatusSelect(if (selectedStatus == st) "All" else st) },
-                            label = { Text(st.replaceFirstChar { it.uppercase() }) }
+                            label = { Text(st) }
                         )
                     }
                 }
@@ -259,7 +182,7 @@ fun FeaturesScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Try clearing your search or switching filters.",
+                            text = "Try a different keyword or clear the filters above.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -282,27 +205,17 @@ fun FeaturesScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(
-                                    text = item.id,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                StatusPill(
+                                    text = item.category,
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                                 StatusPill(
                                     text = item.status,
                                     color = statusColorFor(item.status)
                                 )
-                                Text(
-                                    text = item.origin,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                             Text(
-                                text = item.name.replaceFirstChar { it.uppercase() },
+                                text = item.name,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -322,7 +235,7 @@ fun FeaturesScreen(
                         IconButton(onClick = { onToggleBookmark(item.id) }) {
                             Icon(
                                 imageVector = if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                contentDescription = "Bookmark feature",
+                                contentDescription = "Save feature",
                                 tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

@@ -33,7 +33,7 @@ import com.sergram.app.ui.screens.ControlHubScreen
 import com.sergram.app.ui.screens.EnginesScreen
 import com.sergram.app.ui.screens.FeaturesScreen
 import com.sergram.app.ui.screens.ReleasesScreen
-import com.sergram.app.ui.state.RepoUiState
+import com.sergram.app.ui.state.AppDataState
 import com.sergram.app.ui.state.SerGramViewModel
 import com.sergram.app.ui.theme.SerGramTheme
 import kotlinx.coroutines.launch
@@ -51,13 +51,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SerGramApp(vm: SerGramViewModel = viewModel()) {
     val prefs by vm.prefs.collectAsStateWithLifecycle()
-    val repoState by vm.repoState.collectAsStateWithLifecycle()
+    val dataState by vm.dataState.collectAsStateWithLifecycle()
     val query by vm.featureQuery.collectAsStateWithLifecycle()
     val selectedCategory by vm.selectedCategory.collectAsStateWithLifecycle()
     val selectedStatus by vm.selectedStatus.collectAsStateWithLifecycle()
-    val selectedOrigin by vm.selectedOrigin.collectAsStateWithLifecycle()
 
-    var currentTab by rememberSaveable { mutableStateOf(SerGramTab.HUB) }
+    var currentTab by rememberSaveable { mutableStateOf(SerGramTab.HOME) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -84,8 +83,8 @@ private fun SerGramApp(vm: SerGramViewModel = viewModel()) {
                 )
             }
         ) { innerPadding ->
-            when (val state = repoState) {
-                RepoUiState.Loading -> {
+            when (val state = dataState) {
+                AppDataState.Loading -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -96,64 +95,53 @@ private fun SerGramApp(vm: SerGramViewModel = viewModel()) {
                     }
                 }
 
-                is RepoUiState.Ready -> {
-                    val activeCount = remember(state.features) {
-                        state.features.count { it.status.contains("active") }
-                    }
-
+                is AppDataState.Ready -> {
                     Crossfade(
                         targetState = currentTab,
                         animationSpec = spring(),
                         label = "tabCrossfade"
                     ) { tab ->
                         when (tab) {
-                            SerGramTab.HUB -> ControlHubScreen(
+                            SerGramTab.HOME -> ControlHubScreen(
                                 prefs = prefs,
-                                repoMeta = state.repoMeta,
                                 totalFeatures = state.features.size,
-                                activeFeatures = activeCount,
                                 onTogglePrivacy = vm::setPrivacyToggle,
-                                onAddRegexRule = vm::addRegexRule,
-                                onToggleRegexRule = vm::toggleRegexRule,
-                                onDeleteRegexRule = vm::deleteRegexRule,
+                                onAddFilterRule = vm::addFilterRule,
+                                onToggleFilterRule = vm::toggleFilterRule,
+                                onDeleteFilterRule = vm::deleteFilterRule,
                                 onOpenCategory = { cat ->
                                     vm.openFeatureCategory(cat)
-                                    currentTab = SerGramTab.FEATURES
+                                    currentTab = SerGramTab.EXPLORE
                                 },
-                                onOpenEngines = { currentTab = SerGramTab.ENGINES },
-                                onOpenReleases = { currentTab = SerGramTab.RELEASES },
+                                onOpenAddons = { currentTab = SerGramTab.ADDONS },
+                                onOpenUpdates = { currentTab = SerGramTab.UPDATES },
                                 contentPadding = innerPadding
                             )
 
-                            SerGramTab.FEATURES -> FeaturesScreen(
+                            SerGramTab.EXPLORE -> FeaturesScreen(
                                 features = state.features,
-                                repoMeta = state.repoMeta,
                                 bookmarks = prefs.bookmarkedFeatures,
                                 query = query,
                                 selectedCategory = selectedCategory,
                                 selectedStatus = selectedStatus,
-                                selectedOrigin = selectedOrigin,
                                 compact = prefs.compactRows,
                                 onQueryChange = vm::updateFeatureQuery,
                                 onCategorySelect = vm::selectCategory,
                                 onStatusSelect = vm::selectStatus,
-                                onOriginSelect = vm::selectOrigin,
                                 onToggleBookmark = vm::toggleBookmark,
                                 onCopied = showToast,
                                 contentPadding = innerPadding
                             )
 
-                            SerGramTab.ENGINES -> EnginesScreen(
+                            SerGramTab.ADDONS -> EnginesScreen(
                                 prefs = prefs,
-                                grantsCatalog = state.grantsCatalog,
-                                scannerMeta = state.repoMeta.scanner,
-                                onSetFlag = vm::setEngineFlag,
-                                onToggleGrantReviewed = vm::toggleGrantReviewed,
-                                onCopied = showToast,
+                                permissions = state.permissions,
+                                onSetFlag = vm::setAddonFlag,
+                                onTogglePermissionReviewed = vm::togglePermissionReviewed,
                                 contentPadding = innerPadding
                             )
 
-                            SerGramTab.RELEASES -> ReleasesScreen(
+                            SerGramTab.UPDATES -> ReleasesScreen(
                                 changelogs = state.changelogs,
                                 prefs = prefs,
                                 onSetLang = vm::setChangelogLang,
@@ -163,7 +151,7 @@ private fun SerGramApp(vm: SerGramViewModel = viewModel()) {
                                 onSetCompactRows = vm::setCompactRows,
                                 onResetAll = {
                                     vm.resetAllPreferences()
-                                    showToast("Local settings reset to defaults")
+                                    showToast("Settings reset to defaults")
                                 },
                                 contentPadding = innerPadding
                             )

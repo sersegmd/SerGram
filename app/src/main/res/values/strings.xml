@@ -2,17 +2,15 @@
 <resources>
     <string name="app_name">SerGram</string>
     <string name="tagline">Your Telegram. Your Rules.</string>
-    <string name="nav_hub">Control</string>
-    <string name="nav_features">Features</string>
-    <string name="nav_engines">Engines</string>
-    <string name="nav_releases">Releases</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_addons">Add-ons</string>
+    <string name="nav_updates">Updates</string>
     <string name="cd_sergram_logo">SerGram logo</string>
     <string name="cd_search">Search</string>
     <string name="cd_clear_search">Clear search</string>
-    <string name="cd_bookmark">Bookmark feature</string>
-    <string name="cd_copy">Copy to clipboard</string>
-    <string name="cd_close">Close</string>
-    <string name="cd_delete">Delete</string>
-    <string name="cd_add">Add rule</string>
+    <string name="cd_bookmark">Save feature</string>
+    <string name="cd_copy">Copy</string>
+    <string name="cd_delete">Remove</string>
     <string name="cd_open_link">Open link</string>
 </resources>

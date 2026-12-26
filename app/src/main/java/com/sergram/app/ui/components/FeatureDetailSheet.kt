@@ -62,27 +62,18 @@ fun FeatureDetailSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = feature.id,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                StatusPill(
+                    text = feature.category,
+                    color = MaterialTheme.colorScheme.primary
                 )
                 StatusPill(
                     text = feature.status,
                     color = statusColorFor(feature.status)
                 )
-                StatusPill(
-                    text = feature.origin,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
 
             Text(
-                text = feature.name.replaceFirstChar { it.uppercase() },
+                text = feature.name,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -96,17 +87,11 @@ fun FeatureDetailSheet(
                     .padding(14.dp)
             ) {
                 Text(
-                    text = feature.details.ifBlank { "No additional notes listed in FEATURES.md." },
+                    text = feature.details.ifBlank { "Available right inside your SerGram settings." },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
-
-            Text(
-                text = "Category: ${feature.category.replaceFirstChar { it.uppercase() }}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -114,9 +99,9 @@ fun FeatureDetailSheet(
             ) {
                 OutlinedButton(
                     onClick = {
-                        val ref = "SerGram ${feature.id}: ${feature.name}\nhttps://github.com/sersegmd/SerGram/blob/main/FEATURES.md"
-                        clipboard.setText(AnnotatedString(ref))
-                        onCopied("Copied ${feature.id} reference")
+                        val summary = "${feature.name}\n${feature.details}".trim()
+                        clipboard.setText(AnnotatedString(summary))
+                        onCopied("Copied to clipboard")
                     },
                     modifier = Modifier
                         .weight(1f)
@@ -124,7 +109,7 @@ fun FeatureDetailSheet(
                 ) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Copy link")
+                    Text("Copy")
                 }
                 Button(
                     onClick = onToggleBookmark,

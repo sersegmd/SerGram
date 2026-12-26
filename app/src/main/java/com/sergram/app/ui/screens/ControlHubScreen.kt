@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +24,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Palette
@@ -58,13 +57,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sergram.app.R
-import com.sergram.app.data.RegexActionMode
-import com.sergram.app.data.RepoMeta
+import com.sergram.app.data.FilterActionMode
 import com.sergram.app.data.SerGramDefaults
 import com.sergram.app.data.StoredPrefs
 import com.sergram.app.ui.components.GlassCard
+import com.sergram.app.ui.components.MessageFiltersSheet
 import com.sergram.app.ui.components.MetricBadge
-import com.sergram.app.ui.components.RegexTesterSheet
 import com.sergram.app.ui.components.SectionHeading
 import com.sergram.app.ui.components.SerGramSwitchRow
 import com.sergram.app.ui.components.StatusPill
@@ -73,20 +71,18 @@ import com.sergram.app.ui.theme.LocalSerGramColors
 @Composable
 fun ControlHubScreen(
     prefs: StoredPrefs,
-    repoMeta: RepoMeta,
     totalFeatures: Int,
-    activeFeatures: Int,
     onTogglePrivacy: (String, Boolean) -> Unit,
-    onAddRegexRule: (String, String, RegexActionMode) -> Unit,
-    onToggleRegexRule: (String) -> Unit,
-    onDeleteRegexRule: (String) -> Unit,
+    onAddFilterRule: (String, String, FilterActionMode) -> Unit,
+    onToggleFilterRule: (String) -> Unit,
+    onDeleteFilterRule: (String) -> Unit,
     onOpenCategory: (String) -> Unit,
-    onOpenEngines: () -> Unit,
-    onOpenReleases: () -> Unit,
+    onOpenAddons: () -> Unit,
+    onOpenUpdates: () -> Unit,
     contentPadding: PaddingValues
 ) {
     val ext = LocalSerGramColors.current
-    var showRegexSheet by remember { mutableStateOf(false) }
+    var showFilterSheet by remember { mutableStateOf(false) }
 
     val enabledPrivacyCount = remember(prefs.privacyStates) {
         prefs.privacyStates.values.count { it }
@@ -96,7 +92,7 @@ fun ControlHubScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("screen_hub"),
+            .testTag("screen_home"),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -105,7 +101,6 @@ fun ControlHubScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Hero Banner
         item {
             Box(
                 modifier = Modifier
@@ -144,8 +139,8 @@ fun ControlHubScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 StatusPill(
-                                    text = "v${repoMeta.versionName}",
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = if (ghostOn) "Ghost" else "Ready",
+                                    color = if (ghostOn) ext.pluginViolet else ext.activeGreen
                                 )
                             }
                             Spacer(Modifier.height(2.dp))
@@ -163,20 +158,20 @@ fun ControlHubScreen(
                     ) {
                         MetricBadge(
                             value = "$totalFeatures",
-                            label = "$activeFeatures active",
-                            color = ext.activeGreen,
-                            modifier = Modifier.weight(1f)
-                        )
-                        MetricBadge(
-                            value = "${repoMeta.totalPatches}",
-                            label = "Patches",
+                            label = "Features",
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f)
                         )
                         MetricBadge(
                             value = "$enabledPrivacyCount/${SerGramDefaults.privacyToggles.size}",
-                            label = if (ghostOn) "Ghost ON" else "Privacy",
-                            color = if (ghostOn) ext.pluginViolet else ext.cautionAmber,
+                            label = "Privacy on",
+                            color = if (ghostOn) ext.pluginViolet else ext.activeGreen,
+                            modifier = Modifier.weight(1f)
+                        )
+                        MetricBadge(
+                            value = if (prefs.safetyProtection) "Protected" else "Paused",
+                            label = "Safety",
+                            color = if (prefs.safetyProtection) ext.activeGreen else ext.cautionAmber,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -184,51 +179,49 @@ fun ControlHubScreen(
             }
         }
 
-        // Quick-access Category Tiles
         item {
-            SectionHeading(title = "Settings → SerGram")
+            SectionHeading(title = "Browse by category")
             Spacer(Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QuickTile(
                         icon = Icons.Rounded.Shield,
                         title = "Privacy",
-                        subtitle = "Ghost & archive",
+                        subtitle = "Ghost & history",
                         tint = ext.pluginViolet,
-                        onClick = { onOpenCategory("privacy & protection") },
+                        onClick = { onOpenCategory("Privacy") },
                         modifier = Modifier.weight(1f)
                     )
                     QuickTile(
                         icon = Icons.Rounded.LockOpen,
-                        title = "Unlocks",
-                        subtitle = "Protected chats",
+                        title = "Freedom",
+                        subtitle = "Save & share",
                         tint = MaterialTheme.colorScheme.primary,
-                        onClick = { onOpenCategory("unlocks & restrictions") },
+                        onClick = { onOpenCategory("Freedom & Access") },
                         modifier = Modifier.weight(1f)
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QuickTile(
                         icon = Icons.Rounded.Translate,
-                        title = "Translation & AI",
-                        subtitle = "Offline & LLM",
+                        title = "Translation",
+                        subtitle = "Chats & voice",
                         tint = ext.inheritedCyan,
-                        onClick = { onOpenCategory("translation & ai") },
+                        onClick = { onOpenCategory("Translation") },
                         modifier = Modifier.weight(1f)
                     )
                     QuickTile(
                         icon = Icons.Rounded.Palette,
                         title = "Appearance",
-                        subtitle = "Glass & tabs",
+                        subtitle = "Style & layout",
                         tint = MaterialTheme.colorScheme.secondary,
-                        onClick = { onOpenCategory("appearance & customization") },
+                        onClick = { onOpenCategory("Appearance") },
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
 
-        // Interactive Privacy & Protection Controls
         item {
             SectionHeading(
                 title = "Privacy & Protection",
@@ -243,7 +236,6 @@ fun ControlHubScreen(
             GlassCard {
                 SerGramDefaults.privacyToggles.forEachIndexed { index, def ->
                     val checked = prefs.privacyStates[def.key] ?: def.defaultEnabled
-                    val icon = iconForToggle(def.key)
                     val accent = when (def.key) {
                         "ghost_mode" -> ext.pluginViolet
                         "adblock" -> ext.activeGreen
@@ -251,10 +243,9 @@ fun ControlHubScreen(
                         else -> MaterialTheme.colorScheme.primary
                     }
                     SerGramSwitchRow(
-                        icon = icon,
+                        icon = iconForToggle(def.key),
                         title = def.title,
                         subtitle = def.subtitle,
-                        badge = def.featureId,
                         checked = checked,
                         accentColor = accent,
                         compact = prefs.compactRows,
@@ -270,11 +261,10 @@ fun ControlHubScreen(
             }
         }
 
-        // Live Regex Filter Tester CTA
         item {
             GlassCard(
-                onClick = { showRegexSheet = true },
-                modifier = Modifier.testTag("open_regex_tester")
+                onClick = { showFilterSheet = true },
+                modifier = Modifier.testTag("open_message_filters")
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -288,27 +278,21 @@ fun ControlHubScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.FilterAlt,
+                            imageVector = Icons.Rounded.FilterList,
                             contentDescription = null,
                             tint = ext.cautionAmber,
                             modifier = Modifier.size(24.dp)
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "Regex Filter & Text Cleaner",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            StatusPill(text = "FE013", color = ext.cautionAmber)
-                        }
+                        Text(
+                            text = "Message Filters",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "${prefs.regexRules.count { it.enabled }} active rules · Tap to test live matching & edit",
+                            text = "${prefs.filterRules.count { it.enabled }} active · Tap to customize & preview",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -322,36 +306,35 @@ fun ControlHubScreen(
             }
         }
 
-        // Shortcuts to Engines & Releases
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuickTile(
                     icon = Icons.Rounded.Extension,
-                    title = "Plugin Engines",
-                    subtitle = if (prefs.scannerEnabled) "Scanner v${repoMeta.scanner.version} ON" else "Scanner OFF",
+                    title = "Add-ons",
+                    subtitle = if (prefs.safetyProtection) "Safety checks on" else "Safety paused",
                     tint = ext.pluginViolet,
-                    onClick = onOpenEngines,
+                    onClick = onOpenAddons,
                     modifier = Modifier.weight(1f)
                 )
                 QuickTile(
                     icon = Icons.Rounded.NewReleases,
                     title = "What's New",
-                    subtitle = "EN / UK changelog",
+                    subtitle = "Latest improvements",
                     tint = ext.activeGreen,
-                    onClick = onOpenReleases,
+                    onClick = onOpenUpdates,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
     }
 
-    if (showRegexSheet) {
-        RegexTesterSheet(
-            rules = prefs.regexRules,
-            onToggleRule = onToggleRegexRule,
-            onDeleteRule = onDeleteRegexRule,
-            onAddRule = onAddRegexRule,
-            onDismiss = { showRegexSheet = false }
+    if (showFilterSheet) {
+        MessageFiltersSheet(
+            rules = prefs.filterRules,
+            onToggleRule = onToggleFilterRule,
+            onDeleteRule = onDeleteFilterRule,
+            onAddRule = onAddFilterRule,
+            onDismiss = { showFilterSheet = false }
         )
     }
 }

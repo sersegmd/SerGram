@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 
 enum class ThemeMode(val label: String) {
     DARK("Dark"),
-    AMOLED("AMOLED"),
+    AMOLED("Midnight"),
     LIGHT("Light")
 }
 

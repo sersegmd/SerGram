@@ -5,8 +5,7 @@ data class FeatureItem(
     val name: String,
     val status: String,
     val details: String,
-    val category: String,
-    val origin: String
+    val category: String
 )
 
 data class ChangelogRelease(
@@ -16,58 +15,30 @@ data class ChangelogRelease(
     val uk: List<String>
 )
 
-data class GrantItem(
-    val name: String,
-    val scopes: String,
+data class PermissionItem(
+    val id: String,
+    val title: String,
     val tier: String,
-    val tierWhenUnscoped: String,
-    val description: String,
-    val refusesTakeover: Boolean,
-    val values: List<String>
+    val description: String
 )
 
-data class GrantsCatalog(
-    val pluginApi: Int,
-    val takeoverPrefixes: List<String>,
-    val takeoverNames: List<String>,
-    val undeliverableUpdates: List<String>,
-    val grants: List<GrantItem>
-)
-
-data class PatchAreaStat(
-    val area: String,
-    val count: Int
-)
-
-data class ScannerMeta(
-    val version: String,
-    val digests: Map<String, String>
-)
-
-data class RepoMeta(
-    val versionName: String,
-    val totalPatches: Int,
-    val patchAreas: List<PatchAreaStat>,
-    val scanner: ScannerMeta
-)
-
-enum class RegexActionMode(val label: String) {
-    CLEAN("Clean"),
-    SPOILER("Spoiler"),
+enum class FilterActionMode(val label: String) {
+    REMOVE("Remove"),
+    BLUR("Blur"),
     HIDE("Hide")
 }
 
-data class RegexRule(
+data class MessageFilterRule(
     val id: String,
     val name: String,
-    val pattern: String,
-    val mode: RegexActionMode,
+    val phrase: String,
+    val mode: FilterActionMode,
     val enabled: Boolean = true
 )
 
 enum class NavBarStyle(val label: String) {
-    FLOATING_PILL("Floating Pill"),
-    MATERIAL_3("Material 3")
+    FLOATING_PILL("Floating"),
+    MATERIAL_3("Classic")
 }
 
 enum class ChangelogLang(val code: String, val label: String) {
@@ -77,7 +48,6 @@ enum class ChangelogLang(val code: String, val label: String) {
 
 data class PrivacyToggleDef(
     val key: String,
-    val featureId: String,
     val title: String,
     val subtitle: String,
     val defaultEnabled: Boolean = false
@@ -87,82 +57,74 @@ object SerGramDefaults {
     val privacyToggles = listOf(
         PrivacyToggleDef(
             key = "ghost_mode",
-            featureId = "FE001",
             title = "Ghost mode",
-            subtitle = "Hide read receipts, story views, online status & typing",
+            subtitle = "Hide read receipts, story views, online status and typing",
             defaultEnabled = false
         ),
         PrivacyToggleDef(
             key = "anti_delete",
-            featureId = "FE002",
-            title = "Anti-deletion & edit history",
-            subtitle = "Keep deleted messages and highlight word-level edits",
+            title = "Keep deleted messages",
+            subtitle = "Save deleted messages and see earlier versions of edits",
             defaultEnabled = true
         ),
         PrivacyToggleDef(
             key = "allow_screenshots",
-            featureId = "FE027",
-            title = "Screenshots anywhere",
-            subtitle = "Disable FLAG_SECURE in protected windows & secret chats",
+            title = "Allow screenshots",
+            subtitle = "Take screenshots inside private and protected chats",
             defaultEnabled = false
         ),
         PrivacyToggleDef(
             key = "adblock",
-            featureId = "FE012",
-            title = "AdBlock & clutter filter",
-            subtitle = "Hide sponsored messages, proxy sponsor & promo banners",
+            title = "Block ads & clutter",
+            subtitle = "Hide sponsored posts, promo chats and banners",
             defaultEnabled = true
         ),
         PrivacyToggleDef(
             key = "protected_chats",
-            featureId = "FE028",
-            title = "Protected chats bypass",
-            subtitle = "Copy, forward and save media from restricted channels",
+            title = "Save protected content",
+            subtitle = "Copy, forward and save media from restricted chats",
             defaultEnabled = false
         ),
         PrivacyToggleDef(
             key = "strip_metadata",
-            featureId = "FE198",
-            title = "Remove media metadata",
-            subtitle = "Strip EXIF location, camera and date tags before sending",
+            title = "Clean photo & video info",
+            subtitle = "Remove location, camera and date details before sending",
             defaultEnabled = false
         ),
         PrivacyToggleDef(
             key = "force_relay",
-            featureId = "FE008",
-            title = "Force relay calls",
-            subtitle = "Route voice & video calls through Telegram relays to hide IP",
+            title = "Private call routing",
+            subtitle = "Keep your network address hidden during calls",
             defaultEnabled = false
         ),
         PrivacyToggleDef(
             key = "zalgo_filter",
-            featureId = "FE114",
-            title = "Zalgo filter",
-            subtitle = "Limit stacked diacritics in messages, names and previews",
+            title = "Clean distorted text",
+            subtitle = "Smooth out stacked decorative marks in chats",
             defaultEnabled = false
         )
     )
 
-    val defaultRegexRules = listOf(
-        RegexRule(
+    val defaultFilterRules = listOf(
+        MessageFilterRule(
+            id = "rule_sponsored",
+            name = "Sponsored posts",
+            phrase = "#sponsored",
+            mode = FilterActionMode.HIDE,
+            enabled = true
+        ),
+        MessageFilterRule(
             id = "rule_promo",
-            name = "Sponsored tag",
-            pattern = "(?i)#(ad|sponsored|promo)\\b",
-            mode = RegexActionMode.HIDE,
+            name = "Promo word",
+            phrase = "promo code",
+            mode = FilterActionMode.REMOVE,
             enabled = true
         ),
-        RegexRule(
-            id = "rule_ref",
-            name = "Tracking query",
-            pattern = "[?&](utm_\\w+|ref|fbclid)=[^&\\s]+",
-            mode = RegexActionMode.CLEAN,
-            enabled = true
-        ),
-        RegexRule(
+        MessageFilterRule(
             id = "rule_spoiler",
-            name = "Spoiler marker",
-            pattern = "(?i)\\[spoiler\\][^\\[]*",
-            mode = RegexActionMode.SPOILER,
+            name = "Spoiler tag",
+            phrase = "[spoiler]",
+            mode = FilterActionMode.BLUR,
             enabled = false
         )
     )

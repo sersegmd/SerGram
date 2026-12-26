@@ -6,24 +6,23 @@
 
 ### Your Telegram. Your Rules.
 
-A native **Kotlin + Jetpack Compose** Android companion app for the **SerGram** power-user Telegram fork.
+A polished Android app built with Kotlin and Jetpack Compose, configured for automated APK builds via GitHub Actions.
 
 </div>
 
-## Features
+## Automated Builds (GitHub Actions)
 
-- **Control Hub** — SerGram brand hero, live counters for all imported features & patches, quick-access category tiles, DataStore-persisted privacy toggles (Ghost Mode, Anti-Deletion, Screenshots Anywhere, AdBlock, Protected Chats, Metadata Removal, Force Relay Calls, Zalgo Filter), and an interactive **Regex Filter & Text Cleaner** live tester (`FE013`) supporting Clean, Spoiler, and Hide rules.
-- **Features Catalog** — Full searchable catalog of all **449** entries parsed from `FEATURES.md` (`229` SerGram `FE*` + `220` inugram `FI*`) with category, origin, and status filters, bookmarking, detail bottom sheets, copyable reference links, and a **675-patch** breakdown across all 14 patch areas.
-- **Plugin Engines & Scanner** — Controls for `inugram` (JavaScript) and `exteraGram` (Python 3.11) engines, Telegram Mirror (`@SeerGram`), Safe/Compatibility/Unsafe mode (with confirmation dialog), the complete **24-grant JS API catalog** with account-takeover guards, and **SerGram Scanner v1.1.0** with pinned SHA-256 digests per ABI, device ABI matching, and a 10-second disable confirmation.
-- **What's New & Preferences** — Bilingual **English / Ukrainian** changelogs (`2026-11-10` through `2026-12-14`), official links, Dark / AMOLED / Light theme modes, Sapphire / Crimson accent palettes, Floating Pill / Material 3 bottom navigation styles, compact rows toggle, and local preferences reset.
+The workflow at `.github/workflows/build-apk.yml` automatically builds, signs, and uploads the APK on every push to `main`, on version tags (`v*`), or manually via **Actions → Build SerGram APK → Run workflow**.
 
-## Tech Stack
+### Configured Repository Secrets
 
-- **Language:** Kotlin
-- **UI:** Jetpack Compose, Material Design 3, Plus Jakarta Sans & JetBrains Mono (bundled locally)
-- **State & Persistence:** ViewModel, StateFlow, Jetpack DataStore Preferences
-- **Build:** Gradle (Kotlin DSL), AGP 9.1.1, Kotlin 2.4.21, compileSdk 36, minSdk 24
+| Secret | Purpose |
+| --- | --- |
+| `KEYSTORE_BASE64` | Base64-encoded release signing keystore |
+| `KEYSTORE_PASSWORD` | Password for the keystore |
+| `KEY_PASSWORD` | Password for the signing key (alias is auto-detected if `KEY_ALIAS` is not set) |
+| `GOOGLE_SERVICES_JSON` | Raw or Base64-encoded `google-services.json` |
+| `TELEGRAM_API_ID` | Numeric API ID from `my.telegram.org` |
+| `TELEGRAM_API_HASH` | API hash from `my.telegram.org` |
 
-## Notes & Limitations
-
-Because the imported repository contained SerGram's patch stack, plugin engine metadata, assets, features catalog, and changelogs (without upstream Telegram-Android Java/C++ sources or MTProto credentials), live Telegram messaging, MTProto calls, remote engine binary downloads, and native Xposed/QuickJS/Chaquopy plugin execution are not embedded in this standalone app. Privacy toggles, regex rules, grant reviews, and engine preferences are persisted locally on device.
+Temporary secret files are deleted automatically after every run via an `if: always()` cleanup step.

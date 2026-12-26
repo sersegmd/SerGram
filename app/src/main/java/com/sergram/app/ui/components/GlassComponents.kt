@@ -251,12 +251,11 @@ fun MetricBadge(
 @Composable
 fun statusColorFor(status: String): Color {
     val ext = LocalSerGramColors.current
-    return when {
-        status.contains("active") -> ext.activeGreen
-        status.contains("inherited") -> ext.inheritedCyan
-        status.contains("plugin") -> ext.pluginViolet
-        status.contains("experimental") -> ext.cautionAmber
-        status.contains("removed") || status.contains("dropped") -> ext.dangerRed
+    return when (status.lowercase()) {
+        "active" -> ext.activeGreen
+        "included" -> ext.inheritedCyan
+        "add-on" -> ext.pluginViolet
+        "preview" -> ext.cautionAmber
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 }
@@ -265,8 +264,8 @@ fun statusColorFor(status: String): Color {
 fun tierColorFor(tier: String): Color {
     val ext = LocalSerGramColors.current
     return when (tier.lowercase()) {
-        "dangerous" -> ext.dangerRed
-        "caution" -> ext.cautionAmber
+        "high trust" -> ext.dangerRed
+        "sensitive" -> ext.cautionAmber
         else -> ext.activeGreen
     }
 }

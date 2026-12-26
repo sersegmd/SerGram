@@ -27,3 +27,7 @@ favicon.ico
 /docs/skills/extera/
 /tools/*
 !/tools/sergram/
+.env
+app/google-services.json
+*.jks
+dist/

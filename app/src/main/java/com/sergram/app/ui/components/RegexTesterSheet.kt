@@ -17,7 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -41,36 +41,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.sergram.app.data.RegexActionMode
-import com.sergram.app.data.RegexRule
+import com.sergram.app.data.FilterActionMode
+import com.sergram.app.data.MessageFilterRule
 import com.sergram.app.ui.theme.LocalSerGramColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RegexTesterSheet(
-    rules: List<RegexRule>,
+fun MessageFiltersSheet(
+    rules: List<MessageFilterRule>,
     onToggleRule: (String) -> Unit,
     onDeleteRule: (String) -> Unit,
-    onAddRule: (String, String, RegexActionMode) -> Unit,
+    onAddRule: (String, String, FilterActionMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val ext = LocalSerGramColors.current
 
     var sampleText by remember {
-        mutableStateOf("Check out https://example.com/news?utm_source=tg&ref=123 #sponsored [spoiler]secret ending")
+        mutableStateOf("Use our promo code today for free shipping! #sponsored [spoiler] Big surprise inside")
     }
     var newName by remember { mutableStateOf("") }
-    var newPattern by remember { mutableStateOf("") }
-    var newMode by remember { mutableStateOf(RegexActionMode.CLEAN) }
-
-    val patternError = remember(newPattern) {
-        if (newPattern.isBlank()) null
-        else runCatching { Regex(newPattern) }.exceptionOrNull()?.message
-    }
+    var newPhrase by remember { mutableStateOf("") }
+    var newMode by remember { mutableStateOf(FilterActionMode.REMOVE) }
 
     val evaluation = remember(sampleText, rules) {
-        evaluateRegexRules(sampleText, rules)
+        evaluateMessageFilters(sampleText, rules)
     }
 
     ModalBottomSheet(
@@ -98,20 +93,20 @@ fun RegexTesterSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.FilterAlt,
+                        imageVector = Icons.Rounded.FilterList,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
                 Column {
                     Text(
-                        text = "Regex Filter & Text Cleaner",
+                        text = "Message Filters",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "FE013 · Test live rules against sample message text",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "Automatically hide, blur or remove unwanted words",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -120,10 +115,10 @@ fun RegexTesterSheet(
             OutlinedTextField(
                 value = sampleText,
                 onValueChange = { sampleText = it },
-                label = { Text("Sample message") },
+                label = { Text("Try a message") },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("regex_sample_input"),
+                    .testTag("filter_sample_input"),
                 minLines = 2,
                 maxLines = 4
             )
@@ -142,15 +137,15 @@ fun RegexTesterSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "PREVIEW RESULT",
+                            text = "PREVIEW",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         StatusPill(
                             text = when {
-                                evaluation.hidden -> "Hidden (${evaluation.matchedRules.joinToString()})"
-                                evaluation.matchesCount > 0 -> "${evaluation.matchesCount} matched"
-                                else -> "Clean pass"
+                                evaluation.hidden -> "Hidden"
+                                evaluation.matchesCount > 0 -> "${evaluation.matchesCount} filtered"
+                                else -> "No changes"
                             },
                             color = when {
                                 evaluation.hidden -> ext.dangerRed
@@ -161,9 +156,9 @@ fun RegexTesterSheet(
                     }
                     Text(
                         text = if (evaluation.hidden) {
-                            "[Message hidden by rule: ${evaluation.matchedRules.joinToString(", ")}]"
+                            "This message would be hidden by: ${evaluation.matchedRules.joinToString(", ")}"
                         } else {
-                            evaluation.output.ifBlank { "(empty after cleaning)" }
+                            evaluation.output.ifBlank { "Nothing left to show." }
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (evaluation.hidden) ext.dangerRed else MaterialTheme.colorScheme.onSurface
@@ -174,13 +169,12 @@ fun RegexTesterSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Text(
-                text = "Active rules (${rules.count { it.enabled }}/${rules.size})",
+                text = "Your filters (${rules.count { it.enabled }} active)",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             rules.forEach { rule ->
-                val valid = remember(rule.pattern) { runCatching { Regex(rule.pattern) }.isSuccess }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -203,17 +197,17 @@ fun RegexTesterSheet(
                             StatusPill(
                                 text = rule.mode.label,
                                 color = when (rule.mode) {
-                                    RegexActionMode.HIDE -> ext.dangerRed
-                                    RegexActionMode.SPOILER -> ext.cautionAmber
-                                    RegexActionMode.CLEAN -> MaterialTheme.colorScheme.primary
+                                    FilterActionMode.HIDE -> ext.dangerRed
+                                    FilterActionMode.BLUR -> ext.cautionAmber
+                                    FilterActionMode.REMOVE -> MaterialTheme.colorScheme.primary
                                 }
                             )
                         }
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = rule.pattern,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (valid) MaterialTheme.colorScheme.onSurfaceVariant else ext.dangerRed
+                            text = "\"${rule.phrase}\"",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
@@ -223,7 +217,7 @@ fun RegexTesterSheet(
                     IconButton(onClick = { onDeleteRule(rule.id) }) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "Delete rule",
+                            contentDescription = "Remove filter",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -233,7 +227,7 @@ fun RegexTesterSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Text(
-                text = "Add new rule",
+                text = "New filter",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -241,21 +235,19 @@ fun RegexTesterSheet(
             OutlinedTextField(
                 value = newName,
                 onValueChange = { newName = it },
-                label = { Text("Rule name") },
+                label = { Text("Name") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
-                value = newPattern,
-                onValueChange = { newPattern = it },
-                label = { Text("Regex pattern") },
+                value = newPhrase,
+                onValueChange = { newPhrase = it },
+                label = { Text("Word or phrase to match") },
                 singleLine = true,
-                isError = patternError != null,
-                supportingText = patternError?.let { err -> { Text(err) } },
                 modifier = Modifier.fillMaxWidth()
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RegexActionMode.entries.forEach { mode ->
+                FilterActionMode.entries.forEach { mode ->
                     FilterChip(
                         selected = newMode == mode,
                         onClick = { newMode = mode },
@@ -265,51 +257,52 @@ fun RegexTesterSheet(
             }
             Button(
                 onClick = {
-                    if (newName.isNotBlank() && newPattern.isNotBlank() && patternError == null) {
-                        onAddRule(newName, newPattern, newMode)
+                    if (newName.isNotBlank() && newPhrase.isNotBlank()) {
+                        onAddRule(newName, newPhrase, newMode)
                         newName = ""
-                        newPattern = ""
+                        newPhrase = ""
                     }
                 },
-                enabled = newName.isNotBlank() && newPattern.isNotBlank() && patternError == null,
+                enabled = newName.isNotBlank() && newPhrase.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .testTag("regex_add_button")
+                    .testTag("filter_add_button")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Add filter rule")
+                Text("Add filter")
             }
         }
     }
 }
 
-private data class RegexEvalResult(
+private data class FilterEvalResult(
     val output: String,
     val hidden: Boolean,
     val matchesCount: Int,
     val matchedRules: List<String>
 )
 
-private fun evaluateRegexRules(text: String, rules: List<RegexRule>): RegexEvalResult {
+private fun evaluateMessageFilters(text: String, rules: List<MessageFilterRule>): FilterEvalResult {
     var result = text
     var hidden = false
     var count = 0
     val hitNames = mutableListOf<String>()
 
-    rules.filter { it.enabled }.forEach { rule ->
-        val regex = runCatching { Regex(rule.pattern) }.getOrNull() ?: return@forEach
-        val matches = regex.findAll(result).toList()
+    rules.filter { it.enabled && it.phrase.isNotBlank() }.forEach { rule ->
+        val needle = rule.phrase.trim()
+        val matcher = Regex(Regex.escape(needle), RegexOption.IGNORE_CASE)
+        val matches = matcher.findAll(result).toList()
         if (matches.isNotEmpty()) {
             count += matches.size
             hitNames.add(rule.name)
             when (rule.mode) {
-                RegexActionMode.HIDE -> hidden = true
-                RegexActionMode.CLEAN -> result = regex.replace(result, "").replace(Regex("\\s{2,}"), " ").trim()
-                RegexActionMode.SPOILER -> result = regex.replace(result) { m -> "░".repeat(m.value.length.coerceAtMost(18)) }
+                FilterActionMode.HIDE -> hidden = true
+                FilterActionMode.REMOVE -> result = matcher.replace(result, "").replace(Regex("\\s{2,}"), " ").trim()
+                FilterActionMode.BLUR -> result = matcher.replace(result) { m -> "░".repeat(m.value.length.coerceAtMost(16)) }
             }
         }
     }
-    return RegexEvalResult(result, hidden, count, hitNames)
+    return FilterEvalResult(result, hidden, count, hitNames)
 }

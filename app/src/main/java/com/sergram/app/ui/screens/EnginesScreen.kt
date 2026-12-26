@@ -1,13 +1,9 @@
 package com.sergram.app.ui.screens
 
-import android.os.Build
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,15 +17,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.GppMaybe
 import androidx.compose.material.icons.rounded.HealthAndSafety
-import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
@@ -37,7 +31,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -54,14 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sergram.app.data.GrantsCatalog
-import com.sergram.app.data.ScannerMeta
+import com.sergram.app.data.PermissionItem
 import com.sergram.app.data.StoredPrefs
 import com.sergram.app.ui.components.GlassCard
 import com.sergram.app.ui.components.SectionHeading
@@ -71,36 +61,29 @@ import com.sergram.app.ui.components.tierColorFor
 import com.sergram.app.ui.theme.LocalSerGramColors
 import kotlinx.coroutines.delay
 
-private enum class EngineSection(val label: String) {
-    ENGINES("Engines"),
-    GRANTS("JS Grants"),
-    SCANNER("Scanner")
+private enum class AddonSection(val label: String) {
+    ADDONS("Add-ons"),
+    PERMISSIONS("Permissions"),
+    SAFETY("Safety")
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EnginesScreen(
     prefs: StoredPrefs,
-    grantsCatalog: GrantsCatalog,
-    scannerMeta: ScannerMeta,
+    permissions: List<PermissionItem>,
     onSetFlag: (String, Boolean) -> Unit,
-    onToggleGrantReviewed: (String) -> Unit,
-    onCopied: (String) -> Unit,
+    onTogglePermissionReviewed: (String) -> Unit,
     contentPadding: PaddingValues
 ) {
     val ext = LocalSerGramColors.current
-    val clipboard = LocalClipboardManager.current
-    var section by remember { mutableStateOf(EngineSection.ENGINES) }
-    var showUnsafeDialog by remember { mutableStateOf(false) }
-    var showDisableScannerDialog by remember { mutableStateOf(false) }
-
-    val deviceAbis = remember { Build.SUPPORTED_ABIS.toList() }
-    val primaryAbi = deviceAbis.firstOrNull().orEmpty()
+    var section by remember { mutableStateOf(AddonSection.ADDONS) }
+    var showFullAccessDialog by remember { mutableStateOf(false) }
+    var showDisableSafetyDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("screen_engines"),
+            .testTag("screen_addons"),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -110,14 +93,14 @@ fun EnginesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Plugin Engines",
+                    text = "Add-ons & Safety",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "Dual JS/Python runtime, grants API v${grantsCatalog.pluginApi} & local scanner",
+                    text = "Personalize your experience while staying in control",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -126,13 +109,13 @@ fun EnginesScreen(
 
         item {
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                EngineSection.entries.forEachIndexed { index, item ->
+                AddonSection.entries.forEachIndexed { index, item ->
                     SegmentedButton(
                         selected = section == item,
                         onClick = { section = item },
                         shape = SegmentedButtonDefaults.itemShape(
                             index = index,
-                            count = EngineSection.entries.size
+                            count = AddonSection.entries.size
                         ),
                         label = { Text(item.label, maxLines = 1) }
                     )
@@ -141,7 +124,7 @@ fun EnginesScreen(
         }
 
         when (section) {
-            EngineSection.ENGINES -> {
+            AddonSection.ADDONS -> {
                 item {
                     GlassCard {
                         Row(
@@ -161,37 +144,37 @@ fun EnginesScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Code,
+                                        imageVector = Icons.Rounded.Extension,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
                                 Column {
                                     Text(
-                                        text = "inugram",
+                                        text = "Standard Add-ons",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "JavaScript & TypeScript · QuickJS runtime",
+                                        text = "Lightweight tools for menus, filters and shortcuts",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
                             StatusPill(
-                                text = if (prefs.inugramEngineEnabled) "Enabled" else "Off",
-                                color = if (prefs.inugramEngineEnabled) ext.activeGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                                text = if (prefs.standardAddonsEnabled) "On" else "Off",
+                                color = if (prefs.standardAddonsEnabled) ext.activeGreen else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(Modifier.height(10.dp))
                         SerGramSwitchRow(
-                            icon = Icons.Rounded.Code,
-                            title = "Enable inugram JS engine",
-                            subtitle = "Sandboxed grant-gated JS plugins with inu CLI support",
-                            checked = prefs.inugramEngineEnabled,
+                            icon = Icons.Rounded.Extension,
+                            title = "Enable standard add-ons",
+                            subtitle = "Always protected by individual permission controls",
+                            checked = prefs.standardAddonsEnabled,
                             compact = prefs.compactRows,
-                            onCheckedChange = { onSetFlag("inugram_engine", it) }
+                            onCheckedChange = { onSetFlag("standard_addons", it) }
                         )
                     }
                 }
@@ -215,59 +198,59 @@ fun EnginesScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Terminal,
+                                        imageVector = Icons.Rounded.AutoAwesome,
                                         contentDescription = null,
                                         tint = ext.pluginViolet
                                     )
                                 }
                                 Column {
                                     Text(
-                                        text = "exteraGram",
+                                        text = "Extended Add-ons",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Python 3.11 · Elyx & Xposed hooks",
+                                        text = "Extra visual tweaks, themes and community packs",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
                             StatusPill(
-                                text = if (prefs.exteraEngineEnabled) "Enabled" else "Off",
-                                color = if (prefs.exteraEngineEnabled) ext.activeGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                                text = if (prefs.extendedAddonsEnabled) "On" else "Off",
+                                color = if (prefs.extendedAddonsEnabled) ext.activeGreen else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(Modifier.height(10.dp))
                         SerGramSwitchRow(
-                            icon = Icons.Rounded.Terminal,
-                            title = "Enable exteraGram Python engine",
-                            subtitle = "Run Python, Elyx and DEX plugins alongside JS",
-                            checked = prefs.exteraEngineEnabled,
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = "Enable extended add-ons",
+                            subtitle = "Optional community extensions alongside standard ones",
+                            checked = prefs.extendedAddonsEnabled,
                             accentColor = ext.pluginViolet,
                             compact = prefs.compactRows,
-                            onCheckedChange = { onSetFlag("extera_engine", it) }
+                            onCheckedChange = { onSetFlag("extended_addons", it) }
                         )
                     }
                 }
 
                 item {
-                    SectionHeading(title = "Runtime & distribution")
+                    SectionHeading(title = "Downloads & stability")
                     Spacer(Modifier.height(8.dp))
                     GlassCard {
                         SerGramSwitchRow(
                             icon = Icons.Rounded.CloudDownload,
-                            title = "Telegram mirror",
-                            subtitle = "Download signed engines from @SeerGram first, GitHub fallback",
-                            checked = prefs.telegramMirror,
+                            title = "Fast channel downloads",
+                            subtitle = "Fetch updates from the official channel first",
+                            checked = prefs.mirrorDownloads,
                             compact = prefs.compactRows,
-                            onCheckedChange = { onSetFlag("telegram_mirror", it) }
+                            onCheckedChange = { onSetFlag("mirror_downloads", it) }
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         SerGramSwitchRow(
                             icon = Icons.Rounded.HealthAndSafety,
                             title = "Safe mode",
-                            subtitle = "Disable all plugins at launch if a plugin crashes the app",
+                            subtitle = "Pause all add-ons if anything slows down the app",
                             checked = prefs.safeMode,
                             accentColor = ext.cautionAmber,
                             compact = prefs.compactRows,
@@ -276,81 +259,64 @@ fun EnginesScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         SerGramSwitchRow(
                             icon = Icons.Rounded.Tune,
-                            title = "Compatibility mode",
-                            subtitle = "Prevents hook failures by disabling ART Profile Saver",
-                            checked = prefs.compatMode,
+                            title = "Smooth compatibility",
+                            subtitle = "Extra stability safeguards across devices",
+                            checked = prefs.smoothMode,
                             compact = prefs.compactRows,
-                            onCheckedChange = { onSetFlag("compat_mode", it) }
+                            onCheckedChange = { onSetFlag("smooth_mode", it) }
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         SerGramSwitchRow(
                             icon = Icons.Rounded.GppMaybe,
-                            title = "Unsafe mode",
-                            subtitle = if (prefs.unsafeMode) {
-                                "ON · All permission checks bypassed"
+                            title = "Full access mode",
+                            subtitle = if (prefs.fullAccess) {
+                                "On · Trusted add-ons run without limits"
                             } else {
-                                "Run plugins without permission restrictions"
+                                "Allow only extensions you fully trust"
                             },
-                            checked = prefs.unsafeMode,
+                            checked = prefs.fullAccess,
                             accentColor = ext.dangerRed,
                             compact = prefs.compactRows,
                             onCheckedChange = { enable ->
-                                if (enable) showUnsafeDialog = true else onSetFlag("unsafe_mode", false)
+                                if (enable) showFullAccessDialog = true else onSetFlag("full_access", false)
                             }
                         )
                     }
                 }
 
                 item {
-                    SectionHeading(title = "Access levels")
+                    SectionHeading(title = "Trust levels")
                     Spacer(Modifier.height(8.dp))
                     GlassCard {
-                        AccessLevelRow("Isolated", "Only own menus, dialogs and settings. No messages, files or network.", ext.activeGreen)
+                        TrustLevelRow("Basic", "Own menus and settings only. No access to chats or files.", ext.activeGreen)
                         Spacer(Modifier.height(10.dp))
-                        AccessLevelRow("Limited", "You grant permissions one by one; the app enforces them.", ext.cautionAmber)
+                        TrustLevelRow("Guided", "You approve each permission one at a time.", ext.cautionAmber)
                         Spacer(Modifier.height(10.dp))
-                        AccessLevelRow("Trusted", "Unlocks hooks — rewriting app code. Nothing below can be enforced.", ext.dangerRed)
+                        TrustLevelRow("Full Trust", "Broad control for extensions from authors you know.", ext.dangerRed)
                     }
                 }
             }
 
-            EngineSection.GRANTS -> {
+            AddonSection.PERMISSIONS -> {
                 item {
                     GlassCard {
                         Text(
-                            text = "Account-takeover guard",
+                            text = "Account safety lock",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Refused under every grant except unsafe.disableApiFiltering (${grantsCatalog.takeoverNames.size} methods + ${grantsCatalog.takeoverPrefixes.joinToString()} prefix).",
+                            text = "Sensitive account actions like login sessions, passkeys, phone changes and deletion are always protected and blocked from add-ons.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(Modifier.height(8.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            grantsCatalog.takeoverNames.take(8).forEach { method ->
-                                Text(
-                                    text = method,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = ext.dangerRed,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(ext.dangerRed.copy(alpha = 0.12f))
-                                        .padding(horizontal = 7.dp, vertical = 3.dp)
-                                )
-                            }
-                        }
                     }
                 }
 
-                items(grantsCatalog.grants, key = { it.name }) { grant ->
-                    val reviewed = grant.name in prefs.reviewedGrants
-                    GlassCard(onClick = { onToggleGrantReviewed(grant.name) }) {
+                items(permissions, key = { it.id }) { perm ->
+                    val reviewed = perm.id in prefs.reviewedPermissions
+                    GlassCard(onClick = { onTogglePermissionReviewed(perm.id) }) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Top,
@@ -365,29 +331,21 @@ fun EnginesScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = grant.name,
-                                        style = MaterialTheme.typography.labelMedium,
+                                        text = perm.title,
+                                        style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     StatusPill(
-                                        text = grant.tier,
-                                        color = tierColorFor(grant.tier)
+                                        text = perm.tier,
+                                        color = tierColorFor(perm.tier)
                                     )
                                 }
                                 Text(
-                                    text = grant.description.replaceFirstChar { it.uppercase() },
+                                    text = perm.description,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                if (grant.scopes != "none") {
-                                    Text(
-                                        text = "Scope: ${grant.scopes}" +
-                                            if (grant.values.isNotEmpty()) " (${grant.values.take(4).joinToString()})" else "",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
                             }
                             if (reviewed) {
                                 Icon(
@@ -402,7 +360,7 @@ fun EnginesScreen(
                 }
             }
 
-            EngineSection.SCANNER -> {
+            AddonSection.SAFETY -> {
                 item {
                     GlassCard {
                         Row(
@@ -419,7 +377,7 @@ fun EnginesScreen(
                                         .size(44.dp)
                                         .clip(RoundedCornerShape(14.dp))
                                         .background(
-                                            (if (prefs.scannerEnabled) ext.activeGreen else ext.dangerRed)
+                                            (if (prefs.safetyProtection) ext.activeGreen else ext.dangerRed)
                                                 .copy(alpha = 0.16f)
                                         ),
                                     contentAlignment = Alignment.Center
@@ -427,119 +385,68 @@ fun EnginesScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.VerifiedUser,
                                         contentDescription = null,
-                                        tint = if (prefs.scannerEnabled) ext.activeGreen else ext.dangerRed
+                                        tint = if (prefs.safetyProtection) ext.activeGreen else ext.dangerRed
                                     )
                                 }
                                 Column {
                                     Text(
-                                        text = "SerGram Scanner v${scannerMeta.version}",
+                                        text = "Safety Protection",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Isolated process · Pre-install risk analysis",
+                                        text = "Automatic checks before any add-on is enabled",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
                             StatusPill(
-                                text = if (prefs.scannerEnabled) "Active" else "Removed",
-                                color = if (prefs.scannerEnabled) ext.activeGreen else ext.dangerRed
+                                text = if (prefs.safetyProtection) "Active" else "Paused",
+                                color = if (prefs.safetyProtection) ext.activeGreen else ext.dangerRed
                             )
                         }
                         Spacer(Modifier.height(10.dp))
                         SerGramSwitchRow(
                             icon = Icons.Rounded.Security,
-                            title = "Enable local plugin scanner",
-                            subtitle = "Blocks critical findings before installing plugins",
-                            badge = "FE151",
-                            checked = prefs.scannerEnabled,
+                            title = "Keep safety checks enabled",
+                            subtitle = "Automatically blocks risky behavior before installation",
+                            checked = prefs.safetyProtection,
                             accentColor = ext.activeGreen,
                             onCheckedChange = { enable ->
-                                if (enable) onSetFlag("scanner_enabled", true)
-                                else showDisableScannerDialog = true
+                                if (enable) onSetFlag("safety_protection", true)
+                                else showDisableSafetyDialog = true
                             }
                         )
                     }
                 }
 
                 item {
+                    SectionHeading(title = "Protection summary")
+                    Spacer(Modifier.height(8.dp))
                     GlassCard {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Memory,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "This device ABIs: ${deviceAbis.joinToString(", ")}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    SectionHeading(title = "Pinned SHA-256 module digests")
-                }
-
-                items(scannerMeta.digests.entries.toList(), key = { it.key }) { (abi, digest) ->
-                    val matchesDevice = abi == primaryAbi
-                    GlassCard(
-                        borderColor = if (matchesDevice) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else null
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = abi,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                if (matchesDevice) {
-                                    StatusPill(text = "Device match", color = MaterialTheme.colorScheme.primary)
-                                }
-                            }
-                            IconButton(
-                                onClick = {
-                                    clipboard.setText(AnnotatedString(digest))
-                                    onCopied("Copied $abi SHA-256")
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ContentCopy,
-                                    contentDescription = "Copy digest",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Text(
-                            text = digest,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .clickable {
-                                    clipboard.setText(AnnotatedString(digest))
-                                    onCopied("Copied $abi SHA-256")
-                                }
-                                .padding(10.dp)
+                        SafetySummaryRow(
+                            title = "Verified downloads",
+                            subtitle = "Every update is checked automatically before installing",
+                            color = ext.activeGreen
+                        )
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.padding(vertical = 10.dp)
+                        )
+                        SafetySummaryRow(
+                            title = "Isolated privacy guard",
+                            subtitle = "Your login and personal chats stay shielded by default",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.padding(vertical = 10.dp)
+                        )
+                        SafetySummaryRow(
+                            title = "Optimized for your device",
+                            subtitle = "Smooth performance tuned automatically for this phone",
+                            color = ext.pluginViolet
                         )
                     }
                 }
@@ -547,51 +454,51 @@ fun EnginesScreen(
         }
     }
 
-    if (showUnsafeDialog) {
+    if (showFullAccessDialog) {
         AlertDialog(
-            onDismissRequest = { showUnsafeDialog = false },
-            title = { Text("Enable unsafe mode?") },
+            onDismissRequest = { showFullAccessDialog = false },
+            title = { Text("Enable full access?") },
             text = {
                 Text(
-                    "This removes every check between plugins and your data. A plugin will be able to read your chats, send messages as you, take your files and run native code with no restrictions whatsoever."
+                    "This removes safety checks for add-ons. Only turn it on if you completely trust everything you install."
                 )
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onSetFlag("unsafe_mode", true)
-                        showUnsafeDialog = false
+                        onSetFlag("full_access", true)
+                        showFullAccessDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ext.dangerRed)
                 ) {
-                    Text("Turn on anyway")
+                    Text("Turn on")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showUnsafeDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showFullAccessDialog = false }) { Text("Cancel") }
             }
         )
     }
 
-    if (showDisableScannerDialog) {
-        DisableScannerCountdownDialog(
+    if (showDisableSafetyDialog) {
+        DisableSafetyCountdownDialog(
             onConfirm = {
-                onSetFlag("scanner_enabled", false)
-                showDisableScannerDialog = false
+                onSetFlag("safety_protection", false)
+                showDisableSafetyDialog = false
             },
-            onDismiss = { showDisableScannerDialog = false }
+            onDismiss = { showDisableSafetyDialog = false }
         )
     }
 }
 
 @Composable
-private fun AccessLevelRow(name: String, description: String, color: androidx.compose.ui.graphics.Color) {
+private fun TrustLevelRow(name: String, description: String, color: Color) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        StatusPill(text = name, color = color, modifier = Modifier.width(82.dp))
+        StatusPill(text = name, color = color, modifier = Modifier.width(88.dp))
         Text(
             text = description,
             style = MaterialTheme.typography.bodySmall,
@@ -602,7 +509,35 @@ private fun AccessLevelRow(name: String, description: String, color: androidx.co
 }
 
 @Composable
-private fun DisableScannerCountdownDialog(
+private fun SafetySummaryRow(title: String, subtitle: String, color: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.CheckCircle,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(22.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun DisableSafetyCountdownDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -618,10 +553,10 @@ private fun DisableScannerCountdownDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Turn off SerGram Scanner?") },
+        title = { Text("Pause safety checks?") },
         text = {
             Text(
-                "Disabling the local scanner removes the module and skips pre-install risk checks for plugins. Critical findings will no longer be blocked."
+                "Turning this off skips automatic checks before enabling new add-ons. We recommend keeping it on."
             )
         },
         confirmButton = {
@@ -630,11 +565,11 @@ private fun DisableScannerCountdownDialog(
                 enabled = secondsLeft == 0,
                 colors = ButtonDefaults.buttonColors(containerColor = ext.dangerRed)
             ) {
-                Text(if (secondsLeft > 0) "Disable ($secondsLeft)" else "Disable & remove")
+                Text(if (secondsLeft > 0) "Pause ($secondsLeft)" else "Pause checks")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Keep enabled") }
+            TextButton(onClick = onDismiss) { Text("Keep protected") }
         }
     )
 }

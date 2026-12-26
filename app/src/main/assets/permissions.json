@@ -1,0 +1,92 @@
+[
+  {
+    "id": "perm_storage",
+    "title": "Private Storage",
+    "tier": "Standard",
+    "description": "Save preferences and temporary files in its own space."
+  },
+  {
+    "id": "perm_clipboard_write",
+    "title": "Copy to Clipboard",
+    "tier": "Standard",
+    "description": "Let add-ons place helpful text on your clipboard when you ask."
+  },
+  {
+    "id": "perm_clipboard_read",
+    "title": "Read Clipboard",
+    "tier": "Sensitive",
+    "description": "Read copied text when an add-on needs to paste or translate it."
+  },
+  {
+    "id": "perm_links",
+    "title": "Open Links",
+    "tier": "Standard",
+    "description": "Open web pages and shortcuts inside the app."
+  },
+  {
+    "id": "perm_visibility",
+    "title": "App Status",
+    "tier": "Standard",
+    "description": "Pause background tasks smoothly when you leave the app."
+  },
+  {
+    "id": "perm_notifications_quiet",
+    "title": "Quiet Alerts",
+    "tier": "Standard",
+    "description": "Hold back duplicate notifications while active."
+  },
+  {
+    "id": "perm_notifications_send",
+    "title": "Post Alerts",
+    "tier": "Standard",
+    "description": "Show helpful reminders and updates in your notification shade."
+  },
+  {
+    "id": "perm_internet",
+    "title": "Online Access",
+    "tier": "Sensitive",
+    "description": "Connect to approved online services for updates or translation."
+  },
+  {
+    "id": "perm_read_chats",
+    "title": "View Chats",
+    "tier": "Sensitive",
+    "description": "Read chat titles and messages for summaries, search or translation."
+  },
+  {
+    "id": "perm_send_messages",
+    "title": "Manage Messages",
+    "tier": "Sensitive",
+    "description": "Help draft, edit, forward or organize messages for you."
+  },
+  {
+    "id": "perm_filter_messages",
+    "title": "Filter View",
+    "tier": "Sensitive",
+    "description": "Hide, blur or tidy up messages directly on your screen."
+  },
+  {
+    "id": "perm_outgoing_check",
+    "title": "Review Before Sending",
+    "tier": "Sensitive",
+    "description": "Clean or format your messages before they go out."
+  },
+  {
+    "id": "perm_export",
+    "title": "Chat Backup",
+    "tier": "Sensitive",
+    "description": "Create personal backups of your chats after you approve."
+  },
+  {
+    "id": "perm_full_files",
+    "title": "Shared Media Access",
+    "tier": "High Trust",
+    "description": "Access saved downloads and media outside private storage."
+  },
+  {
+    "id": "perm_deep_customize",
+    "title": "Deep Customization",
+    "tier": "High Trust",
+    "description": "Change how core screens and controls look and behave."
+  }
+]

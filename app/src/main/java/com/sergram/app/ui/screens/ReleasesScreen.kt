@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -49,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -92,7 +92,7 @@ fun ReleasesScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("screen_releases"),
+            .testTag("screen_updates"),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -114,8 +114,8 @@ fun ReleasesScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = if (showPreferences) "Theme, accents & navigation style"
-                        else "${changelogs.size} releases from changelogs/",
+                        text = if (showPreferences) "Theme, colors and layout"
+                        else "Latest improvements and updates",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -140,13 +140,13 @@ fun ReleasesScreen(
                     selected = !showPreferences,
                     onClick = { showPreferences = false },
                     shape = SegmentedButtonDefaults.itemShape(0, 2),
-                    label = { Text("Changelog") }
+                    label = { Text("Updates") }
                 )
                 SegmentedButton(
                     selected = showPreferences,
                     onClick = { showPreferences = true },
                     shape = SegmentedButtonDefaults.itemShape(1, 2),
-                    label = { Text("Preferences") }
+                    label = { Text("Appearance") }
                 )
             }
         }
@@ -177,10 +177,10 @@ fun ReleasesScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             if (index == 0) {
-                                StatusPill(text = "New", color = ext.activeGreen)
+                                StatusPill(text = "Latest", color = ext.activeGreen)
                             }
                             Text(
-                                text = "${entries.size} notes",
+                                text = "${entries.size} highlights",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -222,28 +222,21 @@ fun ReleasesScreen(
             }
 
             item {
-                SectionHeading(title = "Official links")
+                SectionHeading(title = "Stay connected")
                 Spacer(Modifier.height(8.dp))
                 GlassCard {
                     LinkRow(
                         icon = Icons.Rounded.Send,
                         title = "Updates channel",
-                        subtitle = "t.me/SeerGram",
+                        subtitle = "News and announcements",
                         onClick = { openUrl("https://t.me/SeerGram") }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     LinkRow(
                         icon = Icons.Rounded.NewReleases,
-                        title = "GitHub Releases",
-                        subtitle = "github.com/sersegmd/SerGram/releases",
+                        title = "Latest downloads",
+                        subtitle = "Get the newest version of SerGram",
                         onClick = { openUrl("https://github.com/sersegmd/SerGram/releases") }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    LinkRow(
-                        icon = Icons.Rounded.Code,
-                        title = "Source repository",
-                        subtitle = "github.com/sersegmd/SerGram",
-                        onClick = { openUrl("https://github.com/sersegmd/SerGram") }
                     )
                 }
             }
@@ -251,7 +244,7 @@ fun ReleasesScreen(
             item {
                 GlassCard {
                     Text(
-                        text = "Theme mode",
+                        text = "Theme",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -268,7 +261,7 @@ fun ReleasesScreen(
 
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Accent palette",
+                        text = "Accent color",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -285,7 +278,7 @@ fun ReleasesScreen(
 
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Bottom tabs style",
+                        text = "Navigation style",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -304,9 +297,8 @@ fun ReleasesScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SerGramSwitchRow(
                         icon = Icons.Rounded.Compress,
-                        title = "Compact settings rows",
-                        subtitle = "Hide row descriptions across Control & Features",
-                        badge = "FE072",
+                        title = "Compact layout",
+                        subtitle = "Show cleaner rows with less text",
                         checked = prefs.compactRows,
                         onCheckedChange = onSetCompactRows
                     )
@@ -334,12 +326,12 @@ fun ReleasesScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Reset local preferences",
+                                text = "Reset preferences",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = ext.dangerRed
                             )
                             Text(
-                                text = "Restore default toggles, theme, bookmarks and regex rules",
+                                text = "Restore default settings, filters and saved items",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -353,8 +345,8 @@ fun ReleasesScreen(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Reset all local settings?") },
-            text = { Text("Saved toggles, bookmarks, reviewed grants, theme settings and custom regex rules will revert to defaults.") },
+            title = { Text("Reset all settings?") },
+            text = { Text("Your saved choices, filters, theme and bookmarks will return to their defaults.") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -375,7 +367,7 @@ fun ReleasesScreen(
 
 @Composable
 private fun LinkRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit
@@ -404,7 +396,7 @@ private fun LinkRow(
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

@@ -6,13 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.sergram.app.data.ChangelogLang
 import com.sergram.app.data.ChangelogRelease
 import com.sergram.app.data.FeatureItem
-import com.sergram.app.data.GrantsCatalog
+import com.sergram.app.data.FilterActionMode
+import com.sergram.app.data.MessageFilterRule
 import com.sergram.app.data.NavBarStyle
+import com.sergram.app.data.PermissionItem
 import com.sergram.app.data.PreferencesStore
-import com.sergram.app.data.RegexActionMode
-import com.sergram.app.data.RegexRule
-import com.sergram.app.data.RepoMeta
-import com.sergram.app.data.ScannerMeta
 import com.sergram.app.data.SerGramRepository
 import com.sergram.app.data.StoredPrefs
 import com.sergram.app.ui.theme.AccentStyle
@@ -27,14 +25,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-sealed interface RepoUiState {
-    data object Loading : RepoUiState
+sealed interface AppDataState {
+    data object Loading : AppDataState
     data class Ready(
         val features: List<FeatureItem>,
         val changelogs: List<ChangelogRelease>,
-        val grantsCatalog: GrantsCatalog,
-        val repoMeta: RepoMeta
-    ) : RepoUiState
+        val permissions: List<PermissionItem>
+    ) : AppDataState
 }
 
 class SerGramViewModel(application: Application) : AndroidViewModel(application) {
@@ -42,8 +39,8 @@ class SerGramViewModel(application: Application) : AndroidViewModel(application)
     private val repository = SerGramRepository(application)
     private val store = PreferencesStore(application)
 
-    private val _repoState = MutableStateFlow<RepoUiState>(RepoUiState.Loading)
-    val repoState: StateFlow<RepoUiState> = _repoState.asStateFlow()
+    private val _dataState = MutableStateFlow<AppDataState>(AppDataState.Loading)
+    val dataState: StateFlow<AppDataState> = _dataState.asStateFlow()
 
     val prefs: StateFlow<StoredPrefs> = store.prefsFlow.stateIn(
         scope = viewModelScope,
@@ -60,20 +57,16 @@ class SerGramViewModel(application: Application) : AndroidViewModel(application)
     private val _selectedStatus = MutableStateFlow("All")
     val selectedStatus: StateFlow<String> = _selectedStatus.asStateFlow()
 
-    private val _selectedOrigin = MutableStateFlow("All")
-    val selectedOrigin: StateFlow<String> = _selectedOrigin.asStateFlow()
-
     init {
         viewModelScope.launch {
             val loaded = withContext(Dispatchers.IO) {
-                RepoUiState.Ready(
+                AppDataState.Ready(
                     features = repository.loadFeatures(),
                     changelogs = repository.loadChangelogs(),
-                    grantsCatalog = repository.loadGrantsCatalog(),
-                    repoMeta = repository.loadRepoMeta()
+                    permissions = repository.loadPermissions()
                 )
             }
-            _repoState.value = loaded
+            _dataState.value = loaded
         }
     }
 
@@ -89,14 +82,9 @@ class SerGramViewModel(application: Application) : AndroidViewModel(application)
         _selectedStatus.value = status
     }
 
-    fun selectOrigin(origin: String) {
-        _selectedOrigin.value = origin
-    }
-
     fun openFeatureCategory(category: String) {
         _featureQuery.value = ""
         _selectedStatus.value = "All"
-        _selectedOrigin.value = "All"
         _selectedCategory.value = category
     }
 
@@ -107,36 +95,34 @@ class SerGramViewModel(application: Application) : AndroidViewModel(application)
     fun setChangelogLang(lang: ChangelogLang) = viewModelScope.launch { store.setChangelogLang(lang) }
     fun setPrivacyToggle(key: String, value: Boolean) = viewModelScope.launch { store.setPrivacyToggle(key, value) }
     fun toggleBookmark(featureId: String) = viewModelScope.launch { store.toggleBookmark(featureId) }
-    fun toggleGrantReviewed(grantName: String) = viewModelScope.launch { store.toggleGrantReviewed(grantName) }
-    fun setEngineFlag(flag: String, value: Boolean) = viewModelScope.launch { store.setEngineFlag(flag, value) }
+    fun togglePermissionReviewed(permissionId: String) = viewModelScope.launch { store.togglePermissionReviewed(permissionId) }
+    fun setAddonFlag(flag: String, value: Boolean) = viewModelScope.launch { store.setAddonFlag(flag, value) }
 
-    fun addRegexRule(name: String, pattern: String, mode: RegexActionMode) = viewModelScope.launch {
-        val current = prefs.value.regexRules
-        val updated = current + RegexRule(
+    fun addFilterRule(name: String, phrase: String, mode: FilterActionMode) = viewModelScope.launch {
+        val current = prefs.value.filterRules
+        val updated = current + MessageFilterRule(
             id = "rule_${UUID.randomUUID().toString().take(8)}",
             name = name.trim(),
-            pattern = pattern.trim(),
+            phrase = phrase.trim(),
             mode = mode,
             enabled = true
         )
-        store.saveRegexRules(updated)
+        store.saveFilterRules(updated)
     }
 
-    fun toggleRegexRule(id: String) = viewModelScope.launch {
-        val updated = prefs.value.regexRules.map {
+    fun toggleFilterRule(id: String) = viewModelScope.launch {
+        val updated = prefs.value.filterRules.map {
             if (it.id == id) it.copy(enabled = !it.enabled) else it
         }
-        store.saveRegexRules(updated)
+        store.saveFilterRules(updated)
     }
 
-    fun deleteRegexRule(id: String) = viewModelScope.launch {
-        val updated = prefs.value.regexRules.filterNot { it.id == id }
-        store.saveRegexRules(updated)
+    fun deleteFilterRule(id: String) = viewModelScope.launch {
+        val updated = prefs.value.filterRules.filterNot { it.id == id }
+        store.saveFilterRules(updated)
     }
 
     fun resetAllPreferences() = viewModelScope.launch {
         store.resetAll()
     }
 }
-
-fun emptyScannerMeta(): ScannerMeta = ScannerMeta("1.1.0", emptyMap())
