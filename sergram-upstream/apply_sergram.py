@@ -1316,14 +1316,18 @@ def patch_settings_entry(tg_root: Path, tracker: HookTracker) -> None:
                 + txt[insert_at:]
             )
         else:
-            m_ab = re.search(r"actionBar\.setActionBarMenuOnItemClick\([^;]*\);", txt, flags=re.DOTALL)
+            m_ab = re.search(
+                r"(?m)^(\s*)(\w+)\.setActionBarMenuOnItemClick\s*\(",
+                txt,
+            )
             if not m_ab:
                 continue
+            indent, action_bar = m_ab.groups()
             txt = (
-                txt[: m_ab.end()]
-                + "\n        org.telegram.ui.ActionBar.ActionBarMenu sergramMenu = actionBar.createMenu();\n"
-                + f'        sergramMenu.addItem(991001, org.telegram.messenger.R.drawable.{icon_name}).setContentDescription("SerGram Settings");'
-                + txt[m_ab.end() :]
+                txt[: m_ab.start()]
+                + f"{indent}org.telegram.ui.ActionBar.ActionBarMenu sergramMenu = {action_bar}.createMenu();\n"
+                + f'{indent}sergramMenu.addItem(991001, org.telegram.messenger.R.drawable.{icon_name}).setContentDescription("SerGram Settings");\n'
+                + txt[m_ab.start() :]
             )
 
         if safe_write_java(path, orig, txt, f"{path.name} SerGram Settings menu button"):
