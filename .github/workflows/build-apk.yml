@@ -6,6 +6,8 @@ on:
     tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
+  schedule:
+    - cron: '0 3 * * 0'
   workflow_dispatch:
     inputs:
       build_type:
@@ -17,7 +19,7 @@ on:
           - release
           - debug
       telegram_ref:
-        description: 'Optional Telegram-Android branch/tag (blank = latest)'
+        description: 'Optional Telegram-Android branch/tag (blank = latest stable tag)'
         required: false
         default: ''
         type: string
@@ -57,19 +59,37 @@ jobs:
       - name: Checkout SerGram repository
         uses: actions/checkout@v4
 
-      - name: Clone official Telegram-Android
+      - name: Clone official Telegram-Android (pinned stable tag)
+        id: tg_src
         env:
           TG_REF: ${{ inputs.telegram_ref }}
         run: |
           mkdir -p upstream
-          if [ -n "$TG_REF" ]; then
-            git clone --depth 1 --branch "$TG_REF" --recurse-submodules --shallow-submodules \
-              https://github.com/TelegramMessenger/Telegram-Android.git upstream/Telegram-Android
-          else
-            git clone --depth 1 --recurse-submodules --shallow-submodules \
-              https://github.com/TelegramMessenger/Telegram-Android.git upstream/Telegram-Android
+          UPSTREAM_URL="https://github.com/TelegramMessenger/Telegram-Android.git"
+          REF="$TG_REF"
+          if [ -z "$REF" ]; then
+            REF="$(git ls-remote --tags --refs "$UPSTREAM_URL" \
+              | awk '{print $2}' \
+              | sed 's#refs/tags/##' \
+              | grep -E '^(release-|v)[0-9]+\.[0-9]+' \
+              | sort -V \
+              | tail -n 1 || true)"
           fi
-          git -C upstream/Telegram-Android rev-parse --short HEAD
+
+          if [ -n "$REF" ]; then
+            echo "Cloning stable ref: $REF"
+            git clone --depth 1 --branch "$REF" --recurse-submodules --shallow-submodules \
+              "$UPSTREAM_URL" upstream/Telegram-Android
+            echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          else
+            echo "No matching release tag found; cloning default branch"
+            git clone --depth 1 --recurse-submodules --shallow-submodules \
+              "$UPSTREAM_URL" upstream/Telegram-Android
+            echo "ref=default" >> "$GITHUB_OUTPUT"
+          fi
+          SHORT_SHA="$(git -C upstream/Telegram-Android rev-parse --short HEAD)"
+          echo "sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+          echo "Resolved Telegram-Android commit: $SHORT_SHA"
 
       - name: Detect required Android SDK and NDK versions
         id: versions
@@ -165,6 +185,8 @@ jobs:
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          ABI_FILTERS: ${{ inputs.abi || 'arm64-v8a' }}
+          SERGRAM_BUILD_VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
           SERGRAM_STORE_FILE: ${{ steps.secrets_prep.outputs.store_path }}
           SERGRAM_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           SERGRAM_KEY_ALIAS: ${{ steps.secrets_prep.outputs.key_alias }}
@@ -208,12 +230,7 @@ jobs:
             TASK=":TMessagesProj_App:assembleAfatRelease"
           fi
 
-          EXTRA_ARGS=""
-          if [ "$ABI_FILTERS" = "arm64-v8a" ]; then
-            EXTRA_ARGS="-Pandroid.abiFilters=arm64-v8a"
-          fi
-
-          ./gradlew "$TASK" --no-daemon --stacktrace $EXTRA_ARGS \
+          ./gradlew "$TASK" --no-daemon --stacktrace \
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
 
           APK_FILE="$(find TMessagesProj_App/build/outputs/apk -name '*.apk' | head -n 1)"

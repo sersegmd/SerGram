@@ -11,6 +11,13 @@ APP_NAME_BETA = "SerGram Beta"
 DEFAULT_APP_ID = "com.sersegmd.sergram"
 ORIG_APP_ID = "org.telegram.messenger"
 
+OVERLAY_JAVA_FILES = (
+    "SerGramConfig.java",
+    "SerGramHistoryActivity.java",
+    "SerGramFiltersActivity.java",
+    "SerGramSettingsActivity.java",
+)
+
 
 def log(tag: str, msg: str) -> None:
     print(f"[{tag}] {msg}", flush=True)
@@ -78,16 +85,14 @@ def safe_write_java(path: Path, old_text: str, new_text: str, label: str) -> boo
 
 
 def resolve_target_package(tg_root: Path) -> str:
-    gs_candidates = [
+    for gs in (
         tg_root / "TMessagesProj_App" / "google-services.json",
         tg_root / "TMessagesProj" / "google-services.json",
-    ]
-    for gs in gs_candidates:
+    ):
         if gs.is_file():
             try:
                 data = json.loads(gs.read_text(encoding="utf-8"))
-                clients = data.get("client", [])
-                for c in clients:
+                for c in data.get("client", []):
                     pkg = (
                         c.get("client_info", {})
                         .get("android_client_info", {})
@@ -174,8 +179,6 @@ def patch_package_identity(tg_root: Path, target_pkg: str) -> None:
         if new_txt != txt:
             app_gradle.write_text(new_txt, encoding="utf-8")
             log("OK", f"Updated TMessagesProj_App/build.gradle applicationId -> {target_pkg}")
-        else:
-            log("WARN", "Did not find org.telegram.messenger applicationId in TMessagesProj_App/build.gradle")
 
 
 def patch_build_vars(tg_root: Path) -> None:
@@ -212,45 +215,6 @@ def patch_build_vars(tg_root: Path) -> None:
     safe_write_java(build_vars, txt, new_txt, "BuildVars credentials & update check")
 
 
-def patch_signing_gradle(tg_root: Path) -> None:
-    app_gradle = tg_root / "TMessagesProj_App/build.gradle"
-    if not app_gradle.is_file():
-        return
-    txt = app_gradle.read_text(encoding="utf-8")
-    if "SERGRAM_SIGNING_CONFIG" in txt:
-        log("SKIP", "TMessagesProj_App/build.gradle signing already patched")
-        return
-
-    store_file = os.environ.get("SERGRAM_STORE_FILE", "").strip()
-    if not store_file:
-        log("INFO", "No SERGRAM_STORE_FILE set; leaving upstream signingConfigs untouched")
-        return
-
-    injection = """
-// SERGRAM_SIGNING_CONFIG
-android {
-    signingConfigs {
-        sergramRelease {
-            storeFile file(System.getenv('SERGRAM_STORE_FILE'))
-            storePassword System.getenv('SERGRAM_STORE_PASSWORD') ?: ''
-            keyAlias System.getenv('SERGRAM_KEY_ALIAS') ?: ''
-            keyPassword System.getenv('SERGRAM_KEY_PASSWORD') ?: ''
-        }
-    }
-    buildTypes {
-        release {
-            signingConfig signingConfigs.sergramRelease
-        }
-        debug {
-            signingConfig signingConfigs.sergramRelease
-        }
-    }
-}
-"""
-    app_gradle.write_text(txt + "\n" + injection, encoding="utf-8")
-    log("OK", "Configured release signing from existing GitHub Secrets")
-
-
 def patch_abi_filters(tg_root: Path) -> None:
     abi = os.environ.get("ABI_FILTERS", "").strip()
     if abi != "arm64-v8a":
@@ -268,6 +232,51 @@ def patch_abi_filters(tg_root: Path) -> None:
         if new_txt != txt:
             p.write_text(new_txt, encoding="utf-8")
             log("OK", f"Narrowed abiFilters in {rel} to arm64-v8a")
+
+
+def patch_signing_gradle(tg_root: Path) -> None:
+    app_gradle = tg_root / "TMessagesProj_App/build.gradle"
+    if not app_gradle.is_file():
+        return
+    txt = app_gradle.read_text(encoding="utf-8")
+    if "SERGRAM_SIGNING_CONFIG" in txt:
+        log("SKIP", "TMessagesProj_App/build.gradle signing already patched")
+        return
+
+    store_file = os.environ.get("SERGRAM_STORE_FILE", "").strip()
+    if not store_file:
+        log("INFO", "No SERGRAM_STORE_FILE set; leaving upstream signingConfigs untouched")
+        return
+
+    version_override = ""
+    build_ver = os.environ.get("SERGRAM_BUILD_VERSION", "").strip()
+    if build_ver:
+        safe_ver = build_ver.replace('"', "")
+        version_override = f'\n    defaultConfig {{\n        versionName "{safe_ver}"\n    }}'
+
+    injection = f"""
+// SERGRAM_SIGNING_CONFIG
+android {{{version_override}
+    signingConfigs {{
+        sergramRelease {{
+            storeFile file(System.getenv('SERGRAM_STORE_FILE'))
+            storePassword System.getenv('SERGRAM_STORE_PASSWORD') ?: ''
+            keyAlias System.getenv('SERGRAM_KEY_ALIAS') ?: ''
+            keyPassword System.getenv('SERGRAM_KEY_PASSWORD') ?: ''
+        }}
+    }}
+    buildTypes {{
+        release {{
+            signingConfig signingConfigs.sergramRelease
+        }}
+        debug {{
+            signingConfig signingConfigs.sergramRelease
+        }}
+    }}
+}}
+"""
+    app_gradle.write_text(txt + "\n" + injection, encoding="utf-8")
+    log("OK", "Configured release signing from existing GitHub Secrets")
 
 
 def patch_google_services(tg_root: Path) -> None:
@@ -361,9 +370,9 @@ def replace_launcher_icons(tg_root: Path, logo_path: Path) -> None:
 def copy_sergram_sources(tg_root: Path, overlay_dir: Path) -> None:
     dest = tg_root / "TMessagesProj/src/main/java/com/sergram"
     dest.mkdir(parents=True, exist_ok=True)
-    for src in ("SerGramConfig.java", "SerGramSettingsActivity.java"):
+    for src in OVERLAY_JAVA_FILES:
         shutil.copy2(overlay_dir / src, dest / src)
-    log("OK", "Copied SerGramConfig.java and SerGramSettingsActivity.java into TMessagesProj")
+    log("OK", f"Copied {', '.join(OVERLAY_JAVA_FILES)} into TMessagesProj")
 
 
 def inject_after_method_open(text: str, pattern: str, snippet: str, marker: str) -> tuple[str, bool]:
@@ -373,7 +382,7 @@ def inject_after_method_open(text: str, pattern: str, snippet: str, marker: str)
     if not match:
         return text, False
     pos = match.end()
-    new_text = text[:pos] + f"\n        // {marker}\n        {snippet}\n" + text[pos:]
+    new_text = text[:pos] + f"\n        /* {marker} */\n        {snippet}\n" + text[pos:]
     return new_text, True
 
 
@@ -385,86 +394,109 @@ def patch_messages_controller(tg_root: Path) -> None:
     orig = path.read_text(encoding="utf-8")
     txt = orig
 
-    # 1. Ghost mode: hide read receipts
-    txt, ok = inject_after_method_open(
+    # Ghost mode: hide read receipts (with manual read-once override)
+    txt, _ = inject_after_method_open(
         txt,
         r"public\s+void\s+markDialogAsRead\s*\([^)]*final\s+long\s+did[^)]*\)\s*\{",
-        "if (com.sergram.SerGramConfig.shouldHideRead()) { return; }",
+        "if (com.sergram.SerGramConfig.shouldHideReadFor(did)) { return; }",
         "SERGRAM_HIDE_READ",
     )
-    if not ok and "SERGRAM_HIDE_READ" not in txt:
-        log("WARN", "markDialogAsRead signature did not match")
 
-    # 2. Ghost mode: hide typing / chat action
-    txt, ok = inject_after_method_open(
+    # Ghost mode: hide typing / chat actions
+    txt, _ = inject_after_method_open(
         txt,
         r"public\s+void\s+sendTyping\s*\([^)]*\)\s*\{",
         "if (com.sergram.SerGramConfig.shouldHideTyping()) { return; }",
         "SERGRAM_HIDE_TYPING",
     )
-    if not ok and "SERGRAM_HIDE_TYPING" not in txt:
-        log("WARN", "sendTyping signature did not match")
 
-    # 3. Ad blocker: skip sponsored messages fetch
-    txt, ok = inject_after_method_open(
+    # Ad blocker: skip sponsored messages fetch
+    txt, _ = inject_after_method_open(
         txt,
         r"public\s+void\s+getSponsoredMessages\s*\([^)]*\)\s*\{",
         "if (com.sergram.SerGramConfig.shouldBlockAds()) { return; }",
         "SERGRAM_BLOCK_ADS",
     )
-    if not ok and "SERGRAM_BLOCK_ADS" not in txt:
-        log("WARN", "getSponsoredMessages signature did not match")
 
-    # 4. Bypass chat no-forwards restriction
-    txt, ok = inject_after_method_open(
+    # Bypass chat no-forwards restriction
+    txt, _ = inject_after_method_open(
         txt,
         r"public\s+boolean\s+isChatNoForwards\s*\([^)]*\)\s*\{",
         "if (com.sergram.SerGramConfig.shouldBypassNoForwards()) { return false; }",
         "SERGRAM_BYPASS_NOFORWARDS_CHAT",
     )
-    if not ok and "SERGRAM_BYPASS_NOFORWARDS_CHAT" not in txt:
-        log("WARN", "isChatNoForwards signature did not match")
 
-    # 5. Anti-delete: skip remote TL_updateDeleteMessages / TL_updateDeleteChannelMessages processing
+    # Anti-delete: record deleted message IDs & skip deletion when enabled
     if "SERGRAM_ANTI_DELETE" not in txt:
-        new_txt, count = re.subn(
+        txt = re.sub(
             r"(else\s+)?if\s*\(\s*update\s+instanceof\s+TLRPC\.TL_updateDeleteMessages\s*\)\s*\{",
             lambda m: (
                 f"{m.group(1) or ''}if (update instanceof TLRPC.TL_updateDeleteMessages) {{\n"
-                f"                // SERGRAM_ANTI_DELETE\n"
-                f"                if (com.sergram.SerGramConfig.shouldKeepDeleted()) {{ continue; }}"
+                "                /* SERGRAM_ANTI_DELETE */\n"
+                "                if (com.sergram.SerGramConfig.shouldKeepDeleted()) {\n"
+                "                    TLRPC.TL_updateDeleteMessages sgDel = (TLRPC.TL_updateDeleteMessages) update;\n"
+                "                    if (sgDel.messages != null) { for (int sgId : sgDel.messages) { com.sergram.SerGramConfig.markMessageDeleted(0L, sgId); } }\n"
+                "                    continue;\n"
+                "                }"
             ),
             txt,
             count=1,
         )
-        if count > 0:
-            txt = new_txt
-        new_txt, count2 = re.subn(
+    if "SERGRAM_ANTI_DELETE_CH" not in txt:
+        txt = re.sub(
             r"(else\s+)?if\s*\(\s*update\s+instanceof\s+TLRPC\.TL_updateDeleteChannelMessages\s*\)\s*\{",
             lambda m: (
                 f"{m.group(1) or ''}if (update instanceof TLRPC.TL_updateDeleteChannelMessages) {{\n"
-                f"                // SERGRAM_ANTI_DELETE_CH\n"
-                f"                if (com.sergram.SerGramConfig.shouldKeepDeleted()) {{ continue; }}"
+                "                /* SERGRAM_ANTI_DELETE_CH */\n"
+                "                if (com.sergram.SerGramConfig.shouldKeepDeleted()) {\n"
+                "                    TLRPC.TL_updateDeleteChannelMessages sgDel = (TLRPC.TL_updateDeleteChannelMessages) update;\n"
+                "                    if (sgDel.messages != null) { for (int sgId : sgDel.messages) { com.sergram.SerGramConfig.markMessageDeleted(-sgDel.channel_id, sgId); } }\n"
+                "                    continue;\n"
+                "                }"
             ),
             txt,
             count=1,
         )
-        if count2 > 0:
-            txt = new_txt
-        if count == 0 and count2 == 0:
-            log("WARN", "TL_updateDeleteMessages blocks not matched in MessagesController.java")
 
-    # 6. Ghost mode: keep online status offline
+    # Edit history tracking hook on incoming edits
+    if "SERGRAM_TRACK_EDIT" not in txt:
+        txt = re.sub(
+            r"(else\s+)?if\s*\(\s*update\s+instanceof\s+TLRPC\.TL_updateEditMessage\s*\)\s*\{",
+            lambda m: (
+                f"{m.group(1) or ''}if (update instanceof TLRPC.TL_updateEditMessage) {{\n"
+                "                /* SERGRAM_TRACK_EDIT */\n"
+                "                if (com.sergram.SerGramConfig.shouldTrackEdits()) {\n"
+                "                    TLRPC.Message sgMsg = ((TLRPC.TL_updateEditMessage) update).message;\n"
+                "                    if (sgMsg != null && sgMsg.message != null) { com.sergram.SerGramConfig.recordEdit(MessageObject.getDialogId(sgMsg), sgMsg.id, sgMsg.message); }\n"
+                "                }"
+            ),
+            txt,
+            count=1,
+        )
+    if "SERGRAM_TRACK_EDIT_CH" not in txt:
+        txt = re.sub(
+            r"(else\s+)?if\s*\(\s*update\s+instanceof\s+TLRPC\.TL_updateEditChannelMessage\s*\)\s*\{",
+            lambda m: (
+                f"{m.group(1) or ''}if (update instanceof TLRPC.TL_updateEditChannelMessage) {{\n"
+                "                /* SERGRAM_TRACK_EDIT_CH */\n"
+                "                if (com.sergram.SerGramConfig.shouldTrackEdits()) {\n"
+                "                    TLRPC.Message sgMsg = ((TLRPC.TL_updateEditChannelMessage) update).message;\n"
+                "                    if (sgMsg != null && sgMsg.message != null) { com.sergram.SerGramConfig.recordEdit(MessageObject.getDialogId(sgMsg), sgMsg.id, sgMsg.message); }\n"
+                "                }"
+            ),
+            txt,
+            count=1,
+        )
+
+    # Ghost mode: stay offline
     if "SERGRAM_HIDE_ONLINE" not in txt:
-        new_txt, count_online = re.subn(
+        txt = re.sub(
             r"(req\.offline\s*=\s*false;)",
             r"req.offline = com.sergram.SerGramConfig.shouldHideOnline(); /* SERGRAM_HIDE_ONLINE */",
             txt,
         )
-        if count_online > 0:
-            txt = new_txt
 
-    safe_write_java(path, orig, txt, "MessagesController privacy & anti-delete hooks")
+    safe_write_java(path, orig, txt, "MessagesController privacy, anti-delete & edit hooks")
 
 
 def patch_message_object(tg_root: Path) -> None:
@@ -479,7 +511,14 @@ def patch_message_object(tg_root: Path) -> None:
             "if (messageOwner.noforwards && !com.sergram.SerGramConfig.shouldBypassNoForwards()) { /* SERGRAM_BYPASS_NOFORWARDS_MSG */",
             txt,
         )
-    safe_write_java(path, orig, txt, "MessageObject bypass noforwards")
+    if "SERGRAM_MSG_TEXT_FILTER" not in txt:
+        txt = re.sub(
+            r"(messageText\s*=\s*messageOwner\.message;)",
+            r"messageText = com.sergram.SerGramConfig.processIncomingText(getDialogId(), getId(), messageOwner.message); /* SERGRAM_MSG_TEXT_FILTER */",
+            txt,
+            count=1,
+        )
+    safe_write_java(path, orig, txt, "MessageObject noforwards, deleted badge & filters")
 
 
 def patch_flag_secure(tg_root: Path) -> None:
@@ -508,18 +547,119 @@ def patch_send_messages_helper(tg_root: Path) -> None:
         txt,
         r"public\s+void\s+sendMessage\s*\(\s*SendMessageParams\s+params\s*\)\s*\{",
         "if (params != null && com.sergram.SerGramConfig.shouldSendSilent()) { params.notify = false; }\n"
-        "        if (params != null && params.message != null) { params.message = com.sergram.SerGramConfig.processOutgoingText(params.message); }",
+        "        if (params != null && params.message != null) { params.message = com.sergram.SerGramConfig.processOutgoingText(params.message); }\n"
+        "        if (params != null && params.path != null) { com.sergram.SerGramConfig.stripJpegExif(params.path); }",
         "SERGRAM_SEND_HOOK",
     )
-    safe_write_java(path, orig, txt, "SendMessagesHelper silent send, Zalgo & calculator")
+    if "SERGRAM_FORWARD_NO_QUOTE" not in txt:
+        txt = re.sub(
+            r"(TLRPC\.TL_messages_forwardMessages\s+req\s*=\s*new\s+TLRPC\.TL_messages_forwardMessages\(\);)",
+            r"\g<1> if (com.sergram.SerGramConfig.shouldForwardNoQuote()) { req.drop_author = true; } /* SERGRAM_FORWARD_NO_QUOTE */",
+            txt,
+        )
+    safe_write_java(path, orig, txt, "SendMessagesHelper silent send, EXIF, calculator & no-quote forward")
+
+
+def patch_voip_relay(tg_root: Path) -> None:
+    path = tg_root / "TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java"
+    if not path.is_file():
+        return
+    orig = path.read_text(encoding="utf-8")
+    txt = orig
+    if "SERGRAM_FORCE_RELAY" not in txt:
+        txt = re.sub(
+            r"(allowP2p\s*=\s*)([^;]+);",
+            r"\g<1>(!com.sergram.SerGramConfig.shouldForceCallRelay() && (\g<2>)); /* SERGRAM_FORCE_RELAY */",
+            txt,
+            count=1,
+        )
+    safe_write_java(path, orig, txt, "VoIPService force relay calls")
+
+
+def patch_hide_stories(tg_root: Path) -> None:
+    path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/Stories/StoriesController.java"
+    if not path.is_file():
+        return
+    orig = path.read_text(encoding="utf-8")
+    txt = orig
+    txt, _ = inject_after_method_open(
+        txt,
+        r"public\s+boolean\s+hasStories\s*\([^)]*\)\s*\{",
+        "if (com.sergram.SerGramConfig.shouldHideStories()) { return false; }",
+        "SERGRAM_HIDE_STORIES",
+    )
+    safe_write_java(path, orig, txt, "StoriesController hide stories")
+
+
+def patch_hide_phone_ui(tg_root: Path) -> None:
+    drawer = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/Cells/DrawerProfileCell.java"
+    if drawer.is_file():
+        orig = drawer.read_text(encoding="utf-8")
+        txt = orig
+        if "SERGRAM_HIDE_PHONE_DRAWER" not in txt:
+            txt = re.sub(
+                r"PhoneFormat\.getInstance\(\)\.format\(([^)]+)\)",
+                r"com.sergram.SerGramConfig.formatPhoneIfAllowed(PhoneFormat.getInstance().format(\g<1>)) /* SERGRAM_HIDE_PHONE_DRAWER */",
+                txt,
+            )
+        safe_write_java(drawer, orig, txt, "DrawerProfileCell hide phone number")
+
+
+def patch_chat_actions(tg_root: Path) -> None:
+    path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+    if not path.is_file():
+        return
+    orig = path.read_text(encoding="utf-8")
+    txt = orig
+    marker = "SERGRAM_CHAT_ACTIONS"
+    if marker in txt:
+        log("SKIP", "ChatActivity.java: SerGram chat actions already added")
+        return
+
+    # Guard locked chats on fragment open
+    txt, _ = inject_after_method_open(
+        txt,
+        r"public\s+boolean\s+onFragmentCreate\s*\(\s*\)\s*\{",
+        "if (arguments != null) { long sgDid = arguments.getLong(\"dialog_id\", 0L); if (sgDid != 0L && com.sergram.SerGramConfig.isChatLocked(sgDid) && !com.sergram.SerGramConfig.isChatUnlockedThisSession(sgDid)) { if (getParentActivity() != null) { com.sergram.SerGramConfig.requestDeviceUnlock(getParentActivity(), 991020); } } }",
+        "SERGRAM_CHAT_LOCK_CHECK",
+    )
+
+    # Add quick menu items: Mark read now, Lock/Unlock chat, Quick Translate
+    m_click = re.search(r"public\s+void\s+onItemClick\s*\(\s*int\s+id\s*\)\s*\{", txt)
+    if m_click:
+        txt = (
+            txt[: m_click.end()]
+            + f"\n                /* {marker} */\n"
+            + "                if (id == 991011) { com.sergram.SerGramConfig.allowManualReadOnce(dialog_id); getMessagesController().markDialogAsRead(dialog_id, Integer.MAX_VALUE, Integer.MAX_VALUE, 0, false, 0, 0, true, 0); return; }\n"
+            + "                if (id == 991012) { boolean sgLocked = com.sergram.SerGramConfig.toggleChatLock(dialog_id); if (getParentActivity() != null) { android.widget.Toast.makeText(getParentActivity(), sgLocked ? \"Chat locked\" : \"Chat unlocked\", android.widget.Toast.LENGTH_SHORT).show(); } return; }\n"
+            + "                if (id == 991013 && getParentActivity() != null && com.sergram.SerGramConfig.isQuickTranslateEnabled()) { String sgTxt = chatActivityEnterView != null ? chatActivityEnterView.getFieldText().toString() : \"\"; com.sergram.SerGramConfig.openQuickTranslate(getParentActivity(), sgTxt); return; }"
+            + txt[m_click.end() :]
+        )
+        m_header = re.search(r"headerItem\.addSubItem\([^;]*;", txt)
+        if m_header:
+            insert_at = m_header.end()
+            txt = (
+                txt[:insert_at]
+                + '\n            headerItem.addSubItem(991011, "Mark chat read (SerGram)");'
+                + '\n            headerItem.addSubItem(991012, "Lock / Unlock chat");'
+                + '\n            headerItem.addSubItem(991013, "Quick translate draft");'
+                + txt[insert_at:]
+            )
+
+    safe_write_java(path, orig, txt, "ChatActivity manual read, chat lock & quick translate")
 
 
 def patch_settings_entry(tg_root: Path) -> None:
-    candidates = [
+    drawable_dir = tg_root / "TMessagesProj/src/main/res/drawable"
+    icon_name = (
+        "msg_secret"
+        if (drawable_dir / "msg_secret.xml").exists() or (drawable_dir / "msg_secret.png").exists()
+        else "ic_ab_other"
+    )
+    for path in (
         tg_root / "TMessagesProj/src/main/java/org/telegram/ui/PrivacySettingsActivity.java",
         tg_root / "TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java",
-    ]
-    for path in candidates:
+    ):
         if not path.is_file():
             continue
         orig = path.read_text(encoding="utf-8")
@@ -529,46 +669,38 @@ def patch_settings_entry(tg_root: Path) -> None:
             log("SKIP", f"{path.name}: SerGram settings menu already added")
             continue
 
-        menu_added = False
-        m_click = re.search(
-            r"public\s+void\s+onItemClick\s*\(\s*int\s+id\s*\)\s*\{",
-            txt,
+        m_click = re.search(r"public\s+void\s+onItemClick\s*\(\s*int\s+id\s*\)\s*\{", txt)
+        if not m_click:
+            continue
+        txt = (
+            txt[: m_click.end()]
+            + f"\n                /* {marker} */\n"
+            + "                if (id == 991001) { presentFragment(new com.sergram.SerGramSettingsActivity()); return; }"
+            + txt[m_click.end() :]
         )
-        if m_click:
+        m_create = re.search(r"(\w+)\s*=\s*actionBar\.createMenu\(\)\s*;", txt)
+        if m_create:
+            menu_var = m_create.group(1)
+            insert_at = m_create.end()
             txt = (
-                txt[: m_click.end()]
-                + f"\n                // {marker}\n"
-                + "                if (id == 991001) { presentFragment(new com.sergram.SerGramSettingsActivity()); return; }"
-                + txt[m_click.end() :]
+                txt[:insert_at]
+                + f'\n        {menu_var}.addItem(991001, org.telegram.messenger.R.drawable.{icon_name}).setContentDescription("SerGram Settings");'
+                + txt[insert_at:]
             )
-            menu_added = True
-
-        if menu_added:
-            drawable_dir = tg_root / "TMessagesProj/src/main/res/drawable"
-            icon_name = "msg_secret" if (drawable_dir / "msg_secret.xml").exists() or (drawable_dir / "msg_secret.png").exists() else "ic_ab_other"
-            m_create = re.search(r"(\w+)\s*=\s*actionBar\.createMenu\(\)\s*;", txt)
-            if m_create:
-                menu_var = m_create.group(1)
-                insert_at = m_create.end()
+        else:
+            m_ab = re.search(r"actionBar\.setActionBarMenuOnItemClick\([^;]*\);", txt, flags=re.DOTALL)
+            if m_ab:
                 txt = (
-                    txt[:insert_at]
-                    + f'\n        {menu_var}.addItem(991001, org.telegram.messenger.R.drawable.{icon_name}).setContentDescription("SerGram Settings");'
-                    + txt[insert_at:]
+                    txt[: m_ab.end()]
+                    + "\n        org.telegram.ui.ActionBar.ActionBarMenu sergramMenu = actionBar.createMenu();\n"
+                    + f'        sergramMenu.addItem(991001, org.telegram.messenger.R.drawable.{icon_name}).setContentDescription("SerGram Settings");'
+                    + txt[m_ab.end() :]
                 )
             else:
-                m_ab = re.search(r"actionBar\.setActionBarMenuOnItemClick\([^;]*\);", txt, flags=re.DOTALL)
-                if m_ab:
-                    txt = (
-                        txt[: m_ab.end()]
-                        + '\n        org.telegram.ui.ActionBar.ActionBarMenu sergramMenu = actionBar.createMenu();\n'
-                        + f'        sergramMenu.addItem(991001, org.telegram.messenger.R.drawable.{icon_name}).setContentDescription("SerGram Settings");'
-                        + txt[m_ab.end() :]
-                    )
-                else:
-                    log("WARN", f"{path.name}: could not find anchor for SerGram menu button")
-                    continue
+                log("WARN", f"{path.name}: could not find anchor for SerGram menu button")
+                continue
 
-            safe_write_java(path, orig, txt, f"{path.name} SerGram Settings menu button")
+        safe_write_java(path, orig, txt, f"{path.name} SerGram Settings menu button")
 
 
 def main() -> int:
@@ -597,6 +729,10 @@ def main() -> int:
     patch_message_object(tg_root)
     patch_flag_secure(tg_root)
     patch_send_messages_helper(tg_root)
+    patch_voip_relay(tg_root)
+    patch_hide_stories(tg_root)
+    patch_hide_phone_ui(tg_root)
+    patch_chat_actions(tg_root)
     patch_settings_entry(tg_root)
     log("OK", "SerGram upstream patching finished successfully.")
     return 0

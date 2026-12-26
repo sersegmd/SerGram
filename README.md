@@ -20,8 +20,8 @@ Every push to `main`, version tag (`v*`), or manual run via **Actions → Build 
    - Replace launcher icons using `assets/sergram-logo.png`.
    - Match `applicationId` to your `GOOGLE_SERVICES_JSON` package name (or `com.sersegmd.sergram` when absent).
    - Inject `TELEGRAM_API_ID` & `TELEGRAM_API_HASH` into `BuildVars.java` and disable upstream self-update prompts.
-   - Add **SerGram Settings** (`SerGramConfig.java` + `SerGramSettingsActivity.java`) natively inside Telegram: Ghost Mode (hide read receipts, hide typing, stay offline, silent send), Anti-Deletion, Sponsored Ad Blocker, Allow Screenshots (`FLAG_SECURE` bypass), Bypass Copy/Forward restrictions, Zalgo text cleaner, and Built-in Calculator (`=2+2`).
-3. Detects the exact `compileSdk`, `buildToolsVersion`, and `ndkVersion` from upstream Gradle files, compiles the APK (default `arm64-v8a` for speed, or `all`), signs it, cleans up all secret temp files via `if: always()`, and uploads `dist/SerGram-release.apk`.
+   - Add native **SerGram Settings** (`SerGramConfig.java`, `SerGramSettingsActivity.java`, `SerGramHistoryActivity.java`, `SerGramFiltersActivity.java`): Ghost Mode (hide read receipts with manual read-once button, hide typing, stay offline, silent send), Anti-Delete with `[Deleted]` badges, Edit History tracker, Forward without sender name, EXIF photo metadata stripping, Hide phone number in drawer, Force relay calls, Allow screenshots (`FLAG_SECURE` bypass), Save & forward protected content, Lock sensitive chats, Custom message filters, Quick translate, Hide Stories, Hide Premium prompts, Confirmations before calls/voice/stickers, Zalgo text cleaner, Built-in calculator (`=2+2`), and HTTPS Release Update Checker.
+3. Automatically pins to the latest stable `Telegram-Android` release tag (or custom `telegram_ref`), runs weekly scheduled builds, detects exact `compileSdk`/`buildToolsVersion`/`ndkVersion`, compiles the APK (`arm64-v8a` default or `all`), signs it, cleans up temp secret files via `if: always()`, and uploads `dist/SerGram-release.apk`.
 
 ## Configured Repository Secrets
 
