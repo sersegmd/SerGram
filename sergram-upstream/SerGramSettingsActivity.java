@@ -1,9 +1,13 @@
 package com.sergram;
 
+import android.app.AlertDialog;
 import android.content.Context;
+import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -20,6 +24,12 @@ import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Only displays controls whose underlying hook actually matched in the compiled Telegram-Android source.
+ */
 public class SerGramSettingsActivity extends BaseFragment {
 
     private static final int TYPE_HEADER = 0;
@@ -27,61 +37,246 @@ public class SerGramSettingsActivity extends BaseFragment {
     private static final int TYPE_INFO = 2;
     private static final int TYPE_ACTION = 3;
 
-    private int rowCount;
-    private int ghostHeaderRow, ghostModeRow, hideReadRow, hideTypingRow, hideOnlineRow, sendSilentRow, ghostInfoRow;
-    private int privacyHeaderRow, antiDeleteRow, deletedBadgeRow, trackEditsRow, forwardNoQuoteRow, stripExifRow, hidePhoneRow, relayCallsRow, allowScreenshotsRow, bypassNoForwardsRow, privacyInfoRow;
-    private int chatHeaderRow, blockAdsRow, filtersEnabledRow, confirmCallRow, confirmVoiceRow, confirmStickerRow, quickTranslateRow, hideStoriesRow, hidePremiumRow, chatInfoRow;
-    private int toolsHeaderRow, zalgoFilterRow, calculatorRow, historyRow, filtersPageRow, lockResetRow, updateCheckRow, toolsInfoRow;
+    private static final class Row {
+        final int type;
+        final String key;
+        final String title;
+        final String value;
+        final boolean defaultVal;
+
+        Row(int type, String key, String title, String value, boolean defaultVal) {
+            this.type = type;
+            this.key = key;
+            this.title = title;
+            this.value = value;
+            this.defaultVal = defaultVal;
+        }
+    }
+
+    private final List<Row> rows = new ArrayList<>();
+    private ListAdapter adapter;
 
     @Override
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
-        updateRows();
+        buildRows();
         return true;
     }
 
-    private void updateRows() {
-        rowCount = 0;
+    private void buildRows() {
+        rows.clear();
+        rows.add(new Row(TYPE_INFO, null, "Optional privacy overrides (Ghost Mode, Anti-Delete, Sponsored Ad hiding, Protected Content bypass) are OFF by default and may conflict with Telegram usage terms. Only active hooks compiled into this build appear below.", null, false));
 
-        ghostHeaderRow = rowCount++;
-        ghostModeRow = rowCount++;
-        hideReadRow = rowCount++;
-        hideTypingRow = rowCount++;
-        hideOnlineRow = rowCount++;
-        sendSilentRow = rowCount++;
-        ghostInfoRow = rowCount++;
+        // Ghost Mode
+        boolean anyGhost = SerGramBuildFeatures.HAS_HIDE_READ
+            || SerGramBuildFeatures.HAS_HIDE_TYPING
+            || SerGramBuildFeatures.HAS_HIDE_ONLINE
+            || SerGramBuildFeatures.HAS_SEND_HOOK;
+        if (anyGhost) {
+            rows.add(new Row(TYPE_HEADER, null, "Ghost Mode (Opt-in)", null, false));
+            rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_GHOST_MODE, "Ghost mode", null, false));
+            if (SerGramBuildFeatures.HAS_HIDE_READ) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_HIDE_READ, "Hide read receipts", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_HIDE_TYPING) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_HIDE_TYPING, "Hide typing status", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_HIDE_ONLINE) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_HIDE_ONLINE, "Stay offline", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_SEND_HOOK) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_SEND_SILENT_GHOST, "Send silently in Ghost mode", null, false));
+            }
+        }
 
-        privacyHeaderRow = rowCount++;
-        antiDeleteRow = rowCount++;
-        deletedBadgeRow = rowCount++;
-        trackEditsRow = rowCount++;
-        forwardNoQuoteRow = rowCount++;
-        stripExifRow = rowCount++;
-        hidePhoneRow = rowCount++;
-        relayCallsRow = rowCount++;
-        allowScreenshotsRow = rowCount++;
-        bypassNoForwardsRow = rowCount++;
-        privacyInfoRow = rowCount++;
+        // Privacy & Protection
+        boolean anyPrivacy = SerGramBuildFeatures.HAS_ANTI_DELETE
+            || SerGramBuildFeatures.HAS_TRACK_EDITS
+            || SerGramBuildFeatures.HAS_FORWARD_NO_QUOTE
+            || SerGramBuildFeatures.HAS_SEND_HOOK
+            || SerGramBuildFeatures.HAS_CLEAN_URLS_OPEN
+            || SerGramBuildFeatures.HAS_HIDE_PHONE
+            || SerGramBuildFeatures.HAS_FORCE_RELAY
+            || SerGramBuildFeatures.HAS_ALLOW_SCREENSHOTS
+            || SerGramBuildFeatures.HAS_BYPASS_NOFORWARDS
+            || SerGramBuildFeatures.HAS_CHAT_LOCK
+            || SerGramBuildFeatures.HAS_LOCK_PREVIEW
+            || SerGramBuildFeatures.HAS_LOCK_NOTIF;
+        if (anyPrivacy) {
+            rows.add(new Row(TYPE_HEADER, null, "Privacy & Protection", null, false));
+            if (SerGramBuildFeatures.HAS_ANTI_DELETE) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_ANTI_DELETE, "Keep deleted messages", null, false));
+                if (SerGramBuildFeatures.HAS_MSG_TEXT_HOOK) {
+                    rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_DELETED_BADGE, "Mark deleted messages with [Deleted]", null, false));
+                }
+            }
+            if (SerGramBuildFeatures.HAS_TRACK_EDITS) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_TRACK_EDITS, "Save edit history (before & after)", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_FORWARD_NO_QUOTE) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_FORWARD_NO_QUOTE, "Forward without sender name", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_CLEAN_URLS_OPEN || SerGramBuildFeatures.HAS_SEND_HOOK) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_CLEAN_URLS, "Clean tracking links (Clean URLs)", null, true));
+            }
+            if (SerGramBuildFeatures.HAS_SEND_HOOK) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_STRIP_EXIF, "Remove photo details (EXIF) before sending", null, true));
+            }
+            if (SerGramBuildFeatures.HAS_HIDE_PHONE) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_HIDE_PHONE, "Hide phone number in menu drawer", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_FORCE_RELAY) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_FORCE_CALL_RELAY, "Force private relay for calls (hide IP)", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_ALLOW_SCREENSHOTS) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_ALLOW_SCREENSHOTS, "Allow screenshots everywhere", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_BYPASS_NOFORWARDS) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_BYPASS_NO_FORWARDS, "Save & forward protected content", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_CHAT_LOCK) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_AUTO_RELOCK_CHATS, "Auto re-lock chats in background", null, true));
+            }
+            if (SerGramBuildFeatures.HAS_LOCK_PREVIEW) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_HIDE_LOCKED_PREVIEW, "Hide locked chat preview in chat list", null, true));
+            }
+            if (SerGramBuildFeatures.HAS_LOCK_NOTIF) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_HIDE_LOCKED_NOTIF, "Hide locked chat content in notifications", null, true));
+            }
+        }
 
-        chatHeaderRow = rowCount++;
-        blockAdsRow = rowCount++;
-        filtersEnabledRow = rowCount++;
-        confirmCallRow = rowCount++;
-        confirmVoiceRow = rowCount++;
-        confirmStickerRow = rowCount++;
-        quickTranslateRow = rowCount++;
-        hideStoriesRow = rowCount++;
-        hidePremiumRow = rowCount++;
-        chatInfoRow = rowCount++;
+        // Verified Action Confirmations
+        boolean anyConfirm = SerGramBuildFeatures.HAS_CONFIRM_CALL
+            || SerGramBuildFeatures.HAS_CONFIRM_VOICE
+            || SerGramBuildFeatures.HAS_CONFIRM_STICKER;
+        if (anyConfirm) {
+            rows.add(new Row(TYPE_HEADER, null, "Action Confirmations", null, false));
+            if (SerGramBuildFeatures.HAS_CONFIRM_CALL) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_CONFIRM_CALL, "Confirm before placing calls", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_CONFIRM_VOICE) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_CONFIRM_VOICE, "Confirm before sending voice notes", null, false));
+            }
+            if (SerGramBuildFeatures.HAS_CONFIRM_STICKER) {
+                rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_CONFIRM_STICKER, "Confirm before sending stickers", null, false));
+            }
+        }
 
-        toolsHeaderRow = rowCount++;
-        zalgoFilterRow = rowCount++;
-        calculatorRow = rowCount++;
-        historyRow = rowCount++;
-        filtersPageRow = rowCount++;
-        lockResetRow = rowCount++;
-        updateCheckRow = rowCount++;
-        toolsInfoRow = rowCount++;
+        // Chat Experience & Tools
+        rows.add(new Row(TYPE_HEADER, null, "Chat & Tools", null, false));
+        if (SerGramBuildFeatures.HAS_BLOCK_ADS) {
+            rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_BLOCK_SPONSORED, "Hide sponsored ads", null, false));
+        }
+        if (SerGramBuildFeatures.HAS_MSG_TEXT_HOOK) {
+            rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_FILTERS_ENABLED, "Custom message filters", null, true));
+        }
+        if (SerGramBuildFeatures.HAS_HIDE_STORIES) {
+            rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_HIDE_STORIES, "Hide Stories bar", null, false));
+        }
+        if (SerGramBuildFeatures.HAS_CHAT_ACTIONS) {
+            rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_QUICK_TRANSLATE, "Quick translate (draft & incoming)", null, true));
+        }
+        rows.add(new Row(TYPE_ACTION, "pick_lang", "Translate language", SerGramConfig.getTranslateLangLabel(SerGramConfig.getTranslateLang()), false));
+        if (SerGramBuildFeatures.HAS_SEND_HOOK || SerGramBuildFeatures.HAS_MSG_TEXT_HOOK) {
+            rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_ZALGO_FILTER, "Clean distorted text", null, true));
+        }
+        if (SerGramBuildFeatures.HAS_SEND_HOOK) {
+            rows.add(new Row(TYPE_CHECK, SerGramConfig.KEY_CALCULATOR, "Built-in calculator (=2+2)", null, true));
+        }
+
+        if (SerGramBuildFeatures.HAS_ANTI_DELETE || SerGramBuildFeatures.HAS_TRACK_EDITS) {
+            rows.add(new Row(TYPE_ACTION, "open_history", "Edit & Deleted History", null, false));
+        }
+        rows.add(new Row(TYPE_ACTION, "open_filters", "Manage Filters & Language", null, false));
+        if (SerGramBuildFeatures.HAS_CHAT_LOCK) {
+            rows.add(new Row(TYPE_ACTION, "relock_chats", "Re-lock sensitive chats", SerGramConfig.getLockedChatIds().size() + " locked", false));
+        }
+
+        // Backup & Updates
+        rows.add(new Row(TYPE_HEADER, null, "Backup & Updates", null, false));
+        rows.add(new Row(TYPE_ACTION, "export_backup", "Export settings backup (JSON)", null, false));
+        rows.add(new Row(TYPE_ACTION, "import_backup", "Restore settings from JSON backup", null, false));
+        rows.add(new Row(TYPE_ACTION, "check_updates", "Check for updates", null, false));
+
+        rows.add(new Row(
+            TYPE_INFO,
+            null,
+            "Active hooks in this build: " + SerGramBuildFeatures.PATCHED_COUNT + "/" + SerGramBuildFeatures.TOTAL_COUNT
+                + " (Telegram source: " + SerGramBuildFeatures.UPSTREAM_REF + ")",
+            null,
+            false
+        ));
+    }
+
+    private void refreshList() {
+        buildRows();
+        if (adapter != null) {
+            adapter.notifyDataSetChanged();
+        }
+    }
+
+    private void showLanguageDialog(Context context) {
+        String active = SerGramConfig.getTranslateLang();
+        int current = 0;
+        for (int i = 0; i < SerGramConfig.TRANSLATE_LANG_CODES.length; i++) {
+            if (SerGramConfig.TRANSLATE_LANG_CODES[i].equalsIgnoreCase(active)) {
+                current = i;
+                break;
+            }
+        }
+        new AlertDialog.Builder(context)
+            .setTitle("Translate language")
+            .setSingleChoiceItems(SerGramConfig.TRANSLATE_LANG_LABELS, current, (d, which) -> {
+                SerGramConfig.setString(SerGramConfig.KEY_TRANSLATE_LANG, SerGramConfig.TRANSLATE_LANG_CODES[which]);
+                refreshList();
+                d.dismiss();
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void showExportDialog(Context context) {
+        String json = SerGramConfig.exportBackupJson();
+        new AlertDialog.Builder(context)
+            .setTitle("SerGram Backup (JSON)")
+            .setMessage("Copy or share this backup to restore your preferences, filters, language, and locked chats later.")
+            .setPositiveButton("Copy JSON", (d, w) -> SerGramConfig.copyToClipboard(context, json))
+            .setNeutralButton("Share", (d, w) -> {
+                if (getParentActivity() != null) {
+                    SerGramConfig.shareText(getParentActivity(), "SerGram Settings Backup", json);
+                }
+            })
+            .setNegativeButton("Close", null)
+            .show();
+    }
+
+    private void showImportDialog(Context context) {
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(48, 24, 48, 12);
+
+        EditText input = new EditText(context);
+        input.setHint("Paste SerGram JSON backup here...");
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setMinLines(4);
+        input.setMaxLines(10);
+        box.addView(input);
+
+        new AlertDialog.Builder(context)
+            .setTitle("Restore SerGram Backup")
+            .setView(box)
+            .setPositiveButton("Restore", (d, w) -> {
+                String raw = input.getText() != null ? input.getText().toString() : "";
+                int count = SerGramConfig.importBackupJson(raw);
+                if (count < 0) {
+                    Toast.makeText(context, "Invalid backup JSON", Toast.LENGTH_LONG).show();
+                } else {
+                    refreshList();
+                    Toast.makeText(context, "Restored " + count + " setting item(s)", Toast.LENGTH_LONG).show();
+                }
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
     }
 
     @Override
@@ -104,52 +299,41 @@ public class SerGramSettingsActivity extends BaseFragment {
         RecyclerListView listView = new RecyclerListView(context);
         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
         listView.setVerticalScrollBarEnabled(false);
-        listView.setAdapter(new ListAdapter(context));
+        adapter = new ListAdapter(context);
+        listView.setAdapter(adapter);
         listView.setOnItemClickListener((view, position) -> {
-            if (position == ghostModeRow) toggle(view, SerGramConfig.KEY_GHOST_MODE, false);
-            else if (position == hideReadRow) toggle(view, SerGramConfig.KEY_HIDE_READ, true);
-            else if (position == hideTypingRow) toggle(view, SerGramConfig.KEY_HIDE_TYPING, true);
-            else if (position == hideOnlineRow) toggle(view, SerGramConfig.KEY_HIDE_ONLINE, true);
-            else if (position == sendSilentRow) toggle(view, SerGramConfig.KEY_SEND_SILENT_GHOST, true);
-            else if (position == antiDeleteRow) toggle(view, SerGramConfig.KEY_ANTI_DELETE, true);
-            else if (position == deletedBadgeRow) toggle(view, SerGramConfig.KEY_DELETED_BADGE, true);
-            else if (position == trackEditsRow) toggle(view, SerGramConfig.KEY_TRACK_EDITS, true);
-            else if (position == forwardNoQuoteRow) toggle(view, SerGramConfig.KEY_FORWARD_NO_QUOTE, false);
-            else if (position == stripExifRow) toggle(view, SerGramConfig.KEY_STRIP_EXIF, true);
-            else if (position == hidePhoneRow) toggle(view, SerGramConfig.KEY_HIDE_PHONE, false);
-            else if (position == relayCallsRow) toggle(view, SerGramConfig.KEY_FORCE_CALL_RELAY, false);
-            else if (position == allowScreenshotsRow) toggle(view, SerGramConfig.KEY_ALLOW_SCREENSHOTS, true);
-            else if (position == bypassNoForwardsRow) toggle(view, SerGramConfig.KEY_BYPASS_NO_FORWARDS, true);
-            else if (position == blockAdsRow) toggle(view, SerGramConfig.KEY_BLOCK_SPONSORED, true);
-            else if (position == filtersEnabledRow) toggle(view, SerGramConfig.KEY_FILTERS_ENABLED, true);
-            else if (position == confirmCallRow) toggle(view, SerGramConfig.KEY_CONFIRM_CALL, true);
-            else if (position == confirmVoiceRow) toggle(view, SerGramConfig.KEY_CONFIRM_VOICE, false);
-            else if (position == confirmStickerRow) toggle(view, SerGramConfig.KEY_CONFIRM_STICKER, false);
-            else if (position == quickTranslateRow) toggle(view, SerGramConfig.KEY_QUICK_TRANSLATE, true);
-            else if (position == hideStoriesRow) toggle(view, SerGramConfig.KEY_HIDE_STORIES, false);
-            else if (position == hidePremiumRow) toggle(view, SerGramConfig.KEY_HIDE_PREMIUM_PROMO, false);
-            else if (position == zalgoFilterRow) toggle(view, SerGramConfig.KEY_ZALGO_FILTER, true);
-            else if (position == calculatorRow) toggle(view, SerGramConfig.KEY_CALCULATOR, true);
-            else if (position == historyRow) presentFragment(new SerGramHistoryActivity());
-            else if (position == filtersPageRow) presentFragment(new SerGramFiltersActivity());
-            else if (position == lockResetRow) {
-                SerGramConfig.clearUnlockedSessions();
-                Toast.makeText(context, "Locked chats will ask for unlock again", Toast.LENGTH_SHORT).show();
-            } else if (position == updateCheckRow && getParentActivity() != null) {
-                SerGramConfig.checkForUpdate(getParentActivity());
+            if (position < 0 || position >= rows.size()) {
+                return;
+            }
+            Row r = rows.get(position);
+            if (r.type == TYPE_CHECK && r.key != null) {
+                boolean next = !SerGramConfig.getBool(r.key, r.defaultVal);
+                SerGramConfig.setBool(r.key, next);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(next);
+                }
+            } else if (r.type == TYPE_ACTION && r.key != null) {
+                if ("pick_lang".equals(r.key)) {
+                    showLanguageDialog(context);
+                } else if ("open_history".equals(r.key)) {
+                    presentFragment(new SerGramHistoryActivity());
+                } else if ("open_filters".equals(r.key)) {
+                    presentFragment(new SerGramFiltersActivity());
+                } else if ("relock_chats".equals(r.key)) {
+                    SerGramConfig.clearUnlockedSessions();
+                    Toast.makeText(context, "Locked chats will ask for unlock again", Toast.LENGTH_SHORT).show();
+                } else if ("export_backup".equals(r.key)) {
+                    showExportDialog(context);
+                } else if ("import_backup".equals(r.key)) {
+                    showImportDialog(context);
+                } else if ("check_updates".equals(r.key) && getParentActivity() != null) {
+                    SerGramConfig.checkForUpdate(getParentActivity());
+                }
             }
         });
 
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         return fragmentView;
-    }
-
-    private void toggle(View view, String key, boolean defaultValue) {
-        boolean next = !SerGramConfig.getBool(key, defaultValue);
-        SerGramConfig.setBool(key, next);
-        if (view instanceof TextCheckCell) {
-            ((TextCheckCell) view).setChecked(next);
-        }
     }
 
     private class ListAdapter extends RecyclerListView.SelectionAdapter {
@@ -161,7 +345,7 @@ public class SerGramSettingsActivity extends BaseFragment {
 
         @Override
         public int getItemCount() {
-            return rowCount;
+            return rows.size();
         }
 
         @Override
@@ -172,16 +356,7 @@ public class SerGramSettingsActivity extends BaseFragment {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == ghostHeaderRow || position == privacyHeaderRow || position == chatHeaderRow || position == toolsHeaderRow) {
-                return TYPE_HEADER;
-            }
-            if (position == ghostInfoRow || position == privacyInfoRow || position == chatInfoRow || position == toolsInfoRow) {
-                return TYPE_INFO;
-            }
-            if (position == historyRow || position == filtersPageRow || position == lockResetRow || position == updateCheckRow) {
-                return TYPE_ACTION;
-            }
-            return TYPE_CHECK;
+            return rows.get(position).type;
         }
 
         @NonNull
@@ -205,51 +380,21 @@ public class SerGramSettingsActivity extends BaseFragment {
 
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-            int type = holder.getItemViewType();
-            if (type == TYPE_HEADER) {
-                HeaderCell cell = (HeaderCell) holder.itemView;
-                if (position == ghostHeaderRow) cell.setText("Ghost Mode");
-                else if (position == privacyHeaderRow) cell.setText("Advanced Privacy & Security");
-                else if (position == chatHeaderRow) cell.setText("Smart Chat Experience");
-                else if (position == toolsHeaderRow) cell.setText("Tools, History & Updates");
-            } else if (type == TYPE_CHECK) {
-                TextCheckCell cell = (TextCheckCell) holder.itemView;
-                if (position == ghostModeRow) cell.setTextAndCheck("Ghost mode", SerGramConfig.isGhostMode(), true);
-                else if (position == hideReadRow) cell.setTextAndCheck("Hide read receipts", SerGramConfig.getBool(SerGramConfig.KEY_HIDE_READ, true), true);
-                else if (position == hideTypingRow) cell.setTextAndCheck("Hide typing status", SerGramConfig.getBool(SerGramConfig.KEY_HIDE_TYPING, true), true);
-                else if (position == hideOnlineRow) cell.setTextAndCheck("Stay offline", SerGramConfig.getBool(SerGramConfig.KEY_HIDE_ONLINE, true), true);
-                else if (position == sendSilentRow) cell.setTextAndCheck("Send silently in Ghost mode", SerGramConfig.getBool(SerGramConfig.KEY_SEND_SILENT_GHOST, true), false);
-                else if (position == antiDeleteRow) cell.setTextAndCheck("Keep deleted messages", SerGramConfig.shouldKeepDeleted(), true);
-                else if (position == deletedBadgeRow) cell.setTextAndCheck("Mark deleted messages clearly", SerGramConfig.getBool(SerGramConfig.KEY_DELETED_BADGE, true), true);
-                else if (position == trackEditsRow) cell.setTextAndCheck("Save edit history", SerGramConfig.shouldTrackEdits(), true);
-                else if (position == forwardNoQuoteRow) cell.setTextAndCheck("Forward without sender name", SerGramConfig.shouldForwardNoQuote(), true);
-                else if (position == stripExifRow) cell.setTextAndCheck("Remove photo details before sending", SerGramConfig.shouldStripExif(), true);
-                else if (position == hidePhoneRow) cell.setTextAndCheck("Hide phone number in app", SerGramConfig.shouldHidePhone(), true);
-                else if (position == relayCallsRow) cell.setTextAndCheck("Force private relay for calls", SerGramConfig.shouldForceCallRelay(), true);
-                else if (position == allowScreenshotsRow) cell.setTextAndCheck("Allow screenshots everywhere", SerGramConfig.isAllowScreenshots(), true);
-                else if (position == bypassNoForwardsRow) cell.setTextAndCheck("Save & forward protected content", SerGramConfig.shouldBypassNoForwards(), false);
-                else if (position == blockAdsRow) cell.setTextAndCheck("Block sponsored ads", SerGramConfig.shouldBlockAds(), true);
-                else if (position == filtersEnabledRow) cell.setTextAndCheck("Custom message filters", SerGramConfig.areFiltersEnabled(), true);
-                else if (position == confirmCallRow) cell.setTextAndCheck("Confirm before calls", SerGramConfig.shouldConfirmCall(), true);
-                else if (position == confirmVoiceRow) cell.setTextAndCheck("Confirm before voice messages", SerGramConfig.shouldConfirmVoice(), true);
-                else if (position == confirmStickerRow) cell.setTextAndCheck("Confirm before sending stickers", SerGramConfig.shouldConfirmSticker(), true);
-                else if (position == quickTranslateRow) cell.setTextAndCheck("Quick translate button", SerGramConfig.isQuickTranslateEnabled(), true);
-                else if (position == hideStoriesRow) cell.setTextAndCheck("Hide Stories bar", SerGramConfig.shouldHideStories(), true);
-                else if (position == hidePremiumRow) cell.setTextAndCheck("Hide Premium prompts", SerGramConfig.shouldHidePremiumPromo(), false);
-                else if (position == zalgoFilterRow) cell.setTextAndCheck("Clean distorted text", SerGramConfig.isZalgoEnabled(), true);
-                else if (position == calculatorRow) cell.setTextAndCheck("Built-in calculator (=2+2)", SerGramConfig.isCalculatorEnabled(), false);
-            } else if (type == TYPE_ACTION) {
+            Row r = rows.get(position);
+            boolean divider = position + 1 < rows.size() && rows.get(position + 1).type == r.type;
+            if (r.type == TYPE_HEADER) {
+                ((HeaderCell) holder.itemView).setText(r.title);
+            } else if (r.type == TYPE_CHECK) {
+                ((TextCheckCell) holder.itemView).setTextAndCheck(r.title, SerGramConfig.getBool(r.key, r.defaultVal), divider);
+            } else if (r.type == TYPE_ACTION) {
                 TextCell cell = (TextCell) holder.itemView;
-                if (position == historyRow) cell.setText("Edit & Deleted History", true);
-                else if (position == filtersPageRow) cell.setText("Manage Filters & Language", true);
-                else if (position == lockResetRow) cell.setTextAndValue("Re-lock sensitive chats", SerGramConfig.getLockedChatIds().size() + " locked", true);
-                else if (position == updateCheckRow) cell.setText("Check for updates", false);
-            } else if (type == TYPE_INFO) {
-                TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
-                if (position == ghostInfoRow) cell.setText("Reads stay private even after opening a chat. Use Mark chat read inside any chat to send a receipt manually.");
-                else if (position == privacyInfoRow) cell.setText("Preserve removed messages with a [Deleted] tag, record edits, remove camera/location tags from photos, mask your phone number, and route calls through relay servers.");
-                else if (position == chatInfoRow) cell.setText("Prevent accidental calls or sends, filter promo phrases, hide Stories and Premium prompts, and open quick translations.");
-                else if (position == toolsInfoRow) cell.setText("Open any chat menu to lock or unlock it with your device screen lock. Update checks only compare against official SerGram releases.");
+                if (r.value != null) {
+                    cell.setTextAndValue(r.title, r.value, divider);
+                } else {
+                    cell.setText(r.title, divider);
+                }
+            } else {
+                ((TextInfoPrivacyCell) holder.itemView).setText(r.title);
             }
         }
     }

@@ -19,9 +19,9 @@ on:
           - release
           - debug
       telegram_ref:
-        description: 'Optional Telegram-Android branch/tag (blank = latest stable tag)'
+        description: 'Optional Telegram-Android branch, tag, or commit (default: master)'
         required: false
-        default: ''
+        default: 'master'
         type: string
       abi:
         description: 'Target ABI'
@@ -59,62 +59,78 @@ jobs:
       - name: Checkout SerGram repository
         uses: actions/checkout@v4
 
-      - name: Clone official Telegram-Android (pinned stable tag)
+      - name: Clone official Telegram-Android (default master)
         id: tg_src
         env:
           TG_REF: ${{ inputs.telegram_ref }}
         run: |
           mkdir -p upstream
           UPSTREAM_URL="https://github.com/TelegramMessenger/Telegram-Android.git"
-          REF="$TG_REF"
-          if [ -z "$REF" ]; then
-            REF="$(git ls-remote --tags --refs "$UPSTREAM_URL" \
-              | awk '{print $2}' \
-              | sed 's#refs/tags/##' \
-              | grep -E '^(release-|v)[0-9]+\.[0-9]+' \
-              | sort -V \
-              | tail -n 1 || true)"
-          fi
-
-          if [ -n "$REF" ]; then
-            echo "Cloning stable ref: $REF"
-            git clone --depth 1 --branch "$REF" --recurse-submodules --shallow-submodules \
-              "$UPSTREAM_URL" upstream/Telegram-Android
-            echo "ref=$REF" >> "$GITHUB_OUTPUT"
-          else
-            echo "No matching release tag found; cloning default branch"
-            git clone --depth 1 --recurse-submodules --shallow-submodules \
-              "$UPSTREAM_URL" upstream/Telegram-Android
-            echo "ref=default" >> "$GITHUB_OUTPUT"
+          REF="${TG_REF:-master}"
+          echo "Cloning Telegram-Android ref: $REF"
+          if ! git clone --depth 1 --branch "$REF" --recurse-submodules --shallow-submodules \
+            "$UPSTREAM_URL" upstream/Telegram-Android 2>/dev/null; then
+            echo "Ref '$REF' is not a branch/tag; attempting commit checkout"
+            git clone --recurse-submodules --shallow-submodules "$UPSTREAM_URL" upstream/Telegram-Android
+            git -C upstream/Telegram-Android checkout "$REF"
+            git -C upstream/Telegram-Android submodule update --init --recursive --depth 1
           fi
           SHORT_SHA="$(git -C upstream/Telegram-Android rev-parse --short HEAD)"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
           echo "sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
-          echo "Resolved Telegram-Android commit: $SHORT_SHA"
+          echo "Resolved Telegram-Android ref=$REF sha=$SHORT_SHA"
 
-      - name: Detect required Android SDK and NDK versions
+      - name: Detect upstream AGP, Gradle, JDK, SDK, and NDK versions
         id: versions
         run: |
-          TG_GRADLE="upstream/Telegram-Android/TMessagesProj/build.gradle"
-          APP_GRADLE="upstream/Telegram-Android/TMessagesProj_App/build.gradle"
+          ROOT="upstream/Telegram-Android"
+          TG_GRADLE="$ROOT/TMessagesProj/build.gradle"
+          APP_GRADLE="$ROOT/TMessagesProj_App/build.gradle"
 
-          NDK_VER="$(grep -Eho 'ndkVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+')"
-          COMPILE_SDK="$(grep -Eho 'compileSdk(Version)?\s*=?\s*[0-9]+' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9]+')"
-          BUILD_TOOLS="$(grep -Eho 'buildToolsVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+')"
+          # Detect AGP version from upstream files (never force root repo Gradle/AGP)
+          AGP_VER=""
+          for f in "$ROOT/build.gradle" "$ROOT/settings.gradle" "$ROOT/gradle/libs.versions.toml"; do
+            if [ -f "$f" ]; then
+              CAND="$(grep -Eo 'com\.android\.tools\.build:gradle:[0-9.]+' "$f" | head -n1 | grep -Eo '[0-9.]+' || true)"
+              [ -z "$CAND" ] && CAND="$(grep -Eo 'agp\s*=\s*["'\''][0-9.]+["'\'']' "$f" | head -n1 | grep -Eo '[0-9.]+' || true)"
+              [ -z "$CAND" ] && CAND="$(grep -Eo 'id\s*\(?["'\'']com\.android\.application["'\'']\)?\s*version\s*["'\''][0-9.]+["'\'']' "$f" | head -n1 | grep -Eo '[0-9.]+' || true)"
+              if [ -n "$CAND" ]; then
+                AGP_VER="$CAND"
+                break
+              fi
+            fi
+          done
+          AGP_VER="${AGP_VER:-8.7.0}"
+          AGP_MAJOR="${AGP_VER%%.*}"
+          if [ "$AGP_MAJOR" -ge 9 ] 2>/dev/null; then
+            JAVA_VER="21"
+          else
+            JAVA_VER="17"
+          fi
+
+          GRADLE_WRAPPER_VER="$(grep -Eo 'gradle-[0-9.]+-(bin|all)\.zip' "$ROOT/gradle/wrapper/gradle-wrapper.properties" 2>/dev/null | head -n1 || echo 'unknown')"
+          NDK_VER="$(grep -Eo 'ndkVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+' || true)"
+          COMPILE_SDK="$(grep -Eo 'compileSdk(Version)?\s*=?\s*[0-9]+' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9]+' || true)"
+          BUILD_TOOLS="$(grep -Eo 'buildToolsVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+' || true)"
 
           NDK_VER="${NDK_VER:-27.2.12479018}"
           COMPILE_SDK="${COMPILE_SDK:-36}"
           BUILD_TOOLS="${BUILD_TOOLS:-${COMPILE_SDK}.0.0}"
 
+          echo "agp_version=$AGP_VER" >> "$GITHUB_OUTPUT"
+          echo "java_version=$JAVA_VER" >> "$GITHUB_OUTPUT"
+          echo "gradle_wrapper=$GRADLE_WRAPPER_VER" >> "$GITHUB_OUTPUT"
           echo "ndk_version=$NDK_VER" >> "$GITHUB_OUTPUT"
           echo "compile_sdk=$COMPILE_SDK" >> "$GITHUB_OUTPUT"
           echo "build_tools=$BUILD_TOOLS" >> "$GITHUB_OUTPUT"
-          echo "Detected: SDK=$COMPILE_SDK build-tools=$BUILD_TOOLS NDK=$NDK_VER"
 
-      - name: Set up JDK 17
+          echo "Detected upstream toolchain: AGP=$AGP_VER JDK=$JAVA_VER Wrapper=$GRADLE_WRAPPER_VER SDK=$COMPILE_SDK BuildTools=$BUILD_TOOLS NDK=$NDK_VER"
+
+      - name: Set up JDK ${{ steps.versions.outputs.java_version }} (matched to upstream AGP ${{ steps.versions.outputs.agp_version }})
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: ${{ steps.versions.outputs.java_version }}
 
       - name: Set up Android SDK, NDK, and CMake
         uses: android-actions/setup-android@v3
@@ -149,9 +165,10 @@ jobs:
                 printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 --decode > upstream/Telegram-Android/TMessagesProj_App/google-services.json
                 ;;
             esac
+            cp upstream/Telegram-Android/TMessagesProj_App/google-services.json upstream/Telegram-Android/TMessagesProj/google-services.json
             echo "Injected google-services.json"
           else
-            echo "::notice::GOOGLE_SERVICES_JSON secret not set; google-services plugin will be skipped."
+            echo "::notice::GOOGLE_SERVICES_JSON secret not set; google-services plugin will be skipped and applicationId enforced as com.sersegmd.sergram."
           fi
 
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
@@ -180,11 +197,13 @@ jobs:
             fi
           fi
 
-      - name: Apply SerGram branding, icons, and features
+      - name: Apply SerGram branding, icons, and verified hooks
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           ABI_FILTERS: ${{ inputs.abi || 'arm64-v8a' }}
+          SERGRAM_UPSTREAM_REF: "${{ steps.tg_src.outputs.ref }}@${{ steps.tg_src.outputs.sha }}"
+          SERGRAM_REPORT_PATH: "${{ runner.temp }}/sergram-hook-report.json"
           SERGRAM_BUILD_VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
           SERGRAM_STORE_FILE: ${{ steps.secrets_prep.outputs.store_path }}
           SERGRAM_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -192,11 +211,21 @@ jobs:
           SERGRAM_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           python3 sergram-upstream/apply_sergram.py upstream/Telegram-Android
-
-      - name: Use the compatible Gradle wrapper
-        run: |
-          cp gradle/wrapper/gradle-wrapper.jar upstream/Telegram-Android/gradle/wrapper/gradle-wrapper.jar
-          cp gradle/wrapper/gradle-wrapper.properties upstream/Telegram-Android/gradle/wrapper/gradle-wrapper.properties
+          if [ -f "$RUNNER_TEMP/sergram-hook-report.json" ]; then
+            python3 - "$RUNNER_TEMP/sergram-hook-report.json" <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          print("## SerGram Build Verification Report")
+          print(f"- **Upstream:** `{data.get('upstream_ref', '')}`")
+          print(f"- **Package:** `{data.get('target_package', '')}`")
+          print(f"- **google-services.json:** `{data.get('has_google_services', False)}`")
+          print("")
+          print("| Hook | Status | Detail |")
+          print("| --- | --- | --- |")
+          for name, info in data.get("hooks", {}).items():
+              print(f"| `{name}` | **{info['status']}** | {info.get('detail', '')} |")
+          PY
+          fi
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
@@ -216,7 +245,7 @@ jobs:
           restore-keys: |
             telegram-ccache-${{ inputs.abi || 'arm64-v8a' }}-
 
-      - name: Build SerGram APK
+      - name: Build SerGram APK (using upstream Gradle wrapper)
         working-directory: upstream/Telegram-Android
         env:
           SERGRAM_STORE_FILE: ${{ steps.secrets_prep.outputs.store_path }}
@@ -250,7 +279,9 @@ jobs:
         if: always()
         run: |
           rm -f "$RUNNER_TEMP/sergram-release.jks" \
-            upstream/Telegram-Android/TMessagesProj_App/google-services.json
+            "$RUNNER_TEMP/sergram-hook-report.json" \
+            upstream/Telegram-Android/TMessagesProj_App/google-services.json \
+            upstream/Telegram-Android/TMessagesProj/google-services.json
 
       - name: Upload SerGram APK
         uses: actions/upload-artifact@v4

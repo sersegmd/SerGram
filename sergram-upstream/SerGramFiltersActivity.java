@@ -117,20 +117,18 @@ public class SerGramFiltersActivity extends BaseFragment {
     }
 
     private void showLanguageDialog(Context context) {
-        final String[] codes = {"ar", "en", "fr", "es", "tr", "ru", "uk"};
-        final String[] labels = {"Arabic (ar)", "English (en)", "French (fr)", "Spanish (es)", "Turkish (tr)", "Russian (ru)", "Ukrainian (uk)"};
         int current = 0;
         String active = SerGramConfig.getTranslateLang();
-        for (int i = 0; i < codes.length; i++) {
-            if (codes[i].equals(active)) {
+        for (int i = 0; i < SerGramConfig.TRANSLATE_LANG_CODES.length; i++) {
+            if (SerGramConfig.TRANSLATE_LANG_CODES[i].equalsIgnoreCase(active)) {
                 current = i;
                 break;
             }
         }
         new AlertDialog.Builder(context)
             .setTitle("Quick translate language")
-            .setSingleChoiceItems(labels, current, (d, which) -> {
-                SerGramConfig.setString(SerGramConfig.KEY_TRANSLATE_LANG, codes[which]);
+            .setSingleChoiceItems(SerGramConfig.TRANSLATE_LANG_LABELS, current, (d, which) -> {
+                SerGramConfig.setString(SerGramConfig.KEY_TRANSLATE_LANG, SerGramConfig.TRANSLATE_LANG_CODES[which]);
                 adapter.notifyDataSetChanged();
                 d.dismiss();
             })
