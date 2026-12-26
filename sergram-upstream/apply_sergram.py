@@ -1325,8 +1325,7 @@ def patch_settings_entry(tg_root: Path, tracker: HookTracker) -> None:
             indent, action_bar = m_ab.groups()
             txt = (
                 txt[: m_ab.start()]
-                + f"{indent}org.telegram.ui.ActionBar.ActionBarMenu sergramMenu = {action_bar}.createMenu();\n"
-                + f'{indent}sergramMenu.addItem(991001, org.telegram.messenger.R.drawable.{icon_name}).setContentDescription("SerGram Settings");\n'
+                + f'{indent}{action_bar}.createMenu().addItem(991001, org.telegram.messenger.R.drawable.{icon_name}).setContentDescription("SerGram Settings");\n'
                 + txt[m_ab.start() :]
             )
 
