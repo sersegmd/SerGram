@@ -110,7 +110,7 @@ jobs:
           echo "build_tools=$BUILD_TOOLS" >> "$GITHUB_OUTPUT"
           echo "Detected: SDK=$COMPILE_SDK build-tools=$BUILD_TOOLS NDK=$NDK_VER"
 
-      - name: Set up JDK 17 for Android SDK
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -124,12 +124,6 @@ jobs:
             build-tools;${{ steps.versions.outputs.build_tools }}
             ndk;${{ steps.versions.outputs.ndk_version }}
             cmake;3.22.1
-
-      - name: Set up JDK 11 for upstream Gradle
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '11'
 
       - name: Set up ccache and Pillow
         run: |
@@ -199,6 +193,11 @@ jobs:
           SERGRAM_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           python3 sergram-upstream/apply_sergram.py upstream/Telegram-Android
+
+      - name: Use the compatible Gradle wrapper
+        run: |
+          cp gradle/wrapper/gradle-wrapper.jar upstream/Telegram-Android/gradle/wrapper/gradle-wrapper.jar
+          cp gradle/wrapper/gradle-wrapper.properties upstream/Telegram-Android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
