@@ -1,0 +1,266 @@
+{
+  "pluginApi": 1,
+  "takeoverPrefixes": [
+    "auth."
+  ],
+  "takeoverNames": [
+    "account.getPasskeys",
+    "account.deletePasskey",
+    "account.registerPasskey",
+    "account.initPasskeyRegistration",
+    "account.registerDevice",
+    "account.unregisterDevice",
+    "account.deleteAccount",
+    "account.changePhone",
+    "account.getAuthorizations",
+    "account.resetAuthorization",
+    "account.acceptAuthorization",
+    "account.verifyPhone",
+    "account.verifyEmail",
+    "account.resetPassword",
+    "account.updatePasswordSettings",
+    "messages.requestUrlAuth",
+    "messages.acceptUrlAuth"
+  ],
+  "undeliverableUpdates": [
+    "updateServiceNotification"
+  ],
+  "grants": [
+    {
+      "name": "fs",
+      "scopes": "fsSize",
+      "tier": "neutral",
+      "tierWhenUnscoped": "neutral",
+      "description": "a private directory on disk; a scope such as fs(200mb) raises the default 50mb quota",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "sqlite",
+      "scopes": "fsSize",
+      "tier": "neutral",
+      "tierWhenUnscoped": "neutral",
+      "description": "a private sqlite database; a scope such as sqlite(200mb) raises the default 50mb quota",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "clipboard.write",
+      "scopes": "none",
+      "tier": "neutral",
+      "tierWhenUnscoped": "neutral",
+      "description": "put text on the system clipboard",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "clipboard.read",
+      "scopes": "none",
+      "tier": "caution",
+      "tierWhenUnscoped": "caution",
+      "description": "read whatever is on the system clipboard",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "openUrl",
+      "scopes": "none",
+      "tier": "neutral",
+      "tierWhenUnscoped": "neutral",
+      "description": "hand a link to the app to open",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "onAppVisibilityChange",
+      "scopes": "none",
+      "tier": "neutral",
+      "tierWhenUnscoped": "neutral",
+      "description": "be told when the app goes to the foreground or background",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "notifications.suppress",
+      "scopes": "none",
+      "tier": "neutral",
+      "tierWhenUnscoped": "neutral",
+      "description": "hold back the notifications the app posts itself while the plugin runs",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "notifications.post",
+      "scopes": "none",
+      "tier": "neutral",
+      "tierWhenUnscoped": "neutral",
+      "description": "post system notifications, and be told when one is tapped",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "fetch",
+      "scopes": "domain",
+      "tier": "neutral",
+      "tierWhenUnscoped": "caution",
+      "description": "http requests; every scope is a host, and a bare fetch reaches anywhere",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "account.read",
+      "scopes": "list",
+      "tier": "neutral",
+      "tierWhenUnscoped": "caution",
+      "description": "read the signed-in account: profile, peers, messages, dialogs, history, drafts",
+      "refusesTakeover": false,
+      "values": [
+        "self",
+        "peers",
+        "messages",
+        "dialogs",
+        "history",
+        "draft"
+      ]
+    },
+    {
+      "name": "account.write",
+      "scopes": "list",
+      "tier": "caution",
+      "tierWhenUnscoped": "caution",
+      "description": "act as the account: send, edit, delete, forward, react, mark read, type, draft",
+      "refusesTakeover": false,
+      "values": [
+        "send",
+        "edit",
+        "delete",
+        "forward",
+        "react",
+        "read",
+        "typing",
+        "draft"
+      ]
+    },
+    {
+      "name": "onUpdate",
+      "scopes": "updateType",
+      "tier": "neutral",
+      "tierWhenUnscoped": "caution",
+      "description": "watch updates as they arrive, without being able to change them",
+      "refusesTakeover": false,
+      "values": [
+        "new_message",
+        "edit_message",
+        "delete_message"
+      ]
+    },
+    {
+      "name": "interceptUpdate",
+      "scopes": "updateType",
+      "tier": "neutral",
+      "tierWhenUnscoped": "caution",
+      "description": "see updates before the app applies them, and drop them",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "interceptSendMessage",
+      "scopes": "none",
+      "tier": "caution",
+      "tierWhenUnscoped": "caution",
+      "description": "see outgoing messages before they are sent, and rewrite or drop them",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "filterMessages",
+      "scopes": "none",
+      "tier": "caution",
+      "tierWhenUnscoped": "caution",
+      "description": "see messages as chats show them, and hide, blur or rewrite them on screen",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "invokeRpc",
+      "scopes": "rpcMethod",
+      "tier": "neutral",
+      "tierWhenUnscoped": "caution",
+      "description": "call telegram api methods directly; each scope is a method name",
+      "refusesTakeover": true,
+      "values": []
+    },
+    {
+      "name": "interceptRpc",
+      "scopes": "rpcMethod",
+      "tier": "neutral",
+      "tierWhenUnscoped": "caution",
+      "description": "sit in front of the app's own api requests; each scope is a method name",
+      "refusesTakeover": true,
+      "values": []
+    },
+    {
+      "name": "takeout",
+      "scopes": "none",
+      "tier": "caution",
+      "tierWhenUnscoped": "caution",
+      "description": "open a data-export session, which the user approves",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "unsafe.fs",
+      "scopes": "none",
+      "tier": "dangerous",
+      "tierWhenUnscoped": "dangerous",
+      "description": "read and write any file the app can reach, with no quota",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "unsafe.invokeRaw",
+      "scopes": "none",
+      "tier": "dangerous",
+      "tierWhenUnscoped": "dangerous",
+      "description": "send any api request, bypassing the method filter",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "unsafe.jvm",
+      "scopes": "none",
+      "tier": "dangerous",
+      "tierWhenUnscoped": "dangerous",
+      "description": "reach the jvm directly, unsandboxed",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "unsafe.xposed",
+      "scopes": "none",
+      "tier": "dangerous",
+      "tierWhenUnscoped": "dangerous",
+      "description": "replace methods of the app, changing how any part of it behaves",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "unsafe.notificationCenter",
+      "scopes": "none",
+      "tier": "dangerous",
+      "tierWhenUnscoped": "dangerous",
+      "description": "watch and post the app's internal events",
+      "refusesTakeover": false,
+      "values": []
+    },
+    {
+      "name": "unsafe.disableApiFiltering",
+      "scopes": "none",
+      "tier": "dangerous",
+      "tierWhenUnscoped": "dangerous",
+      "description": "lift the account-takeover filter, allowing account-critical api calls",
+      "refusesTakeover": false,
+      "values": []
+    }
+  ]
+}

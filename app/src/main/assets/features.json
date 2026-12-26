@@ -1,0 +1,3594 @@
+[
+  {
+    "id": "FE001",
+    "name": "ghost mode",
+    "status": "active",
+    "details": "hide read receipts, post read metrics, News feed events and read position, story views, channel post views, online status, typing, recording and upload indicators. read-on-send, local mark-as-read, an optional return to offline after sending from a notification or a background upload, per-chat overrides, quick toggle in the drawer and chats menu, anonymous live joins with per-chat overrides, and an optional title indicator",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE002",
+    "name": "anti-deletion & edit history",
+    "status": "active",
+    "details": "deleted messages stay in the chat under a 🗑️ mark. deleted text, media and every edit revision go to an archive with green highlights for added words and red for removed words in text and captions. a chat's archive loads in pages in a read-only stock chat, deleted and edited switched from ⋮. archive has search, ttl, selective deletion and json export. ttl removes expired deleted messages and edit revisions in batches. attachments follow the same chats as deleted messages and stay in telegram's media folders, kept out of the stock cache cleanup; only files from the cache folder and edited-away media are copied into one hidden folder under their original names, capped per network. a per-account limit (1, 2 or 5 GiB, 5 GiB on fresh installs) removes the oldest attachments and keeps the messages. upgrades without a chosen limit pause new copies at 5 GiB per account. cache management lets you review attachments by page or clear one account’s copies after confirmation, keeping telegram originals and message history. deleted channel posts survive history resyncs. media of a deleted message that is not on the device is downloaded within the limit, in public groups and channels only when allowed. a message that arrived while the app was closed is kept from its notification text when deleted - inspired by gettele/android (tangenx) for ttl batching",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE201",
+    "name": "burn message",
+    "status": "active",
+    "details": "a menu item on your own messages deletes the message for the other side and keeps your copy in the chat whatever the anti-deletion switches say; off by default (2026-12-13)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE205",
+    "name": "hidden message details",
+    "status": "active",
+    "details": "extra rows in the message details menu: link targets behind text, bot button data, other video qualities, sender data center, restriction and fact-check notes, view-once state, file metadata, location records; off by default (2026-12-13)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE203",
+    "name": "profile insights",
+    "status": "active",
+    "details": "a profile menu item lists every profile photo with its date, data center, sizes and video avatar, which photo is personal or public, and the account flags and fields the server sends; off by default (2026-12-15)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE003",
+    "name": "keep removed chats",
+    "status": "active",
+    "details": "when a group or channel removes or bans you, the chat and its saved messages stay on the device to read. off by default - inspired by HushTelegram",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE004",
+    "name": "self-destructing media",
+    "status": "active",
+    "details": "save view-once photos, videos, video notes and voice notes, keep secret-chat media and timed text playable",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE005",
+    "name": "save user info",
+    "status": "active",
+    "details": "phone country, registration date, change log of name, username, bio and photo",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE006",
+    "name": "read time",
+    "status": "active",
+    "details": "tap the time of your outgoing private message to see the saved read time, including while local history loads. optionally show an in-app alert when a private chat sends a new read receipt",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE007",
+    "name": "presence logger",
+    "status": "active",
+    "details": "per-contact online and offline history with notifications",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE008",
+    "name": "force relay calls",
+    "status": "active",
+    "details": "route calls through telegram servers to hide your ip",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE009",
+    "name": "sign-up privacy",
+    "status": "active",
+    "details": "ask telegram not to tell contacts when you register a new number",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE010",
+    "name": "hide account in system",
+    "status": "active",
+    "details": "removes SerGram from android's system accounts list and stops creating it; contacts are not synced to the phone book while it is on. off by default - inspired by Nagram",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE011",
+    "name": "chat preview buttons",
+    "status": "active",
+    "details": "open chat and close buttons in the press-and-hold chat preview menu",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE012",
+    "name": "adblock & content filtering",
+    "status": "active",
+    "details": "hide sponsored messages, proxy sponsor chat and business bot banner",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE013",
+    "name": "regex filters",
+    "status": "active",
+    "details": "regex rules spoiler or hide messages, including inline buttons, or cut matched fragments out of message text and captions (text cleaner), under \"hide the clutter\"; named rules with pattern validation and a live test on sample text; in hide mode the chat list preview shows the last unfiltered message instead of a blank one, and hidden posts no longer keep the chat unread; the message menu adds a picked word or phrase as a new rule or appends it to an existing one",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE014",
+    "name": "hide last message preview",
+    "status": "active",
+    "details": "chat list previews show under a spoiler",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE015",
+    "name": "ghost icons in chat list and headers",
+    "status": "active",
+    "details": "show ghost indicators for chats where activity is hidden, with separate options to hide them in the chat list and in headers; removed before: marked every chat covered by ghost mode; showed even when nothing was hidden (2026-11-30); restored (2026-12-05)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE016",
+    "name": "send without sound (ghost mode)",
+    "status": "active",
+    "details": "send silently while ghost mode is active; removed before: already in the send button menu (2026-11-30); restored (2026-12-05)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE017",
+    "name": "send as scheduled (ghost mode)",
+    "status": "active",
+    "details": "send messages shortly ahead of the current time while ghost mode is active; removed before: sent messages about 12 seconds ahead; delayed every message (2026-11-30); restored (2026-12-05)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE018",
+    "name": "ask before opening stories",
+    "status": "active",
+    "details": "ask before opening unread stories while ghost mode is active; removed before: asked even with ghost mode off (2026-11-30); restored (2026-12-05)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE019",
+    "name": "ghost mode \"apply to\"",
+    "status": "active",
+    "details": "apply ghost mode to selected chat types; removed before: limited ghost mode by chat type; one mode for all chats is simpler (2026-11-30); restored (2026-12-05)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE020",
+    "name": "ghost mode launcher shortcut",
+    "status": "active",
+    "details": "toggle ghost mode from a launcher shortcut; removed before: duplicated the drawer switch (2026-11-30); restored (2026-12-05)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE021",
+    "name": "hide seen mentions",
+    "status": "active",
+    "details": "hide mention indicators after reading locally; removed before: cosmetic only (2026-11-30); restored (2026-12-05)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE022",
+    "name": "save last seen",
+    "status": "active",
+    "details": "restored 2026-12-13 with labeled, confirmed offline timestamps only (inaccurate version removed 2026-11-29)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE023",
+    "name": "mask app name on the server",
+    "status": "removed",
+    "details": "changed only what this device showed (2026-11-29)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE024",
+    "name": "estimated registration date",
+    "status": "removed",
+    "details": "guessed registration date of users; reason not recorded (4a4956924) (2026-10-22)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE025",
+    "name": "compact deleted archive view",
+    "status": "removed",
+    "details": "broken, with its diff toggle (2026-10-20)",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE185",
+    "name": "\"streamer mode\"",
+    "status": "active",
+    "details": "expandable group of privacy toggles for hiding your phone number, other users' phone numbers, phone numbers in chat titles, and notification content; does not force FLAG_SECURE or block screenshots. existing streamer mode users migrate to the individual toggles - idea from tele",
+    "category": "privacy & protection",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE026",
+    "name": "device spoof",
+    "status": "active",
+    "details": "custom device name (or a random pick from 16 phone presets per launch), system and app version, hidden time zone and install source",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE027",
+    "name": "screenshots anywhere",
+    "status": "active",
+    "details": "disable FLAG_SECURE in protected windows, secret chats, expiring media and protected stories. applies immediately, including in chat folders",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE028",
+    "name": "protected chats",
+    "status": "active",
+    "details": "one switch: forward, copy, select text and save media from private channels and chats where telegram forbids it, including albums, with background bulk download",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE029",
+    "name": "protected content",
+    "status": "active",
+    "details": "save any story or auto-save viewed ones, forward without the \"Forwarded from\" header, re-send saved view-once media",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE030",
+    "name": "quote protected posts into another chat as a bold…",
+    "status": "active",
+    "details": "quote protected posts into another chat as a bold title and blockquote",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE031",
+    "name": "share button action",
+    "status": "active",
+    "details": "the round button next to channel posts can forward, save, edit, delete, translate, copy or show details",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE032",
+    "name": "local reactions",
+    "status": "active",
+    "details": "up to 3 reactions on a message without premium: the server keeps only the newest one, the older ones stay on this device and nobody else sees them, toggle under local premium",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE033",
+    "name": "local unlocks",
+    "status": "active",
+    "details": "premium ui and limits on the client, premium custom emoji without premium, local names (name, username, photo, bio, badges, emoji status) visible only to you, with export and import",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE034",
+    "name": "local message edit",
+    "status": "active",
+    "details": "full-screen editor with a live bubble preview, resettable anytime",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE035",
+    "name": "official-app emulation",
+    "status": "active",
+    "details": "purchases and premium checkout without official-app blocks",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE036",
+    "name": "wallet for everyone",
+    "status": "active",
+    "details": "the gram wallet entry is always available",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE037",
+    "name": "raised limits",
+    "status": "active",
+    "details": "pins, favorite stickers and gifs kept locally past the server cap, and folders",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE038",
+    "name": "protected chats slider",
+    "status": "replaced",
+    "details": "off, copy only or full bypass; now one switch (2026-11-29)",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE039",
+    "name": "hidden star gifts",
+    "status": "removed",
+    "details": "the feature was broken (2026-09-16)",
+    "category": "unlocks & restrictions",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE040",
+    "name": "whole-chat translation without premium via google",
+    "status": "active",
+    "details": "whole-chat translation without premium via google, deepl, bing, azure, mymemory or any openai-compatible llm. auto-translate per chat with exceptions",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE041",
+    "name": "translate before sending",
+    "status": "active",
+    "details": "in the send preview, as you send, and drafts from the input menu",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE042",
+    "name": "llm translation with conversation context",
+    "status": "active",
+    "details": "llm translation with conversation context, auto-detected endpoints, models picked from the provider list",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE043",
+    "name": "ai providers as cards",
+    "status": "active",
+    "details": "any number of gemini, openai, groq, openrouter, cloudflare or custom openai-compatible endpoints. choose which one serves chat and voice",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE044",
+    "name": "ai by task",
+    "status": "active",
+    "details": "voice-to-text, AI editor and summaries each get their own provider and model. Editor and summary temperatures apply where supported",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE045",
+    "name": "ai compose & tools",
+    "status": "active",
+    "details": "the stock ai editor (styles, translate, fix, emojis) on your own endpoint",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE223",
+    "name": "offline translation",
+    "status": "active",
+    "details": "download and remove Google ML Kit language packs for on-device translation over Wi-Fi",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE224",
+    "name": "chat translation controls",
+    "status": "active",
+    "details": "hold the translation bar to set incoming and outgoing languages, provider and translation on send for a chat",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE225",
+    "name": "alternate translation",
+    "status": "active",
+    "details": "try another provider for a message or retry a failed send without changing the default",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE226",
+    "name": "translation glossary",
+    "status": "active",
+    "details": "keep selected words or substitute preferred terms",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE227",
+    "name": "translation providers",
+    "status": "active",
+    "details": "connect LibreTranslate or Google Cloud, select Google fallback services, test a provider and use a saved AI profile with a translation style",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE232",
+    "name": "previous contact photos",
+    "status": "active",
+    "details": "optionally keep up to ten local photos per contact at thumbnail, medium or high quality in the change log when Save user info is enabled",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE233",
+    "name": "filter from selected text",
+    "status": "active",
+    "details": "with message filters on, add exactly the selected text to a new or existing rule from the text selection menu",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE234",
+    "name": "confirm bot commands",
+    "status": "active",
+    "details": "optionally ask before a tapped bot command is sent, from a message or the bot menu",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE235",
+    "name": "skip deleted bot messages",
+    "status": "active",
+    "details": "optionally drop deleted bot messages from chats while still saving them to the deleted messages archive",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE236",
+    "name": "member messages",
+    "status": "active",
+    "details": "optionally open a member's messages in a group from the long-press menu in the member list",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE046",
+    "name": "voice transcription",
+    "status": "active",
+    "details": "voice transcription via Groq Whisper, Gemini Flash, OpenAI Whisper or GPT transcription models, Cloudflare AI or a custom endpoint",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE047",
+    "name": "insecure endpoints opt-in",
+    "status": "active",
+    "details": "plain-http providers (e.g. ollama on your lan) work behind an explicit toggle. secure by default",
+    "category": "translation & ai",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE048",
+    "name": "Telegram News",
+    "status": "active",
+    "details": "optional bottom bar tab, drawer item and chat list menu entry, all off by default",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE049",
+    "name": "what's new",
+    "status": "active",
+    "details": "a settings page under the header with the last 12 releases from the changelog in your language. settings added in the current release cycle get a new pill on the right, on their rows and on the group they sit in",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE050",
+    "name": "hide fab",
+    "status": "active",
+    "details": "hide chat-list buttons with a separate toggle, keep your chosen actions",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE051",
+    "name": "ios-style design",
+    "status": "active",
+    "details": "compact bottom bar, compact header pill with adjustable avatar placement, ios input bar with borderless accent buttons and a voice-reactive recording panel, taller chat list rows, message menu as a card over a blurred chat, unread counter on the header back button - inspired by iOs_pop_up (Gabiitha)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE052",
+    "name": "liquid glass controls",
+    "status": "active",
+    "details": "live preview, separate ios bottom-bar transparency, and a reset for glass settings - inspired by LiquidGram and Easygram",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE053",
+    "name": "ios glass details",
+    "status": "active",
+    "details": "a brief highlight on the selected tab, denser glass behind message actions, and a soft blur under the chat header",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE054",
+    "name": "ios profile",
+    "status": "replaced",
+    "details": "Telegram 13.4.6's native redesign with SerGram icons is available under Profile → New profile design (2026-12-08)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE055",
+    "name": "ios message menu gestures",
+    "status": "active",
+    "details": "open the ios-style message menu on long press, with selection moved to a Select item, and slide your finger to an action - inspired by iOS Message Menu (@nufxa)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE056",
+    "name": "themes & chrome",
+    "status": "active",
+    "details": "standalone amoled, Tele Material You colors for Monet themes, liquid-glass refraction, tint and blur strength, avatar corner radius, action button colors, chat input text size, optional font scaling for messages",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE057",
+    "name": "adjustable backdrop blur behind message menus -…",
+    "status": "active",
+    "details": "adjustable backdrop blur behind message menus - inspired by NagramXF",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE058",
+    "name": "glass glare",
+    "status": "active",
+    "details": "disabled, default or solid outline",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE059",
+    "name": "notification icon picker",
+    "status": "active",
+    "details": "choose the telegram, sergram, or legacy status bar icon in appearance settings; sergram by default",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE060",
+    "name": "chat headers",
+    "status": "active",
+    "details": "live preview, choice of centered titles, auto marquee for long names",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE061",
+    "name": "bottom tabs",
+    "status": "active",
+    "details": "dedicated editor with an interactive bar preview, Telegram, Material 3, iOS and floating pill styles, draggable tabs including Plugins, Saved Messages and Archive shortcuts, optional separate search, a start tab, and controls for width, lift, badges, profile avatar, fade and scrolling. the separate tab titles switch was removed in favor of compact mode (2026-12-10)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE062",
+    "name": "profile swipe",
+    "status": "active",
+    "details": "disable swipe-up on profile to open the account menu, long press still works",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE063",
+    "name": "floating pill bottom bar",
+    "status": "active",
+    "details": "the active tab stretches into a pill with icon and label in one row, the rest show icons only; replaces the material 3, ios and compact bar looks, off by default",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE064",
+    "name": "system folders",
+    "status": "active",
+    "details": "administrator, bots, unread, groups and channels tabs in the folder bar, each switchable on this device",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE065",
+    "name": "pill stack",
+    "status": "active",
+    "details": "up to three swipeable stacks in the search bar or header, pinned and rotating pills, Telegram counters, live events, plugin pills and a custom .pill editor with templates and sharing",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE066",
+    "name": "recent chats",
+    "status": "active",
+    "details": "preview the popup, side panel, full page or strip under folders and choose a history limit",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE067",
+    "name": "material 3 music player",
+    "status": "active",
+    "details": "full-screen player with cover-based colors, wavy seek bar, queue, synced lyrics and mini player",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE068",
+    "name": "online dots",
+    "status": "active",
+    "details": "hide the standard online indicator",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE069",
+    "name": "messages appearance",
+    "status": "active",
+    "details": "hide reply background, custom reply colors, show spoilers directly, forum topics as material 3 cards, snowflakes over the chat",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE070",
+    "name": "wide channel posts",
+    "status": "active",
+    "details": "posts and albums stretch to chat width with adjustable side padding - inspired by exteraless",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE071",
+    "name": "tablet mode",
+    "status": "active",
+    "details": "force tablet layout on or off, or follow screen size",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE072",
+    "name": "settings screen",
+    "status": "active",
+    "details": "related SerGram settings are grouped into sections, accent-colored row icons, compact rows without descriptions, reorder and hide rows, hide the accounts list, custom my profile rows, downloads button mode, expandable app icon grid with direct selection and a Telegram launcher preset, launch splash that follows the chosen icon, clock format independent of telegram language",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE073",
+    "name": "menu shortcuts",
+    "status": "active",
+    "details": "clear cache and restart in the chats menu, restart and plugin settings in the side menu",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE074",
+    "name": "disable vibration across the app",
+    "status": "active",
+    "details": "disable vibration across the app, calls and notifications",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE075",
+    "name": "sticker shape",
+    "status": "active",
+    "details": "crop stickers in chat to default, rounded or message-bubble corners",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE076",
+    "name": "message appearance preview",
+    "status": "active",
+    "details": "a sample chat with a square cat sticker updates as you tune sticker shape, size and time, input text, timestamps and bubbles",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE077",
+    "name": "message time size",
+    "status": "active",
+    "details": "slider for the size of the time, views and forwards in message bubbles, 10 to 18, default 12",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE078",
+    "name": "convenient link copying",
+    "status": "active",
+    "details": "copy links to settings as t.me/sergramSettings links that are easy to share, off by default",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE079",
+    "name": "custom channel feed",
+    "status": "active",
+    "details": "all subscribed channels in one chat-style timeline with grouped albums, a jump button for newer posts, categories, folders, Liquid Glass and a mode switch alongside Telegram News",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE080",
+    "name": "blocked avatars",
+    "status": "plugin",
+    "details": "replaced avatars of blocked users; moved to a plugin (2026-12-02)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE081",
+    "name": "colored online dots",
+    "status": "plugin",
+    "details": "colored presence dots; moved to a plugin (2026-12-02)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE082",
+    "name": "disable profile avatar blur",
+    "status": "removed",
+    "details": "duplicate of the profile photo blur switch (2026-11-30)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE083",
+    "name": "thicken bold text",
+    "status": "removed",
+    "details": "did almost nothing, synthetic bold stays on (2026-11-20)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE084",
+    "name": "drawer material 3 sections",
+    "status": "replaced",
+    "details": "by the inugram drawer redesign (2026-11-17)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE085",
+    "name": "own icon packs",
+    "status": "replaced",
+    "details": "phosphor and vkui sets; replaced by inugram .icons packs (2026-10-26)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE086",
+    "name": "retro mode",
+    "status": "removed",
+    "details": "retro views (2026-10-21)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE087",
+    "name": "chat list card sections",
+    "status": "removed",
+    "details": "never worked properly, forum cards stayed (2026-11-01)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE088",
+    "name": "cpu pill",
+    "status": "removed",
+    "details": "dropped from the pill stack; reason not recorded (d2b8b7bab) (2026-09-17)",
+    "category": "appearance & customization",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE089",
+    "name": "developer badges in chat headers and profiles",
+    "status": "active",
+    "details": "server-managed developer badges refresh when the app starts and stay available offline after the first successful sync",
+    "category": "profile & identity",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE090",
+    "name": "mutual contact icon left of the avatar",
+    "status": "active",
+    "details": "mutual contact icon left of the avatar",
+    "category": "profile & identity",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE091",
+    "name": "estimated registration date & dc in profiles",
+    "status": "active",
+    "details": "estimated registration date in profiles; datacenter shown under the id row",
+    "category": "profile & identity",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE092",
+    "name": "cleanup",
+    "status": "active",
+    "details": "delete profile photos (all or selected), delete your own messages in any chat, remove all your reactions in a chat or channel, its comments included",
+    "category": "profile & identity",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE093",
+    "name": "identity tools",
+    "status": "active",
+    "details": "open a chat by numeric id",
+    "category": "profile & identity",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE094",
+    "name": "bot accounts stay in sync",
+    "status": "active",
+    "details": "bot tokens keep receiving new messages after long offline gaps",
+    "category": "profile & identity",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE095",
+    "name": "prices in messages",
+    "status": "active",
+    "details": "tap a highlighted price to see the conversion next to it, or open the message menu to see all prices.",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE096",
+    "name": "no forward limit",
+    "status": "active",
+    "details": "\"forward all messages\" in the chat menu sends the whole chat or topic in batches of 100, oldest first, to any chats you pick. chats and shared media get \"select all\" in the selection menu for everything already loaded. idea and credit: @zwylair and his NoForwardLimit plugin",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE097",
+    "name": "round videos",
+    "status": "active",
+    "details": "send from the gallery, pinch zoom, optional zoom arc with lens presets under the circle, output up to 640p with 60 fps and video bitrate up to 2 Mbps or an auto mode that keeps a full minute under the round size limit",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE098",
+    "name": "send as sticker",
+    "status": "active",
+    "details": "long-press send on photos to send 512 px stickers",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE099",
+    "name": "confirm before sending",
+    "status": "active",
+    "details": "one switch for voice and video message previews on release, alongside stickers and GIFs in Confirm before sending. Keep screen on while recording remains in Voice messages",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE100",
+    "name": "voice enhance",
+    "status": "active",
+    "details": "automatic gain on recorded voice messages, with platform noise suppression when rnnoise is off",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE101",
+    "name": "typing status spoof",
+    "status": "active",
+    "details": "fake typing, recording or uploading in any chat",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE102",
+    "name": "input actions",
+    "status": "active",
+    "details": "link preview toggle, find & replace and attachment picker in the input menu",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE103",
+    "name": "link previews",
+    "status": "active",
+    "details": "never generate or send them, or send the preview's media straight from its menu",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE104",
+    "name": "message menu",
+    "status": "active",
+    "details": "message details and json, hide a message until you leave the chat, copy photo",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE105",
+    "name": "export chat as json or html with media",
+    "status": "active",
+    "details": "export chat as json or html with media, including voice and video messages",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE106",
+    "name": "bookmarks",
+    "status": "active",
+    "details": "enable from home & chat list settings, save up to 500 per chat, and tap a bookmark to jump to its message. bookmarked messages show a star next to the time, and category filters appear when they can narrow the list",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE107",
+    "name": "silent broadcast bell",
+    "status": "active",
+    "details": "moved out of the input into the chat menu",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE108",
+    "name": "reactions",
+    "status": "active",
+    "details": "hide them, disable setting them, hide chat-list badges, mark read instantly",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE109",
+    "name": "chat menu",
+    "status": "active",
+    "details": "privacy and local-data actions grouped under SerGram, with its own order section",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE110",
+    "name": "text & input fixes",
+    "status": "active",
+    "details": "better url parsing, separator after mention, keyboard stays up when scrolling a chat with a draft",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE111",
+    "name": "long-press to close the pinned panel",
+    "status": "active",
+    "details": "until a new pin, or always in this chat",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE112",
+    "name": "return after a pinned jump",
+    "status": "active",
+    "details": "the down button takes you back to where you were reading after jumping to a pinned message",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE113",
+    "name": "no confirmation for links",
+    "status": "active",
+    "details": "external links open without the \"Open link\" dialog",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE114",
+    "name": "zalgo filter",
+    "status": "active",
+    "details": "limits stacked marks in messages, captions, names, profiles, previews, stories and notifications without editing the original text",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE182",
+    "name": "no-quote forward next to forward in the selection bar",
+    "status": "active",
+    "details": "optional top-bar No-Quote forward button beside Forward in message selection mode (off by default, hidden when Forward Pro offers the same sender control) - inspired by Novagram (azadevs), PR #121 (Graveyard9988)",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE228",
+    "name": "Forward Pro bulk replace",
+    "status": "active",
+    "details": "find literal text across selected messages and captions, review edits before sending",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE115",
+    "name": "forward pro",
+    "status": "active",
+    "details": "optional share sheet with scheduled forwarding, synced and local folders, labeled controls, a post share button action, a resizable text and caption editor, sender, link and sound controls, and an optional send notice; returned 2026-12-08, inspired by fox77e's Forward Pro+",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE116",
+    "name": "custom edited and deleted marks",
+    "status": "plugin",
+    "details": "moved to a plugin (2026-11-13)",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE117",
+    "name": "emoji picker in name fields",
+    "status": "removed",
+    "details": "dropped in the 13.2.1 rebase (2026-11-08)",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE118",
+    "name": "hijri and persian calendar",
+    "status": "plugin",
+    "details": "calendar systems moved to plugins (2026-10-07)",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE119",
+    "name": "poll results before voting",
+    "status": "experimental",
+    "details": "restored 2026-12-13 for retractable public and anonymous polls with confirmation before a temporary vote (removed 2026-10-03)",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE120",
+    "name": "live typing drafts",
+    "status": "removed",
+    "details": "disabled server side (2026-05-19)",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE121",
+    "name": "yandex translate and yandex map preview",
+    "status": "plugin",
+    "details": "providers now come from plugins (2026-10-07)",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE122",
+    "name": "lingo and transmart translate providers",
+    "status": "removed",
+    "details": "narrow language lists covered by other providers (2026-09-19)",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE184",
+    "name": "calculator in messages",
+    "status": "active",
+    "details": "a message or caption like =2+23 is sent as 2+23 = 8, counted on the device; anything that is not a calculation goes as typed. off by default - idea from tele",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE186",
+    "name": "merge my messages",
+    "status": "active",
+    "details": "text typed within 2 minutes of your own last message is added to it by editing, so others get one bubble; the send menu can send it separately. not in channels, bots, secret chats, replies or paid chats. off by default - ported from tele",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE187",
+    "name": "save messages as a picture",
+    "status": "active",
+    "details": "select up to 50 messages and turn them into a picture over the chat wallpaper, then share it or save it to the gallery; album photos become separate bubbles. off by default - idea from tele",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE189",
+    "name": "reply by swiping either way",
+    "status": "active",
+    "details": "swiping a message right replies too, instead of going back; off by default",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE208",
+    "name": "advanced in-chat search",
+    "status": "active",
+    "details": "regex toggle with a per-message time limit, case-sensitive toggle, operators from: type: ext: after: before:, \"exact phrases\" and -exclusions, matching inside hidden link targets and document file names, and three new filter items (links, stickers, forwarded) - tracks HushTelegram#139",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE197",
+    "name": "shadow ban",
+    "status": "active",
+    "details": "hide messages from selected users, bots and channels across groups, comments and notifications without blocking them on Telegram, straight from the message menu, profile menu or the Shadow ban list; off by default",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE198",
+    "name": "remove media metadata",
+    "status": "active",
+    "details": "remove location, camera and date tags from outgoing JPEG, PNG, WebP, MP4 and MOV copies, including files. off by default - inspired by wwgtr",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE230",
+    "name": "misleading link warning",
+    "status": "active",
+    "details": "optional warning on message and caption links when the destination differs from the displayed domain or Telegram path",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE221",
+    "name": "smart long captions",
+    "status": "active",
+    "details": "type up to 65,536 characters for photos and videos. after delivery, excess text is sent as replies to the corresponding media. off by default",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE222",
+    "name": "chat calendar",
+    "status": "active",
+    "details": "choose a local calendar for chat dates in Interface, with today’s date shown beside each option. defaults to Telegram dates",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE229",
+    "name": "rename before sending",
+    "status": "active",
+    "details": "edit outgoing filenames including photos sent as files, without changing local files",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE231",
+    "name": "paste photo in edit",
+    "status": "active",
+    "details": "optionally bind a pasted photo to the current edit and keep its URI out of the caption",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE199",
+    "name": "phone number country",
+    "status": "active",
+    "details": "show a flag and localized country under visible profile numbers, or an anonymous label for +888. off by default - ported from wwgtr/android",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE220",
+    "name": "call debug upload",
+    "status": "active",
+    "details": "stop the phone from sending call problem reports and call log files to telegram when its server asks for them after a call, on by default",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE215",
+    "name": "media size on voice and kept self-destruct media",
+    "status": "active",
+    "details": "show the file size next to a voice message duration and on self-destruct media while keeping it is enabled. follows the show media size toggle. stickers and GIFs never show a size - requested in HushTelegram#169",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE216",
+    "name": "rich post forward parity",
+    "status": "active",
+    "details": "hide sender and hide caption now work on rich posts (sent as a copy, or just their media), and a single rich post can be edited in the rich editor before forwarding, both in Forward Pro and in the forward preview. free accounts are asked before the post is converted to text - ported from NagramXTurbo (second commit)",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE217",
+    "name": "hidden accounts leave no trace",
+    "status": "active",
+    "details": "a passcode-hidden account no longer counts in the launcher badge, shows no widget content, creates no Android system account, no popups or group call invites, and drops its notification categories from system settings; it is not named in notification or call branding. logging in with its number or a passkey asks for its passcode instead of saying it is already logged in. showing the account again brings it all back - from Novagram, requested in #110",
+    "category": "messages & sending",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE123",
+    "name": "save what you see",
+    "status": "active",
+    "details": "background downloads with progress and cancel, download button for selected files in profile media and search, \"save to downloads\" for voice messages, file-size badge on photos, date in saved file names",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE124",
+    "name": "outgoing media shows conversion percentage while…",
+    "status": "active",
+    "details": "outgoing media shows conversion percentage while processing and byte progress during upload - inspired by NagramXTurbo (@temporaryna)",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE125",
+    "name": "photos, gifs & stickers",
+    "status": "active",
+    "details": "hd photos at q87 without double compression, small gifs in bubbles, whole sticker or emoji pack as zip",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE126",
+    "name": "square camera tile",
+    "status": "active",
+    "details": "the attach gallery camera takes one cell",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE127",
+    "name": "attach menu hiding",
+    "status": "active",
+    "details": "hide the camera preview tile, the record button or any attach tab (gallery, camera, files, poll, location and more) from the attach menu, chosen in camera and sound settings",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE128",
+    "name": "camera, player & gestures",
+    "status": "active",
+    "details": "mirrored front camera, original-quality video playback, tap-to-fullscreen gifs, music sleep timer, halved swipe distances, no pull-down-to-stories",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE214",
+    "name": "play video files in the app",
+    "status": "active",
+    "details": "tapping a video sent as a file (mp4, m4v, mov, mkv, webm, 3gp) plays it in the built-in player while it downloads, instead of waiting for the full download and an external app; the download button still saves it; messages still sending and secret chat videos play from their local file once it exists; off by default (HushTelegram issue #121)",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE178",
+    "name": "saved messages in the attach menu",
+    "status": "active",
+    "details": "the files tab of the attach menu lists your Saved Messages files, photos, videos and music, and sends the picked ones without the author",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE179",
+    "name": "forced rotation in the media viewer",
+    "status": "active",
+    "details": "photos and videos follow the device rotation even when auto-rotate is off",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE180",
+    "name": "2k video sending",
+    "status": "active",
+    "details": "an extra 2K step in the video quality slider for videos larger than Full HD",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE181",
+    "name": "private channel preview",
+    "status": "active",
+    "details": "an invite link opens the channel to read; Join keeps it, closing it leaves. admins see the join and the leave. idea from HushTelegram via wbydc/TelegramPatches, own implementation",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE211",
+    "name": "transfer progress text",
+    "status": "active",
+    "details": "optional estimated transfer speed above and percentage and loaded/total size below the download or upload circle on photos, videos and gifs; off by default (issue #168)",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE177",
+    "name": "external media share",
+    "status": "active",
+    "details": "share photos, not-yet-downloaded media and protected media to other apps via Share, and save not-yet-downloaded photos to the gallery",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE129",
+    "name": "legacy round-video recorder",
+    "status": "removed",
+    "details": "old camera engine for video messages; removed by Telegram 13.4.0 (2026-12-01)",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE130",
+    "name": "download queue",
+    "status": "removed",
+    "details": "large files one at a time; caused download problems (2026-11-15)",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE131",
+    "name": "keep downloads in background",
+    "status": "removed",
+    "details": "caused download problems (2026-11-15)",
+    "category": "media, camera & player",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE132",
+    "name": "Restricted Features includes on-device speech…",
+    "status": "active",
+    "details": "Restricted Features includes on-device speech recognition without Premium.",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE133",
+    "name": "message appearance lets you hide the standard online…",
+    "status": "active",
+    "details": "message appearance lets you hide the standard online dot and preview the change on the forwarded message.",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE134",
+    "name": "Slop Features groups proxy settings and retired…",
+    "status": "active",
+    "details": "Slop Features groups proxy settings and retired features such as colored online dots, with links to replacements when available.",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE135",
+    "name": "updates can be checked manually in About",
+    "status": "active",
+    "details": "Check for updates in About. Switching APKs for plugins was retired on 2026-12-12 in favor of downloadable engines.",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE136",
+    "name": "chat list sections",
+    "status": "active",
+    "details": "rounded material 3 cards with adjustable side margins, separate pinned chats - inspired by Modular Sections (@RnPlugins)",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE137",
+    "name": "local folders once the server limit is reached",
+    "status": "active",
+    "details": "local folders once the server limit is reached, folder icon picker, the list opens on the folder you used last",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE138",
+    "name": "add to folder from any folder",
+    "status": "active",
+    "details": "the chat selection menu offers \"add to folder\" inside folders too, so a chat moves between folders without the All chats tab; off by default",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE139",
+    "name": "add to folder from the chat menu",
+    "status": "active",
+    "details": "the three-dot menu inside a chat offers \"add to folder\", so a freshly opened chat goes straight into a folder; off by default",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE140",
+    "name": "unread chats first",
+    "status": "active",
+    "details": "unread chats, muted ones too, go above read ones in every folder; pinned chats stay on top; an optional toggle sorts the unread ones by name",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE141",
+    "name": "tap avatar to open the profile from the chat list",
+    "status": "active",
+    "details": "tap avatar to open the profile from the chat list",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE142",
+    "name": "hide the three-dot menu",
+    "status": "active",
+    "details": "hide the main chat list menu independently of the drawer, bots and plugins. existing drawer users keep their previous button visibility",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE143",
+    "name": "extra pinned chats slider",
+    "status": "removed",
+    "details": "local pins are unlimited now (2026-11-29)",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE144",
+    "name": "offset for bottom bar",
+    "status": "removed",
+    "details": "had no effect (2026-11-26)",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE145",
+    "name": "raise fab buttons",
+    "status": "removed",
+    "details": "had no effect (2026-11-17)",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE183",
+    "name": "chat preview sheet",
+    "status": "removed",
+    "details": "retired in favor of the standard avatar long-press preview (2026-12-13) - ported from Novagram (@azadevs)",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE193",
+    "name": "hidden forum topics",
+    "status": "active",
+    "details": "hide selected topics locally in the forum list, tabs and side panel. restore one or all from Hidden topics or by holding All. separate for each account and forum",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE196",
+    "name": "folder groups",
+    "status": "active",
+    "details": "group two or more chat folders under one tab on this device. switch between the combined list and individual folders, reorder them or remove the group without changing the folders. separate for each account and off by default",
+    "category": "chat list & folders",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE146",
+    "name": "unifiedpush notifications without google play",
+    "status": "active",
+    "details": "unifiedpush notifications without google play",
+    "category": "notifications & calls",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE147",
+    "name": "background service",
+    "status": "active",
+    "details": "optional always-on connection for on-time notifications, at a battery cost",
+    "category": "notifications & calls",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE148",
+    "name": "notification fixes",
+    "status": "active",
+    "details": "topic settings stay scoped to their topic, in-app vibration switch takes effect, next and previous for voice messages in the media session",
+    "category": "notifications & calls",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE149",
+    "name": "calls",
+    "status": "active",
+    "details": "rotate the call screen, keep the screen on by ignoring the proximity sensor",
+    "category": "notifications & calls",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE202",
+    "name": "call insights",
+    "status": "active",
+    "details": "a \"Call details\" item in the group call menu and a long press on the encryption key emojis of a private call open what the call screen hides: ids, dates, protocol, Telegram relay servers, every participant's record and call settings. the other person's address is always masked and relay credentials are never shown (2026-12-13)",
+    "category": "notifications & calls",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE150",
+    "name": "audio",
+    "status": "active",
+    "details": "fix playback stuck on pause (miui and some dsps), no preloading or auto-play of the next track or voice message, remembered playback position for short videos and audio",
+    "category": "notifications & calls",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE151",
+    "name": "sergram scanner",
+    "status": "active",
+    "details": "downloadable local scanner enabled by default, with a findings report, blocking for critical results and a 10-second confirmation to turn it off and remove the module.",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE152",
+    "name": "experimental proxy page",
+    "status": "removed",
+    "details": "ping all and delete failed proxies, sort by ping or addition order, proxy list menu with TXT import and export, copy and share all links, save a proxy without connecting, custom proxy link sheet with status check, aggressive rotation, websocket tunnel and leak guard; removed in favor of plugins (2026-12-15)",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE153",
+    "name": "plugin market",
+    "status": "active",
+    "details": "themed catalog with filters, version badges, authors and tags, a dedicated page and automatic sdk installation",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE154",
+    "name": "osmdroid map view",
+    "status": "active",
+    "details": "optional pure-java openstreetmap renderer replacing maplibre, about 12 MB less native code",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE155",
+    "name": "faster cold start",
+    "status": "active",
+    "details": "faster cold start, locale caching and a smaller apk without android auto",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE156",
+    "name": "adaptive faster uploads",
+    "status": "active",
+    "details": "adjusts the number of parallel upload requests based on how quickly the server acknowledges file parts",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE157",
+    "name": "memory",
+    "status": "active",
+    "details": "image caches freed shortly after minimize, closed chats and photo viewers no longer leak through the emoji panel",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE158",
+    "name": "system emoji",
+    "status": "active",
+    "details": "draw emoji with the system font",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE159",
+    "name": "quiet voice messages when locked",
+    "status": "active",
+    "details": "headset, car or lock screen controls cannot start voice or round messages on a locked phone - inspired by HushTelegram",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE160",
+    "name": "cache management",
+    "status": "active",
+    "details": "stock storage chart per category, every category opens: archives, saved media browser, or a clear sheet",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE204",
+    "name": "clear everything, keep the login",
+    "status": "active",
+    "details": "an item in the storage usage menu (three dots) restarts the app and deletes every internal file: cache, media, chat database, downloads, imported fonts and packs, saved deleted messages. the login keys of every account and the settings stay; secret chats are lost (2026-12-13)",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE161",
+    "name": "stability & ui fixes",
+    "status": "active",
+    "details": "photo viewer close crash, topics panel flicker, interrupted theme switches recover, rtl truncation in the header",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE162",
+    "name": "push notifications in optimized builds",
+    "status": "active",
+    "details": "push notifications in optimized builds",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE163",
+    "name": "lock max refresh rate",
+    "status": "removed",
+    "details": "did not hold the high rate (2026-11-30)",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE164",
+    "name": "dc status page",
+    "status": "removed",
+    "details": "state and ping of every datacenter; rarely used (2026-11-12)",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE165",
+    "name": "old config migrations",
+    "status": "removed",
+    "details": "old keys are no longer read (2026-11-12)",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE166",
+    "name": "proxy list management",
+    "status": "removed",
+    "details": "bulk delete and ping, save without connecting; dropped in the 13.2.1 rebase (2026-11-08)",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE167",
+    "name": "github releases updater",
+    "status": "removed",
+    "details": "in-app updater over GitHub Releases (2026-09-21)",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE168",
+    "name": "per-category log capture",
+    "status": "removed",
+    "details": "dropped in the settings refactor (2026-10-01)",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE169",
+    "name": "fast resend login code",
+    "status": "removed",
+    "details": "skipped the login code countdown; dropped in the settings refactor (2026-10-01)",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE170",
+    "name": "delete failed proxies action",
+    "status": "removed",
+    "details": "dropped after the translator audit commit (2026-09-19)",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE188",
+    "name": "android 6 support",
+    "status": "active",
+    "details": "the default APK requires Android 6.0 or later; plugins still need Android 8",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE194",
+    "name": "downloadable plugin engines",
+    "status": "active",
+    "details": "choose inugram for JavaScript or exteraGram for Python in Plugins on ARM64 devices with Android 8 or later. install and update compatible stable engines independently of app builds, manage Python plugins through adb developer mode, download engines from Telegram by default with GitHub as a fallback, verify each download, see Xposed startup errors and keep plugins when removing the engine",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE195",
+    "name": "supporter badges",
+    "status": "active",
+    "details": "open support options and manage your badge from About or by tapping a supporter badge in a profile",
+    "category": "proxy, plugins & performance",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE171",
+    "name": "profile & gifts",
+    "status": "active",
+    "details": "hide story, gift and live stream buttons, gift entries, gift service messages, the gift ring and gifts tab, similar channels and bots tab",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE172",
+    "name": "premium noise",
+    "status": "active",
+    "details": "hide premium and verified badges, stars rating, collectible styling, animated pattern icons, upsells and lock badges in chats",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE173",
+    "name": "banners & prompts",
+    "status": "active",
+    "details": "hide gift auctions, cache cleanup card, psa promo chats, similar-channels card; disable the post-call rating and permission prompts on start",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE174",
+    "name": "hide channel share button",
+    "status": "active",
+    "details": "hide channel share button",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE175",
+    "name": "hide recent and frequent chats from the app icon…",
+    "status": "active",
+    "details": "hide recent and frequent chats from the app icon long-press menu",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE176",
+    "name": "hide story avatars",
+    "status": "active",
+    "details": "tapping an avatar opens the profile instead of stories",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE177",
+    "name": "stream voice messages",
+    "status": "active",
+    "details": "play voice messages while downloading when media streaming is enabled. voice messages kept after deletion play from a local copy or offer a download if the file is missing",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE190",
+    "name": "hide menu items",
+    "status": "active",
+    "details": "open the existing menu editors from Cleanup and manage automatically discovered profile, context, and popup actions without duplicate switches",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE191",
+    "name": "classic channel button",
+    "status": "active",
+    "details": "restore Join and the direct notification toggle in the channel bottom bar, also used when all News entry points are hidden",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE192",
+    "name": "spring animations",
+    "status": "active",
+    "details": "spring motion for navigation, menus, sheets, tabs, lists, switches, media viewers and the player. the Material 3 tab indicator adjusts its size and opacity independently when switching tabs",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FE209",
+    "name": "sender avatar in chat list",
+    "status": "active",
+    "details": "optional small avatar of the last sender before the preview text in group chats, under chat list appearance",
+    "category": "debloat & premium noise",
+    "origin": "SerGram"
+  },
+  {
+    "id": "FI001",
+    "name": "navigation drawer",
+    "status": "inherited",
+    "details": "navigation drawer, like in older Telegram versions; can be used alongside or instead of the bottom tabs<br>· 🐶 an option to (ab)use predictive back to open the drawer<br>· 🐶 md3 predictive back closes an open drawer<br>· customizable drawer items<br>· 🐶 optional bottom account switcher<br>· · 🐶 items stacked at the bottom, next to the account switcher<br>· · · 🐶 floating drawer: a rounded card as tall as its content<br>· 🐶 night mode switch item<br>· 🐶 swiping right on the bottom tabs opens the drawer from any tab or folder<br>· 🐶 material 3 styling: pill rows, rounded edge, inline account list, floating theme toggle",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI002",
+    "name": "monet",
+    "status": "inherited",
+    "details": "monet (material you) theme support - based on NagramX, 🐶 improved. plus a quick switcher in appearance settings (light/dark/amoled/auto)",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI003",
+    "name": "classic ui mode for folders bar",
+    "status": "inherited",
+    "details": "🐶 classic ui mode for folders bar, shared media tabs, global search, chat elements and screen headers (reverts the >12.6 \"liquid glass\" look)",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI004",
+    "name": "icon packs",
+    "status": "inherited",
+    "details": "icon packs: stackable .icons packs (svg/png/webp icons and lottie: animations + metadata.json), installed from a file or by opening them in a chat; bundled solar pack by @r4in80w - ported from NagramX",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI005",
+    "name": "notification icon",
+    "status": "inherited",
+    "details": "notification icon: Telegram (default) or Inugram",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI006",
+    "name": "animated splash screen follows the selected app icon and…",
+    "status": "inherited",
+    "details": "🐶 animated splash screen follows the selected app icon and Monet theme (Android 12+)",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI007",
+    "name": "show seconds in timestamps",
+    "status": "inherited",
+    "details": "show seconds in timestamps",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI008",
+    "name": "override Telegram's detected device performance class",
+    "status": "inherited",
+    "details": "override Telegram's detected device performance class",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI009",
+    "name": "disable animated avatars in chats independently of video…",
+    "status": "inherited",
+    "details": "🐶 disable animated avatars in chats independently of video autoplay from Power Saving → Effects in chats",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI010",
+    "name": "customizable animation speed multiplier",
+    "status": "inherited",
+    "details": "🐶 customizable animation speed multiplier (incl. instant)",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI011",
+    "name": "estimated registration date in profile - *ported from…",
+    "status": "inherited",
+    "details": "estimated registration date in profile - ported from NagramX, datapoints from telegram-id-age-research",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI012",
+    "name": "join/creation date in group & channel profiles",
+    "status": "inherited",
+    "details": "join/creation date in group & channel profiles",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI013",
+    "name": "show linked channel in discussion group profile similar…",
+    "status": "inherited",
+    "details": "show linked channel in discussion group profile similar to personal channel",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI014",
+    "name": "hide own phone number from ui",
+    "status": "inherited",
+    "details": "hide own phone number from ui",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI015",
+    "name": "fonts",
+    "status": "inherited",
+    "details": "fonts: manage a list of fonts used in the media editor text tool; device system fonts can be toggled on/off. install fonts from .ttf/.otf/.ttc files right from the chats (whole family at once when sent as an album).",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI016",
+    "name": "extra meme-style outlined text style in the media editor…",
+    "status": "inherited",
+    "details": "extra meme-style outlined text style in the media editor text tool",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI017",
+    "name": "app-font stack",
+    "status": "inherited",
+    "details": "🐶 app-font stack: pick a user-provided TTF/OTF/TTC family as the whole-app font, optionally with fallbacks (e.g. for other scripts)",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI018",
+    "name": "separate monospace font",
+    "status": "inherited",
+    "details": "🐶 separate monospace font: pick any roster font for code blocks (inline + pre), previewed live alongside the stack",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI019",
+    "name": "hide fade views",
+    "status": "inherited",
+    "details": "🐶 hide fade views",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI020",
+    "name": "old",
+    "status": "inherited",
+    "details": "🐶 old (pre-12.6) mention/reaction indicator",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI021",
+    "name": "toggleable scrim blur",
+    "status": "inherited",
+    "details": "🐶 toggleable scrim blur",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI022",
+    "name": "toggle to disable glass glare",
+    "status": "inherited",
+    "details": "toggle to disable glass glare",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI023",
+    "name": "reduce menu motion",
+    "status": "inherited",
+    "details": "🐶 reduce menu motion: skip context menu stagger and reaction bar slide-in/scale animations, plain popups instead of glass header menus",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI024",
+    "name": "material 3:",
+    "status": "inherited",
+    "details": "material 3:<br>· switches<br>· sliders<br>· fabs<br>· predictive back<br>· navigation animation<br>· lists & sections<br>· avatars (tonal on-container initials instead of white)<br>· profile action buttons",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI025",
+    "name": "toggle to replace profile photo bottom blur with a plain…",
+    "status": "inherited",
+    "details": "🐶 toggle to replace profile photo bottom blur with a plain gradient fade",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI026",
+    "name": "disable number rounding",
+    "status": "inherited",
+    "details": "disable number rounding",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI027",
+    "name": "export/import settings to/from json file",
+    "status": "inherited",
+    "details": "export/import settings to/from json file",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI028",
+    "name": "cloud sync of settings via web app storage api",
+    "status": "inherited",
+    "details": "cloud sync of settings via web app storage api",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI029",
+    "name": "search and deeplinks for fork settings",
+    "status": "inherited",
+    "details": "search and deeplinks for fork settings",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI030",
+    "name": "map view",
+    "status": "inherited",
+    "details": "defaults to Google Maps; optional OSM Lite (osmdroid raster maps)",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI031",
+    "name": "customizable map preview provider",
+    "status": "inherited",
+    "details": "customizable map preview provider",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI032",
+    "name": "in-app updater - *ported from…",
+    "status": "inherited",
+    "details": "in-app updater - ported from Nekogram",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI033",
+    "name": "crash report sheet",
+    "status": "inherited",
+    "details": "🐶 crash report sheet: catches uncaught exceptions, offers to share the log on next launch, posts a tap-to-restart notification",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI034",
+    "name": "keep search query after picking a result in peer…",
+    "status": "inherited",
+    "details": "keep search query after picking a result in peer selection screens",
+    "category": "appearance & general",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI035",
+    "name": "bottom tabs",
+    "status": "inherited",
+    "details": "bottom tabs: 🐶 compact mode, reorder and pick tabs (news, contacts, calls, settings, profile), hide bar entirely, hide on scroll (chats, news)",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI036",
+    "name": "bottom tabs",
+    "status": "inherited",
+    "details": "bottom tabs: material design 3 style with a pill indicator behind the selected icon",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI037",
+    "name": "double-tap account tab to switch to next account",
+    "status": "inherited",
+    "details": "double-tap account tab to switch to next account",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI038",
+    "name": "long-tap \"chats\" tab to pick folder from menu",
+    "status": "inherited",
+    "details": "long-tap \"chats\" tab to pick folder from menu",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI039",
+    "name": "cross-account chats",
+    "status": "inherited",
+    "details": "cross-account chats (experimental, off by default): add a chat to another account's chat list, then open it and send messages from there without switching accounts",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI040",
+    "name": "cross-account forwards",
+    "status": "inherited",
+    "details": "🐶 cross-account forwards: switch account in the forward picker to forward messages from one account to a chat of another (relayed through the private chat between the two accounts, then cleaned up)",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI041",
+    "name": "folder display modes",
+    "status": "inherited",
+    "details": "folder display modes: titles / titles+icons / icons-only",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI042",
+    "name": "folder unread counter modes",
+    "status": "inherited",
+    "details": "folder unread counter modes: hide / regular / exclude muted / 🐶 exclude muted non-dms",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI043",
+    "name": "hide \"all chats\" folder tab",
+    "status": "inherited",
+    "details": "hide \"all chats\" folder tab",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI044",
+    "name": "move folder tabs to the bottom of the chat list and…",
+    "status": "inherited",
+    "details": "move folder tabs to the bottom of the chat list and forward picker",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI045",
+    "name": "suggest adding newly joined channels and groups to a folder",
+    "status": "inherited",
+    "details": "suggest adding newly joined channels and groups to a folder, like Telegram Desktop",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI046",
+    "name": "custom title text",
+    "status": "inherited",
+    "details": "custom title text: Inugram / @username / first name / \"Chats\" / active folder name",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI047",
+    "name": "dialogs fab customization",
+    "status": "inherited",
+    "details": "🐶 dialogs fab customization: main + secondary actions, hide-on-scroll, left-side",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI048",
+    "name": "\"create as supergroup\" toggle in group creation",
+    "status": "inherited",
+    "details": "🐶 \"create as supergroup\" toggle in group creation",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI049",
+    "name": "deeplink / username / cached peer ID quick-open from…",
+    "status": "inherited",
+    "details": "🐶 deeplink / username / cached peer ID quick-open from global search",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI050",
+    "name": "mutual contact icon in contacts list",
+    "status": "inherited",
+    "details": "mutual contact icon in contacts list",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI051",
+    "name": "customizable dialogs list pull-down action",
+    "status": "inherited",
+    "details": "customizable dialogs list pull-down action: reveal archive (stock), open archive directly (🐶 done right, without revealing the cell), open saved messages, open search, or disabled entirely. when the pull-down no longer leads to the archive, the archive row is hidden from the list and an \"Archived Chats\" entry appears in the drawer/overflow menu instead",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI052",
+    "name": "interactive chat preview",
+    "status": "inherited",
+    "details": "interactive chat preview (long-tap avatar): tappable bubbles, no tap-to-expand",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI053",
+    "name": "community display modes",
+    "status": "inherited",
+    "details": "🐶 community display modes: regular / open on avatar long-tap / invisible",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI054",
+    "name": "\"select all\" in the chat selection three-dot menu",
+    "status": "inherited",
+    "details": "\"select all\" in the chat selection three-dot menu (selects all loaded chats in the current folder tab)",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI216",
+    "name": "news in the navigation drawer",
+    "status": "inherited",
+    "details": "🐶 news item, opens the news feed as a standalone page",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI217",
+    "name": "remembered news feed",
+    "status": "upstream",
+    "details": "Telegram 13.4.6 remembers the last selected feed (For You / Added) in News settings (2026-12-08)",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI218",
+    "name": "news reactions and comments",
+    "status": "inherited",
+    "details": "🐶 news: interactive reactions bar and comments button under expanded posts",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI219",
+    "name": "save not yet downloaded media",
+    "status": "inherited",
+    "details": "\"Save to Gallery\" / \"Save to Downloads\" for not yet downloaded media (downloads first, also in albums and selection mode)",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI220",
+    "name": "disable telemetry",
+    "status": "inherited",
+    "details": "🐶 disable telemetry (read metrics and feed events; likes/dislikes still go)",
+    "category": "dialogs list / main page",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI055",
+    "name": "customizable sticker size - *ported from…",
+    "status": "inherited",
+    "details": "customizable sticker size - ported from Nekogram",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI056",
+    "name": "full-quality sticker previews in sticker sheets & emoji…",
+    "status": "inherited",
+    "details": "🐶 full-quality sticker previews in sticker sheets & emoji panel (instead of blurry 90px thumbs; only on unmetered network or when already downloaded)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI057",
+    "name": "show all recent stickers",
+    "status": "inherited",
+    "details": "show all recent stickers",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI058",
+    "name": "minimize sticker creator button in recent stickers",
+    "status": "inherited",
+    "details": "minimize sticker creator button in recent stickers",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI059",
+    "name": "sticker time overlay modes",
+    "status": "inherited",
+    "details": "sticker time overlay modes: show / 🐶 hide time / 🐶 hide on incoming / hide completely",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI060",
+    "name": "\"Refresh\" in the sticker/emoji pack menu",
+    "status": "inherited",
+    "details": "\"Refresh\" in the sticker/emoji pack menu",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI061",
+    "name": "edited-message display",
+    "status": "inherited",
+    "details": "edited-message display: compact pencil indicator and configurable primary timestamp",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI062",
+    "name": "toggleable message bubble tails",
+    "status": "inherited",
+    "details": "toggleable message bubble tails",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI063",
+    "name": "compact mode per chat type",
+    "status": "inherited",
+    "details": "🐶 compact mode per chat type (channels, groups, private chats)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI064",
+    "name": "jump-to-discussion button from comments",
+    "status": "inherited",
+    "details": "🐶 jump-to-discussion button from comments",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI065",
+    "name": "jump-to-beginning button in calendar popup - *ported…",
+    "status": "inherited",
+    "details": "jump-to-beginning button in calendar popup - ported from Nekogram",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI066",
+    "name": "remember all clicked replies when jumping back via the…",
+    "status": "inherited",
+    "details": "remember all clicked replies when jumping back via the down-button",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI067",
+    "name": "keep bot draft messages at the bottom",
+    "status": "inherited",
+    "details": "🐶 keep bot draft messages at the bottom",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI068",
+    "name": "long-press reply panel in \"Replies\" chat opens…",
+    "status": "inherited",
+    "details": "🐶 long-press reply panel in \"Replies\" chat opens discussion group",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI069",
+    "name": "show a \"Deleted message\" placeholder for deleted messages",
+    "status": "inherited",
+    "details": "show a \"Deleted message\" placeholder for deleted messages",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI070",
+    "name": "hide pinned panel",
+    "status": "inherited",
+    "details": "hide pinned panel",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI071",
+    "name": "hide channel",
+    "status": "inherited",
+    "details": "hide channel, group preview (🐶) and replies (🐶) bottom bar (mute/join/etc)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI072",
+    "name": "send message to discussion group without joining",
+    "status": "inherited",
+    "details": "send message to discussion group without joining",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI073",
+    "name": "member count on private invite sheets",
+    "status": "inherited",
+    "details": "🐶 member count on private invite sheets (instead of \"private group/channel\"; like tdesktop)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI074",
+    "name": "search",
+    "status": "inherited",
+    "details": "🐶 search: media-type filters, combined sender + media filtering, and \"show only matches\"",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI075",
+    "name": "tapping a hashtag in a public channel defaults to the…",
+    "status": "inherited",
+    "details": "tapping a hashtag in a public channel defaults to the \"This Chat\" tab",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI076",
+    "name": "\"from user\" picker in search also finds users not in…",
+    "status": "inherited",
+    "details": "🐶 \"from user\" picker in search also finds users not in chat by name, username, or cached user ID (like tdesktop)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI077",
+    "name": "static pinned reactions in the reaction bar",
+    "status": "inherited",
+    "details": "static pinned reactions in the reaction bar",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI078",
+    "name": "reachable reactions bar",
+    "status": "inherited",
+    "details": "🐶 reachable reactions bar (moved to the bottom of message menu)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI079",
+    "name": "reachable \"seen by\"",
+    "status": "inherited",
+    "details": "🐶 reachable \"seen by\" (moved to bottom of message menu)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI080",
+    "name": "double-tap message actions",
+    "status": "inherited",
+    "details": "double-tap message actions (separate for incoming/outgoing/editable channel posts), 🐶 customizable double-tap delay",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI081",
+    "name": "hide keyboard on scroll",
+    "status": "inherited",
+    "details": "hide keyboard on scroll",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI082",
+    "name": "always show go-to-bottom button",
+    "status": "inherited",
+    "details": "always show go-to-bottom button (don't hide on scroll-down)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI083",
+    "name": "web preview replacements",
+    "status": "inherited",
+    "details": "web preview replacements (e.g. twitter→fixupx), optionally applied when pasting links. if a replacement fails, try the original preview once",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI084",
+    "name": "strip tracking params",
+    "status": "inherited",
+    "details": "🐶 strip tracking params (utm_, fbclid, si, erid, …) from links before opening and/or when pasting — rules from AdGuard URL Tracking filter*",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI085",
+    "name": "resolve trackable share redirects",
+    "status": "inherited",
+    "details": "🐶 resolve trackable share redirects (TikTok, SoundCloud and more) when pasting/opening",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI086",
+    "name": "unwrap redirect links",
+    "status": "inherited",
+    "details": "🐶 unwrap redirect links (Google, YouTube, Facebook, Instagram, VK, Steam) along with tracking param stripping",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI087",
+    "name": "web preview refetch from menu",
+    "status": "inherited",
+    "details": "🐶 web preview refetch from menu",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI088",
+    "name": "disable web preview limit on twitter-like websites",
+    "status": "inherited",
+    "details": "🐶 disable web preview limit on twitter-like websites",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI089",
+    "name": "spoiler web previews",
+    "status": "inherited",
+    "details": "🐶 spoiler web previews: when the preview-generating link is under a spoiler, cover the whole preview card too",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI090",
+    "name": "tap a web preview photo to open it in the photo viewer",
+    "status": "inherited",
+    "details": "tap a web preview photo to open it in the photo viewer",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI091",
+    "name": "tap the photo/video in the bot \"What can this bot do?\"…",
+    "status": "inherited",
+    "details": "🐶 tap the photo/video in the bot \"What can this bot do?\" card to open it in the photo viewer",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI092",
+    "name": "\"Preview\" in the link long-tap menu",
+    "status": "inherited",
+    "details": "🐶 \"Preview\" in the link long-tap menu: peek a t.me message link (public or private) as a chat preview at that exact message",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI093",
+    "name": "message details from menu",
+    "status": "inherited",
+    "details": "message details from menu (+ show json)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI094",
+    "name": "per-message statistics from message menu",
+    "status": "inherited",
+    "details": "per-message statistics from message menu",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI095",
+    "name": "remove single message's file from cache from the message…",
+    "status": "inherited",
+    "details": "remove single message's file from cache from the message menu",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI096",
+    "name": "\"Repeat\" in message menu - re-send the same message to…",
+    "status": "inherited",
+    "details": "\"Repeat\" in message menu - re-send the same message to the same chat",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI097",
+    "name": "\"Save to Downloads\" for stickers & custom emoji",
+    "status": "inherited",
+    "details": "\"Save to Downloads\" for stickers & custom emoji (both in chat and in egs/sheets)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI098",
+    "name": "\"Send without pack\" in the sticker preview menu",
+    "status": "inherited",
+    "details": "\"Send without pack\" in the sticker preview menu: re-uploads the sticker (once, later sends reuse the upload) so it arrives without a link to its pack",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI099",
+    "name": "customizable message context menu - reorder and hide…",
+    "status": "inherited",
+    "details": "customizable message context menu - reorder and hide items + long-tap forward/reply items + quick actions row (ported from NagramX)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI100",
+    "name": "customizable chat menu + extra actions:",
+    "status": "inherited",
+    "details": "customizable chat menu + extra actions:<br>· Recent actions<br>· Go to beginning<br>· Go to message by ID<br>· Delete my messages<br>· Statistics / Administrators / Permissions / Invite links (admin shortcuts)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI101",
+    "name": "disable custom wallpaper and theme per chat",
+    "status": "inherited",
+    "details": "🐶 disable custom wallpaper and theme per chat",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI102",
+    "name": "per-forum client-side topics layout override",
+    "status": "inherited",
+    "details": "per-forum client-side topics layout override (tabs/list/sidebar) from the profile menu",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI103",
+    "name": "read-only chat \"admin\" page for non-admins",
+    "status": "inherited",
+    "details": "read-only chat \"admin\" page for non-admins",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI104",
+    "name": "split media restriction toggles for stickers / gifs /…",
+    "status": "inherited",
+    "details": "split media restriction toggles for stickers / gifs / games / inline",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI105",
+    "name": "show id in profile",
+    "status": "inherited",
+    "details": "show id in profile, show user json",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI106",
+    "name": "long-tap the name in profile to copy it",
+    "status": "inherited",
+    "details": "long-tap the name in profile to copy it",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI107",
+    "name": "long-tap a selected user chip",
+    "status": "inherited",
+    "details": "long-tap a selected user chip (privacy exceptions, add members, etc.) to open their profile (channels open the chat instead)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI108",
+    "name": "\"Open Profile\" in the join request preview menu",
+    "status": "inherited",
+    "details": "\"Open Profile\" in the join request preview menu",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI109",
+    "name": "long-tap the join requests top bar to open the full…",
+    "status": "inherited",
+    "details": "long-tap the join requests top bar to open the full requests page",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI110",
+    "name": "\"Stop\" button in a bot profile stops",
+    "status": "inherited",
+    "details": "\"Stop\" button in a bot profile stops (blocks) the bot instead of offering to delete the chat",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI111",
+    "name": "drag the pinned-music sheet by its header to…",
+    "status": "inherited",
+    "details": "🐶 drag the pinned-music sheet by its header to scroll/expand the playlist",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI112",
+    "name": "long-tap inline callback button to copy text or callback…",
+    "status": "inherited",
+    "details": "long-tap inline callback button to copy text or callback data",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI113",
+    "name": "\"select between messages\"",
+    "status": "inherited",
+    "details": "\"select between messages\" (🐶 done right)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI114",
+    "name": "lift 100-message selection cap",
+    "status": "inherited",
+    "details": "🐶 lift 100-message selection cap (forwards/saves/deletes are auto-chunked)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI115",
+    "name": "two-finger swipe over messages to select/deselect them",
+    "status": "inherited",
+    "details": "🐶 two-finger swipe over messages to select/deselect them",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI116",
+    "name": "long-tap a message that failed to send to select it like…",
+    "status": "inherited",
+    "details": "🐶 long-tap a message that failed to send to select it like any other, so failed messages can be deleted in bulk (tap still opens Retry/Delete)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI117",
+    "name": "more bulk actions in message selection mode",
+    "status": "inherited",
+    "details": "more bulk actions in message selection mode (save, translate, gallery, pin/unpin, no-quote forward)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI118",
+    "name": "three-dot menu in shared media selection mode",
+    "status": "inherited",
+    "details": "three-dot menu in shared media selection mode (save, gallery, no-quote forward, plugin actions)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI119",
+    "name": "in-place message translation",
+    "status": "inherited",
+    "details": "in-place message translation, with optional web preview translation, original-text appending and on-device source-language auto-detection (hides Translate when already in your language)",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI120",
+    "name": "instant view pages translator",
+    "status": "inherited",
+    "details": "instant view pages translator",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI121",
+    "name": "show original time/date in the forwarded header",
+    "status": "inherited",
+    "details": "show original time/date in the forwarded header, with regular, icon-only label, and compact one-line modes",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI122",
+    "name": "show forward count next to the view count on channel posts",
+    "status": "inherited",
+    "details": "show forward count next to the view count on channel posts",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI123",
+    "name": "long-tap forward bar",
+    "status": "inherited",
+    "details": "long-tap forward bar (above input) to cycle between regular / without sender / without caption",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI124",
+    "name": "long-tap a mention in a message to insert a name-mention…",
+    "status": "inherited",
+    "details": "long-tap a mention in a message to insert a name-mention into the input with custom text",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI125",
+    "name": "send inline bot results as regular messages",
+    "status": "inherited",
+    "details": "send inline bot results as regular messages (without \"via @bot\"): long-tap a result, or toggle it in the send menu of the media preview; in chats where inline bots are restricted, results are still shown and sent this way",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI126",
+    "name": "restrict/ban menu items the avatar long-tap menu",
+    "status": "inherited",
+    "details": "🐶 restrict/ban menu items the avatar long-tap menu",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI127",
+    "name": "hide messages from blocked users",
+    "status": "inherited",
+    "details": "hide messages from blocked users: with a spoiler or completely - partially ported from Nekogram<br>· \"show hidden messages\" in the chat menu, to see a chat as sent until it is closed<br>· also hide messages from a custom list of users/channels without blocking them (via settings picker or profile menu)<br>· never applied inside the peer's own chat (their DM, or the hidden channel itself)<br>· optionally also hide replies to those users",
+    "category": "chats",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI128",
+    "name": "customizable max input lines",
+    "status": "inherited",
+    "details": "🐶 customizable max input lines (and bumped default)",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI129",
+    "name": "voice recorder moved into attachments drawer",
+    "status": "inherited",
+    "details": "🐶 voice recorder moved into attachments drawer",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI130",
+    "name": "camera placement in the attach panel",
+    "status": "inherited",
+    "details": "🐶 camera placement in the attach panel: instant (stock), static, floating button or bottom tab. the last two free up the grid cell",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI131",
+    "name": "custom formatting popup ui",
+    "status": "inherited",
+    "details": "🐶 custom formatting popup ui (better ux for span manipulation)",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI132",
+    "name": "customizable text classifier",
+    "status": "inherited",
+    "details": "🐶 customizable text classifier (native / improved / off) - reduces false positive expansions",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI133",
+    "name": "show custom emoji after regular ones in :smile emoji…",
+    "status": "inherited",
+    "details": "show custom emoji after regular ones in :smile emoji suggestion popup",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI134",
+    "name": "\"delete for both/all\" default checkbox state",
+    "status": "inherited",
+    "details": "\"delete for both/all\" default checkbox state",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI135",
+    "name": "edit text messages that are still sending",
+    "status": "inherited",
+    "details": "🐶 edit text messages that are still sending: the queued request is rewritten in place (keeps order), or the edit is applied right after the send lands",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI136",
+    "name": "hide \"send as\" picker",
+    "status": "inherited",
+    "details": "hide \"send as\" picker (long-tap stickers button to reveal)",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI137",
+    "name": "round recorder:",
+    "status": "inherited",
+    "details": "round recorder:<br>· zoom slider below the video feed<br>· keep zoom on pinch release<br>· gentler exponential zoom curve (like in normal camera apps)<br>· toggle to disable dual-camera mode<br>· 640p output and up to 4 Mbps bitrate in recorder settings",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI138",
+    "name": "stock experimental voice/round recorder settings visible…",
+    "status": "upstream",
+    "details": "available through the stock debug menu in release builds since Telegram 13.4.6 (2026-12-08)",
+    "category": "message input / formatting",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI139",
+    "name": "Ultra HDR and PQ/HLG photos with HDR-capable displays -…",
+    "status": "inherited",
+    "details": "Ultra HDR and PQ/HLG photos with HDR-capable displays - based on NagramX",
+    "category": "photo viewer",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI140",
+    "name": "\"hide with spoiler\" toggle",
+    "status": "inherited",
+    "details": "\"hide with spoiler\" toggle",
+    "category": "photo viewer",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI141",
+    "name": "\"copy photo\" / \"copy frame\" menu actions",
+    "status": "inherited",
+    "details": "\"copy photo\" / \"copy frame\" menu actions",
+    "category": "photo viewer",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI142",
+    "name": "show dc + platform of the photo in menu",
+    "status": "inherited",
+    "details": "show dc + platform of the photo in menu",
+    "category": "photo viewer",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI143",
+    "name": "seek bar for mp4 gifs",
+    "status": "inherited",
+    "details": "seek bar for mp4 gifs",
+    "category": "photo viewer",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI144",
+    "name": "always use the modern speed-control rewind on long-press",
+    "status": "inherited",
+    "details": "always use the modern speed-control rewind on long-press",
+    "category": "photo viewer",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI145",
+    "name": "mark public",
+    "status": "inherited",
+    "details": "mark public (fallback) / personal profile photos next to the date",
+    "category": "photo viewer",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI146",
+    "name": "inline diff for message edits",
+    "status": "inherited",
+    "details": "🐶 inline diff for message edits",
+    "category": "admin / event log",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI147",
+    "name": "\"ban member\" confirmation",
+    "status": "inherited",
+    "details": "🐶 \"ban member\" confirmation",
+    "category": "admin / event log",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI148",
+    "name": "expanded message details",
+    "status": "inherited",
+    "details": "🐶 expanded message details",
+    "category": "admin / event log",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI149",
+    "name": "passkey login",
+    "status": "inherited",
+    "details": "passkey login",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI150",
+    "name": "qr login",
+    "status": "inherited",
+    "details": "qr login",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI151",
+    "name": "scan qr codes from gallery",
+    "status": "inherited",
+    "details": "scan qr codes from gallery (link desktop, web apps, contacts)",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI152",
+    "name": "password autofill hints in login",
+    "status": "inherited",
+    "details": "password autofill hints in login (for password managers)",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI153",
+    "name": "account limit raised to 16",
+    "status": "inherited",
+    "details": "up to 16 accounts (premium gating disabled)",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI154",
+    "name": "customizable account order",
+    "status": "inherited",
+    "details": "🐶 customizable account order",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI155",
+    "name": "launcher shortcut that asks which account to open",
+    "status": "inherited",
+    "details": "🐶 launcher shortcut that asks which account to open",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI156",
+    "name": "per-account passcodes",
+    "status": "inherited",
+    "details": "per-account passcodes, hidden accounts, panic code, hidden settings deeplink - ported from Nekogram",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI157",
+    "name": "paranoia mode",
+    "status": "inherited",
+    "details": "🐶 paranoia mode: pick chats/channels to hide everywhere; all secret chats hidden too; exit by typing a custom code in chat search; optionally switch to a chosen account on entry<br>· optional whitelist mode: hide everything except the picked chats (service notifications stay visible)<br>· optionally hide the Inugram settings entirely when enabled<br>· optionally disguise as stock Telegram when enabled<br>· optionally silence all notifications while enabled<br>· optionally hide all other accounts while enabled<br>· optionally collapse folder tabs (show only All Chats) while enabled<br>· optionally hide your own stories (ring, profile tabs, archive) while enabled<br>· optionally show Telegram Stars balance as 0 with no transactions or stats while enabled<br>· optionally hide the Money wallet and show Gram Earnings as 0 with no transactions or stats while enabled<br>· optional launcher long-press shortcut to enter it quickly (hidden while active)",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI158",
+    "name": "biometric confirmation before deleting/clearing a chat…",
+    "status": "inherited",
+    "details": "biometric confirmation before deleting/clearing a chat or logging out - inspired by Cherrygram",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI159",
+    "name": "import the Money wallet from raw ed25519 private key",
+    "status": "inherited",
+    "details": "import the Money wallet from raw ed25519 private key (+ support for 12 words rotation) - engine patch from gettele/money<br>· replace an imported key with 12 new words via an on-chain key rotation, offered once right after import - inspired by tele",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI160",
+    "name": "\"View in Explorer\" for Money wallet addresses",
+    "status": "inherited",
+    "details": "\"View in Explorer\" for Money wallet addresses: in the My Money menu and on the profile wallet card",
+    "category": "accounts",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI161",
+    "name": "bulletin with the error code when the server keeps…",
+    "status": "inherited",
+    "details": "🐶 bulletin with the error code when the server keeps failing to deliver a message, so it doesn't just look stuck",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI162",
+    "name": "call confirmation",
+    "status": "inherited",
+    "details": "call confirmation",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI163",
+    "name": "HD call audio on Bluetooth",
+    "status": "inherited",
+    "details": "HD call audio on Bluetooth",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI164",
+    "name": "reaction confirmation in non-joined chats",
+    "status": "inherited",
+    "details": "🐶 reaction confirmation in non-joined chats",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI165",
+    "name": "internal link confirmation",
+    "status": "inherited",
+    "details": "🐶 internal link confirmation (tg://, t.me/…)",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI166",
+    "name": "support tg://user?id=… links",
+    "status": "inherited",
+    "details": "support tg://user?id=… links (opens the profile; user must be known locally)",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI167",
+    "name": "disable swipe-down to minimize the in-app browser",
+    "status": "inherited",
+    "details": "🐶 disable swipe-down to minimize the in-app browser (only the minimize button collapses it)",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI168",
+    "name": "predictive back mode selector",
+    "status": "inherited",
+    "details": "predictive back mode selector<br>· 🐶 md3 predictive back for bottom sheets, the photo viewer and stories",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI169",
+    "name": "disable pull-to-next-channel",
+    "status": "inherited",
+    "details": "disable pull-to-next-channel",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI170",
+    "name": "disable swipe-to-unarchive",
+    "status": "inherited",
+    "details": "disable swipe-to-unarchive",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI171",
+    "name": "disable swipe-to-hide the General topic in the forum…",
+    "status": "inherited",
+    "details": "🐶 disable swipe-to-hide the General topic in the forum topics list",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI172",
+    "name": "disable motion photos",
+    "status": "inherited",
+    "details": "disable motion photos (rendering + detection, in picker and in messages)",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI173",
+    "name": "disable notification chat bubbles",
+    "status": "inherited",
+    "details": "disable notification chat bubbles",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI174",
+    "name": "keep previous chats in the back stack when opening…",
+    "status": "inherited",
+    "details": "🐶 keep previous chats in the back stack when opening another chat",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI175",
+    "name": "disable cloud drafts upload",
+    "status": "inherited",
+    "details": "🐶 disable cloud drafts upload",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI176",
+    "name": "don't autoplay widgets",
+    "status": "inherited",
+    "details": "🐶 don't autoplay widgets: widget messages show a placeholder and only start their engine after a tap",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI177",
+    "name": "disable wallpaper parallax",
+    "status": "inherited",
+    "details": "🐶 disable wallpaper parallax",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI178",
+    "name": "disable scroll-snap in profile and settings",
+    "status": "inherited",
+    "details": "🐶 disable scroll-snap in profile and settings",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI179",
+    "name": "reduce profile motion",
+    "status": "inherited",
+    "details": "🐶 reduce profile motion (skip various enter animations, disable avatar scale-on-scroll effect, also in settings)",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI180",
+    "name": "prefer \"Media\" tab in profile over Gifts/Posts",
+    "status": "inherited",
+    "details": "🐶 prefer \"Media\" tab in profile over Gifts/Posts",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI181",
+    "name": "\"Send a gift\" in profile menu",
+    "status": "inherited",
+    "details": "\"Send a gift\" in profile menu (stock hides it without billing), optional \"Gift\" header action button",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI182",
+    "name": "hide wallet balance chip in profile",
+    "status": "inherited",
+    "details": "hide wallet balance chip in profile",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI183",
+    "name": "recyclerlistview instant-tap",
+    "status": "inherited",
+    "details": "🐶 recyclerlistview instant-tap",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI184",
+    "name": "open bottom-tab menus early by swiping up; open header…",
+    "status": "inherited",
+    "details": "open bottom-tab menus early by swiping up; open header menus by dragging down from the button and release on an item; flat highlight (not ripple) on menu hover",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI185",
+    "name": "faster downloads/uploads",
+    "status": "inherited",
+    "details": "faster downloads/uploads",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI186",
+    "name": "auto-disable the configured proxy while a VPN is active",
+    "status": "removed",
+    "details": "auto-disable the configured proxy while a VPN is active; removed with the proxy page (2026-12-15)",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI187",
+    "name": "batch import proxy links from clipboard",
+    "status": "removed",
+    "details": "batch import proxy links from clipboard (one per line); removed with the proxy page (2026-12-15)",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI188",
+    "name": "send MP4 files attached through Files as playable videos…",
+    "status": "inherited",
+    "details": "send MP4 files attached through Files as playable videos without conversion",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI189",
+    "name": "enable muting",
+    "status": "inherited",
+    "details": "enable muting, quality changes, and cropping for AV1 and other video formats when Android provides a compatible decoder; conversion selects a decoder matching the video format, including software decoders",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI190",
+    "name": "sort attach panel albums by photo count instead of recency",
+    "status": "inherited",
+    "details": "sort attach panel albums by photo count instead of recency",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI191",
+    "name": "optimized attachment menu setting",
+    "status": "inherited",
+    "details": "🐶 optimized attachment menu setting: smoother animations when opening photos and videos, large photos open at up to 1920px, with full quality loaded when zooming or editing; disables background blur in the media viewer",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI192",
+    "name": "\"Minimize\" option in the attach panel discard prompt to…",
+    "status": "inherited",
+    "details": "🐶 \"Minimize\" option in the attach panel discard prompt to keep the selection (e.g. to choose a message to reply to)",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI193",
+    "name": "choose the media save folder",
+    "status": "inherited",
+    "details": "choose the media save folder (Inugram/Telegram) used for saved photos, videos, music and downloads",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI194",
+    "name": "original video quality option in quality picker",
+    "status": "inherited",
+    "details": "original video quality option in quality picker: send unedited videos unchanged regardless of codec or container; remove audio from H.264/HEVC videos without re-encoding",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI195",
+    "name": "remember last used settings in polls + reasonable defaults",
+    "status": "inherited",
+    "details": "remember last used settings in polls + reasonable defaults",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI196",
+    "name": "\"Web search\"",
+    "status": "inherited",
+    "details": "🐶 \"Web search\" (stock in-app browser search engine) and actions from other apps (e.g. \"Ask Claude\") in the message text selection overflow menu (reorderable, toggleable)",
+    "category": "behavior",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI197",
+    "name": "hide trending stickers/emoji in egs",
+    "status": "inherited",
+    "details": "hide trending stickers/emoji in egs",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI198",
+    "name": "hide ai features",
+    "status": "inherited",
+    "details": "🐶 hide ai features",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI199",
+    "name": "hide stories",
+    "status": "inherited",
+    "details": "hide stories",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI200",
+    "name": "hide voice hint",
+    "status": "inherited",
+    "details": "hide voice hint",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI201",
+    "name": "hide paid reaction upsell",
+    "status": "inherited",
+    "details": "hide paid reaction upsell",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI202",
+    "name": "hide hashtag suggestions in chat input",
+    "status": "inherited",
+    "details": "hide hashtag suggestions in chat input",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI203",
+    "name": "hide rich text editor button in chat input",
+    "status": "inherited",
+    "details": "hide rich text editor button in chat input",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI204",
+    "name": "hide repost to story",
+    "status": "inherited",
+    "details": "hide repost to story",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI205",
+    "name": "hide bot commands and webview buttons",
+    "status": "inherited",
+    "details": "🐶 hide bot commands and webview buttons",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI206",
+    "name": "hide intro greeting + non-clickable custom intro sticker",
+    "status": "inherited",
+    "details": "hide intro greeting + non-clickable custom intro sticker",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI207",
+    "name": "hide server-pushed suggestions",
+    "status": "inherited",
+    "details": "🐶 hide server-pushed suggestions",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI208",
+    "name": "disable phone number in chat title",
+    "status": "inherited",
+    "details": "disable phone number in chat title",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI209",
+    "name": "hide call button in chat title",
+    "status": "inherited",
+    "details": "hide call button in chat title (still in overflow menu)",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI210",
+    "name": "hide reactions send animation",
+    "status": "inherited",
+    "details": "hide reactions send animation",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI211",
+    "name": "simple",
+    "status": "inherited",
+    "details": "🐶 simple (non-bouncy) attach panel animation",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI212",
+    "name": "disable notification bubbles",
+    "status": "inherited",
+    "details": "disable notification bubbles",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI213",
+    "name": "disable volume keys playing visible video with sound in chat",
+    "status": "inherited",
+    "details": "disable volume keys playing visible video with sound in chat",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI214",
+    "name": "disable quick share",
+    "status": "inherited",
+    "details": "disable quick share (long-tap share button → send to frequent contact without confirmation)",
+    "category": "annoyances",
+    "origin": "inugram"
+  },
+  {
+    "id": "FI215",
+    "name": "disable auto-play when opening the pinned music player…",
+    "status": "inherited",
+    "details": "disable auto-play when opening the pinned music player on a profile",
+    "category": "annoyances",
+    "origin": "inugram"
+  }
+]

@@ -1,2 +1,0 @@
-[alias]
-sergram = "run --release --quiet --manifest-path tools/sergram/Cargo.toml --"
