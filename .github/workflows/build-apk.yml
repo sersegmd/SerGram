@@ -91,9 +91,9 @@ jobs:
           AGP_VER=""
           for f in "$ROOT/build.gradle" "$ROOT/settings.gradle" "$ROOT/gradle/libs.versions.toml"; do
             if [ -f "$f" ]; then
-              CAND="$(grep -Eo 'com\.android\.tools\.build:gradle:[0-9.]+' "$f" | head -n1 | grep -Eo '[0-9.]+' || true)"
-              [ -z "$CAND" ] && CAND="$(grep -Eo 'agp\s*=\s*["'\''][0-9.]+["'\'']' "$f" | head -n1 | grep -Eo '[0-9.]+' || true)"
-              [ -z "$CAND" ] && CAND="$(grep -Eo 'id\s*\(?["'\'']com\.android\.application["'\'']\)?\s*version\s*["'\''][0-9.]+["'\'']' "$f" | head -n1 | grep -Eo '[0-9.]+' || true)"
+              CAND="$(grep -Eo 'com\.android\.tools\.build:gradle:[0-9.]+' "$f" | grep -Eo '[0-9]+(\.[0-9]+)+' | head -n1 || true)"
+              [ -z "$CAND" ] && CAND="$(grep -Eo 'agp\s*=\s*["'\''][0-9.]+["'\'']' "$f" | grep -Eo '[0-9]+(\.[0-9]+)+' | head -n1 || true)"
+              [ -z "$CAND" ] && CAND="$(grep -Eo 'id\s*\(?["'\'']com\.android\.application["'\'']\)?\s*version\s*["'\''][0-9.]+["'\'']' "$f" | grep -Eo '[0-9]+(\.[0-9]+)+' | head -n1 || true)"
               if [ -n "$CAND" ]; then
                 AGP_VER="$CAND"
                 break
