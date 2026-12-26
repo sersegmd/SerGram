@@ -622,15 +622,23 @@ public final class SerGramConfig {
         }
     }
 
-    public static boolean isMessageDeleted(long dialogId, int msgId) {
+    public static boolean isMessageDeleted(long dialogId, int msgId, boolean isChannel) {
         if (msgId <= 0) {
             return false;
         }
         ensureDeletedLoaded();
-        if (deletedChannelCache.contains(dialogId + ":" + msgId)) {
-            return true;
+        if (isChannel) {
+            long normalized = dialogId > 0 ? -dialogId : dialogId;
+            return deletedChannelCache.contains(normalized + ":" + msgId);
         }
         return deletedPrivateCache.contains(msgId);
+    }
+
+    public static boolean isMessageDeleted(long dialogId, int msgId) {
+        if (msgId <= 0) {
+            return false;
+        }
+        return isMessageDeleted(dialogId, msgId, dialogId < 0);
     }
 
     public static void recordEdit(long dialogId, int msgId, String previousText, String newText) {
@@ -1264,6 +1272,10 @@ public final class SerGramConfig {
     }
 
     public static String processIncomingText(long dialogId, int msgId, String input) {
+        return processIncomingText(dialogId, msgId, dialogId < 0, input);
+    }
+
+    public static String processIncomingText(long dialogId, int msgId, boolean isChannel, String input) {
         if (TextUtils.isEmpty(input)) {
             return input;
         }
@@ -1274,7 +1286,7 @@ public final class SerGramConfig {
         if (areFiltersEnabled()) {
             result = applyFilters(result);
         }
-        if (shouldShowDeletedBadge() && isMessageDeleted(dialogId, msgId) && !result.startsWith("[Deleted]")) {
+        if (shouldShowDeletedBadge() && isMessageDeleted(dialogId, msgId, isChannel) && !result.startsWith("[Deleted]")) {
             result = "[Deleted] " + result;
         }
         return result;

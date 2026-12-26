@@ -19,9 +19,9 @@ on:
           - release
           - debug
       telegram_ref:
-        description: 'Optional Telegram-Android branch, tag, or commit (default: master)'
+        description: 'Optional Telegram-Android branch, tag, or commit (default: pinned 13.4.6 commit)'
         required: false
-        default: 'master'
+        default: '4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7'
         type: string
       abi:
         description: 'Target ABI'
@@ -59,14 +59,14 @@ jobs:
       - name: Checkout SerGram repository
         uses: actions/checkout@v4
 
-      - name: Clone official Telegram-Android (default master)
+      - name: Clone official Telegram-Android (pinned commit)
         id: tg_src
         env:
           TG_REF: ${{ inputs.telegram_ref }}
         run: |
           mkdir -p upstream
           UPSTREAM_URL="https://github.com/TelegramMessenger/Telegram-Android.git"
-          REF="${TG_REF:-master}"
+          REF="${TG_REF:-4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7}"
           echo "Cloning Telegram-Android ref: $REF"
           if ! git clone --depth 1 --branch "$REF" --recurse-submodules --shallow-submodules \
             "$UPSTREAM_URL" upstream/Telegram-Android 2>/dev/null; then
@@ -83,48 +83,168 @@ jobs:
       - name: Detect upstream AGP, Gradle, JDK, SDK, and NDK versions
         id: versions
         run: |
-          ROOT="upstream/Telegram-Android"
-          TG_GRADLE="$ROOT/TMessagesProj/build.gradle"
-          APP_GRADLE="$ROOT/TMessagesProj_App/build.gradle"
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+          from pathlib import Path
 
-          # Detect AGP version from upstream files (never force root repo Gradle/AGP)
-          AGP_VER=""
-          for f in "$ROOT/build.gradle" "$ROOT/settings.gradle" "$ROOT/gradle/libs.versions.toml"; do
-            if [ -f "$f" ]; then
-              CAND="$(grep -Eo 'com\.android\.tools\.build:gradle:[0-9.]+' "$f" | grep -Eo '[0-9]+(\.[0-9]+)+' | head -n1 || true)"
-              [ -z "$CAND" ] && CAND="$(grep -Eo 'agp\s*=\s*["'\''][0-9.]+["'\'']' "$f" | grep -Eo '[0-9]+(\.[0-9]+)+' | head -n1 || true)"
-              [ -z "$CAND" ] && CAND="$(grep -Eo 'id\s*\(?["'\'']com\.android\.application["'\'']\)?\s*version\s*["'\''][0-9.]+["'\'']' "$f" | grep -Eo '[0-9]+(\.[0-9]+)+' | head -n1 || true)"
-              if [ -n "$CAND" ]; then
-                AGP_VER="$CAND"
-                break
-              fi
-            fi
-          done
-          AGP_VER="${AGP_VER:-8.7.0}"
-          AGP_MAJOR="${AGP_VER%%.*}"
-          if [ "$AGP_MAJOR" -ge 9 ] 2>/dev/null; then
-            JAVA_VER="21"
-          else
-            JAVA_VER="17"
-          fi
+          root = Path("upstream/Telegram-Android")
+          if not root.is_dir():
+              print(f"::error::Upstream directory not found: {root}", file=sys.stderr)
+              sys.exit(1)
 
-          GRADLE_WRAPPER_VER="$(grep -Eo 'gradle-[0-9.]+-(bin|all)\.zip' "$ROOT/gradle/wrapper/gradle-wrapper.properties" 2>/dev/null | head -n1 || echo 'unknown')"
-          NDK_VER="$(grep -Eho 'ndkVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+' || true)"
-          COMPILE_SDK="$(grep -Eho 'compileSdk(Version)?\s*=?\s*[0-9]+' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9]+' || true)"
-          BUILD_TOOLS="$(grep -Eho 'buildToolsVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+' || true)"
+          def strip_comments(text: str, is_toml: bool = False) -> str:
+              out = []
+              for line in text.splitlines():
+                  s = line.lstrip()
+                  if is_toml and s.startswith("#"):
+                      continue
+                  if not is_toml and (s.startswith("//") or s.startswith("/*") or s.startswith("*")):
+                      continue
+                  if not is_toml:
+                      line = re.sub(r"\s+//.*$", "", line)
+                  elif "#" in line:
+                      # Strip TOML trailing comment outside quotes
+                      in_q = None
+                      for i, ch in enumerate(line):
+                          if ch in ('"', "'") and (i == 0 or line[i - 1] != "\\"):
+                              in_q = None if in_q == ch else (ch if in_q is None else in_q)
+                          elif ch == "#" and in_q is None:
+                              line = line[:i]
+                              break
+                  out.append(line)
+              return "\n".join(out)
 
-          NDK_VER="${NDK_VER:-27.2.12479018}"
-          COMPILE_SDK="${COMPILE_SDK:-36}"
-          BUILD_TOOLS="${BUILD_TOOLS:-${COMPILE_SDK}.0.0}"
+          def find_first(files: list[Path], patterns: list[tuple[str, str]], flags: int = 0) -> tuple[str | None, str | None, str | None]:
+              for path in files:
+                  if not path.is_file():
+                      continue
+                  cleaned = strip_comments(path.read_text(encoding="utf-8", errors="replace"), is_toml=(path.suffix in (".toml", ".properties")))
+                  for label, pat in patterns:
+                      m = re.search(pat, cleaned, flags)
+                      if m:
+                          val = m.group("v").strip()
+                          if val:
+                              return val, str(path), label
+              return None, None, None
 
-          echo "agp_version=$AGP_VER" >> "$GITHUB_OUTPUT"
-          echo "java_version=$JAVA_VER" >> "$GITHUB_OUTPUT"
-          echo "gradle_wrapper=$GRADLE_WRAPPER_VER" >> "$GITHUB_OUTPUT"
-          echo "ndk_version=$NDK_VER" >> "$GITHUB_OUTPUT"
-          echo "compile_sdk=$COMPILE_SDK" >> "$GITHUB_OUTPUT"
-          echo "build_tools=$BUILD_TOOLS" >> "$GITHUB_OUTPUT"
+          def validate(name: str, value: str, pattern: str) -> str:
+              if not value or any(ch in value for ch in ("\r", "\n")) or any(ch.isspace() for ch in value):
+                  print(f"::error::Invalid output '{name}': contains empty, newline, or whitespace characters ({value!r})", file=sys.stderr)
+                  sys.exit(1)
+              if not re.fullmatch(pattern, value):
+                  print(f"::error::Invalid output '{name}': {value!r} does not match /{pattern}/", file=sys.stderr)
+                  sys.exit(1)
+              return value
 
-          echo "Detected upstream toolchain: AGP=$AGP_VER JDK=$JAVA_VER Wrapper=$GRADLE_WRAPPER_VER SDK=$COMPILE_SDK BuildTools=$BUILD_TOOLS NDK=$NDK_VER"
+          # 1. Detect AGP version (never modify upstream AGP)
+          agp_files = [
+              root / "build.gradle",
+              root / "build.gradle.kts",
+              root / "settings.gradle",
+              root / "settings.gradle.kts",
+              root / "gradle/libs.versions.toml",
+          ]
+          agp_patterns = [
+              ("classpath", r"""com\.android\.tools\.build:gradle:(?P<v>\d+(?:\.\d+)+)"""),
+              ("toml-agp", r"""(?m)^\s*agp\s*=\s*["'](?P<v>\d+(?:\.\d+)+)["']"""),
+              ("plugin-dsl", r"""\bid\s*\(?\s*["']com\.android\.application["']\s*\)?\s*version\s+["'](?P<v>\d+(?:\.\d+)+)["']"""),
+          ]
+          agp_ver, agp_src, agp_label = find_first(agp_files, agp_patterns)
+          if agp_ver:
+              print(f"AGP detected: {agp_ver} (from {agp_src} via {agp_label})")
+          else:
+              agp_ver = "8.7.0"
+              print("::warning::Could not detect upstream AGP version; using fallback 8.7.0")
+          agp_ver = validate("agp_version", agp_ver, r"\d+(?:\.\d+)+")
+
+          agp_major = int(agp_ver.split(".", 1)[0])
+          java_ver = validate("java_version", "21" if agp_major >= 9 else "17", r"17|21")
+          print(f"JDK selected: {java_ver} (for AGP major {agp_major})")
+
+          # 2. Detect Gradle wrapper archive name
+          wrapper_file = root / "gradle/wrapper/gradle-wrapper.properties"
+          gradle_wrapper = "unknown"
+          if wrapper_file.is_file():
+              w_val, _, _ = find_first(
+                  [wrapper_file],
+                  [("distributionUrl", r"""(?m)^\s*distributionUrl\s*=.*?(?P<v>gradle-\d+(?:\.\d+)+-(?:bin|all)\.zip)\s*$""")],
+              )
+              if w_val:
+                  gradle_wrapper = validate("gradle_wrapper", w_val, r"gradle-\d+(?:\.\d+)+-(?:bin|all)\.zip")
+                  print(f"Gradle wrapper detected: {gradle_wrapper}")
+              else:
+                  print(f"::warning::No valid gradle-*.zip found in {wrapper_file}; reporting 'unknown'")
+          else:
+              print(f"::warning::{wrapper_file} not found; reporting 'unknown'")
+
+          # 3. Detect compileSdk, buildToolsVersion, ndkVersion
+          module_gradles = [
+              root / "TMessagesProj/build.gradle",
+              root / "TMessagesProj/build.gradle.kts",
+              root / "TMessagesProj_App/build.gradle",
+              root / "TMessagesProj_App/build.gradle.kts",
+          ]
+          compile_sdk, sdk_src, _ = find_first(
+              module_gradles,
+              [("compileSdk", r"""\bcompileSdk(?:Version)?\s*(?:=\s*|\s+)(?P<v>\d+)\b""")],
+          )
+          if compile_sdk:
+              print(f"compileSdk detected: {compile_sdk} (from {sdk_src})")
+          else:
+              compile_sdk = "36"
+              print("::warning::Could not detect compileSdk; using fallback 36")
+          compile_sdk = validate("compile_sdk", compile_sdk, r"\d+")
+
+          build_tools, bt_src, _ = find_first(
+              module_gradles,
+              [("buildToolsVersion", r"""\bbuildToolsVersion\s*(?:=\s*|\s+)["'](?P<v>\d+(?:\.\d+)+)["']""")],
+          )
+          if build_tools:
+              print(f"buildToolsVersion detected: {build_tools} (from {bt_src})")
+          else:
+              build_tools = f"{compile_sdk}.0.0"
+              print(f"::warning::Could not detect buildToolsVersion; using fallback {build_tools}")
+          build_tools = validate("build_tools", build_tools, r"\d+(?:\.\d+)+")
+
+          ndk_ver, ndk_src, _ = find_first(
+              module_gradles,
+              [("ndkVersion", r"""\bndkVersion\s*(?:=\s*|\s+)["'](?P<v>\d+(?:\.\d+)+)["']""")],
+          )
+          if ndk_ver:
+              print(f"ndkVersion detected: {ndk_ver} (from {ndk_src})")
+          else:
+              ndk_ver = "27.2.12479018"
+              print("::warning::Could not detect ndkVersion; using fallback 27.2.12479018")
+          ndk_ver = validate("ndk_version", ndk_ver, r"\d+(?:\.\d+)+")
+
+          outputs = {
+              "agp_version": agp_ver,
+              "java_version": java_ver,
+              "gradle_wrapper": gradle_wrapper,
+              "ndk_version": ndk_ver,
+              "compile_sdk": compile_sdk,
+              "build_tools": build_tools,
+          }
+
+          gh_out = os.environ.get("GITHUB_OUTPUT", "").strip()
+          if not gh_out:
+              print("::error::GITHUB_OUTPUT environment variable is not set", file=sys.stderr)
+              sys.exit(1)
+
+          with open(gh_out, "a", encoding="utf-8", newline="\n") as fh:
+              for k, v in outputs.items():
+                  if "\n" in v or "\r" in v or any(c.isspace() for c in v):
+                      print(f"::error::Refusing to write unsafe output {k}={v!r}", file=sys.stderr)
+                      sys.exit(1)
+                  fh.write(f"{k}={v}\n")
+
+          print(
+              f"Detected upstream toolchain: AGP={agp_ver} JDK={java_ver} "
+              f"Wrapper={gradle_wrapper} SDK={compile_sdk} BuildTools={build_tools} NDK={ndk_ver}"
+          )
+          PY
 
       - name: Set up JDK ${{ steps.versions.outputs.java_version }} (matched to upstream AGP ${{ steps.versions.outputs.agp_version }})
         uses: actions/setup-java@v4
@@ -165,6 +285,7 @@ jobs:
                 printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 --decode > upstream/Telegram-Android/TMessagesProj_App/google-services.json
                 ;;
             esac
+            cp upstream/Telegram-Android/TMessagesProj_App/google-services.json upstream/Telegram-Android/TMessagesProj/google-services.json
             echo "Injected google-services.json"
           else
             echo "::notice::GOOGLE_SERVICES_JSON secret not set; google-services plugin will be skipped and applicationId enforced as com.sersegmd.sergram."
@@ -279,7 +400,8 @@ jobs:
         run: |
           rm -f "$RUNNER_TEMP/sergram-release.jks" \
             "$RUNNER_TEMP/sergram-hook-report.json" \
-            upstream/Telegram-Android/TMessagesProj_App/google-services.json
+            upstream/Telegram-Android/TMessagesProj_App/google-services.json \
+            upstream/Telegram-Android/TMessagesProj/google-services.json
 
       - name: Upload SerGram APK
         uses: actions/upload-artifact@v4
