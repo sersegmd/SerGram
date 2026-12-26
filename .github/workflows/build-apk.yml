@@ -97,9 +97,20 @@ jobs:
           TG_GRADLE="upstream/Telegram-Android/TMessagesProj/build.gradle"
           APP_GRADLE="upstream/Telegram-Android/TMessagesProj_App/build.gradle"
 
-          NDK_VER="$(grep -Eo 'ndkVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+')"
-          COMPILE_SDK="$(grep -Eo 'compileSdk(Version)?\s*=?\s*[0-9]+' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9]+')"
-          BUILD_TOOLS="$(grep -Eo 'buildToolsVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+')"
+          NDK_VER="$(grep -Eho 'ndkVersion[[:space:]]*=?[[:space:]]*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null \
+            | head -n1 \
+            | grep -Eo '[0-9]+([.][0-9]+)+' \
+            | head -n1 \
+            | tr -d '[:space:]')"
+          COMPILE_SDK="$(grep -Eho 'compileSdk(Version)?[[:space:]]*=?[[:space:]]*[0-9]+' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null \
+            | head -n1 \
+            | grep -Eo '[0-9]+$' \
+            | tr -d '[:space:]')"
+          BUILD_TOOLS="$(grep -Eho 'buildToolsVersion[[:space:]]*=?[[:space:]]*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null \
+            | head -n1 \
+            | grep -Eo '[0-9]+([.][0-9]+)+' \
+            | head -n1 \
+            | tr -d '[:space:]')"
 
           NDK_VER="${NDK_VER:-27.2.12479018}"
           COMPILE_SDK="${COMPILE_SDK:-36}"
