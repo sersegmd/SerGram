@@ -109,9 +109,9 @@ jobs:
           fi
 
           GRADLE_WRAPPER_VER="$(grep -Eo 'gradle-[0-9.]+-(bin|all)\.zip' "$ROOT/gradle/wrapper/gradle-wrapper.properties" 2>/dev/null | head -n1 || echo 'unknown')"
-          NDK_VER="$(grep -Eo 'ndkVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+' || true)"
-          COMPILE_SDK="$(grep -Eo 'compileSdk(Version)?\s*=?\s*[0-9]+' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9]+' || true)"
-          BUILD_TOOLS="$(grep -Eo 'buildToolsVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+' || true)"
+          NDK_VER="$(grep -Eho 'ndkVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+' || true)"
+          COMPILE_SDK="$(grep -Eho 'compileSdk(Version)?\s*=?\s*[0-9]+' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9]+' || true)"
+          BUILD_TOOLS="$(grep -Eho 'buildToolsVersion\s*=?\s*["'\''][0-9.]+["'\'']' "$TG_GRADLE" "$APP_GRADLE" 2>/dev/null | head -n1 | grep -Eo '[0-9.]+' || true)"
 
           NDK_VER="${NDK_VER:-27.2.12479018}"
           COMPILE_SDK="${COMPILE_SDK:-36}"
@@ -165,7 +165,6 @@ jobs:
                 printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 --decode > upstream/Telegram-Android/TMessagesProj_App/google-services.json
                 ;;
             esac
-            cp upstream/Telegram-Android/TMessagesProj_App/google-services.json upstream/Telegram-Android/TMessagesProj/google-services.json
             echo "Injected google-services.json"
           else
             echo "::notice::GOOGLE_SERVICES_JSON secret not set; google-services plugin will be skipped and applicationId enforced as com.sersegmd.sergram."
@@ -280,8 +279,7 @@ jobs:
         run: |
           rm -f "$RUNNER_TEMP/sergram-release.jks" \
             "$RUNNER_TEMP/sergram-hook-report.json" \
-            upstream/Telegram-Android/TMessagesProj_App/google-services.json \
-            upstream/Telegram-Android/TMessagesProj/google-services.json
+            upstream/Telegram-Android/TMessagesProj_App/google-services.json
 
       - name: Upload SerGram APK
         uses: actions/upload-artifact@v4

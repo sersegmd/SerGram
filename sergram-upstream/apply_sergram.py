@@ -253,6 +253,11 @@ def patch_package_identity(tg_root: Path, target_pkg: str, has_gs: bool, tracker
         new_txt,
     )
     new_txt = re.sub(
+        r"""(\bdefaultConfig\.applicationId\s*=\s*)APP_PACKAGE\b""",
+        rf'\g<1>"{target_pkg}"',
+        new_txt,
+    )
+    new_txt = re.sub(
         r"""(\bapplicationId\s+)['"]org\.telegram\.messenger(?:\.[^'"]*)?['"]""",
         rf'\g<1>"{target_pkg}"',
         new_txt,
@@ -345,6 +350,18 @@ def patch_build_vars(tg_root: Path, tracker: HookTracker) -> None:
 
 def patch_google_services(tg_root: Path, has_gs: bool) -> None:
     app_gradle = tg_root / "TMessagesProj_App/build.gradle"
+    library_gradle = tg_root / "TMessagesProj/build.gradle"
+    if library_gradle.is_file():
+        txt = library_gradle.read_text(encoding="utf-8")
+        new_txt = re.sub(
+            r"""^\s*apply\s+plugin:\s*['"]com\.google\.gms\.google-services['"]\s*$""",
+            "// apply plugin: 'com.google.gms.google-services' (disabled: Android library module)",
+            txt,
+            flags=re.MULTILINE,
+        )
+        if new_txt != txt:
+            library_gradle.write_text(new_txt, encoding="utf-8")
+            log("INFO", "Disabled google-services plugin in TMessagesProj library module")
     if has_gs:
         log("OK", "Using provided google-services.json")
         return
