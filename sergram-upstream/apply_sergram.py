@@ -172,6 +172,11 @@ def patch_package_identity(tg_root: Path, target_pkg: str) -> None:
             txt,
         )
         new_txt = re.sub(
+            r'defaultConfig\.applicationId\s*=\s*APP_PACKAGE\b',
+            f'defaultConfig.applicationId = "{target_pkg}"',
+            new_txt,
+        )
+        new_txt = re.sub(
             r'applicationId\s+"org\.telegram\.messenger[^"]*"',
             f'applicationId "{target_pkg}"',
             new_txt,
