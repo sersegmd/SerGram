@@ -888,20 +888,19 @@ def patch_message_object(tg_root: Path, tracker: HookTracker) -> None:
             inject = (
                 "\n        /* SERGRAM_MSG_TEXT_FILTER */\n"
                 "        if (messageOwner != null && messageText.length() > 0) {\n"
-                "            String sgRaw = messageText.toString();\n"
                 "            boolean sgIsChannel = (messageOwner.peer_id instanceof TLRPC.TL_peerChannel);\n"
-                "            String sgOut = com.sergram.SerGramConfig.processIncomingText(getDialogId(), getId(), sgIsChannel, sgRaw);\n"
-                "            if (sgOut != null && !sgOut.equals(sgRaw)) {\n"
+                "            CharSequence sgOut = com.sergram.SerGramConfig.formatMessageText(getDialogId(), getId(), sgIsChannel, messageText);\n"
+                "            if (sgOut != null && sgOut != messageText) {\n"
                 "                messageText = sgOut;\n"
                 "            }\n"
                 "        }\n"
             )
             txt = txt[:pos] + inject + txt[pos:]
-            tracker.record("msg_text_hook", "PATCHED", "post-assembly hook with TL_peerChannel separation")
+            tracker.record("msg_text_hook", "PATCHED", "post-assembly hook with styled deleted badge & TL_peerChannel separation")
         else:
             txt, n = re.subn(
                 r"(messageText\s*=\s*messageOwner\.message;)",
-                r"messageText = com.sergram.SerGramConfig.processIncomingText(getDialogId(), getId(), (messageOwner.peer_id instanceof TLRPC.TL_peerChannel), messageOwner.message); /* SERGRAM_MSG_TEXT_FILTER */",
+                r"messageText = com.sergram.SerGramConfig.formatMessageText(getDialogId(), getId(), (messageOwner.peer_id instanceof TLRPC.TL_peerChannel), messageOwner.message); /* SERGRAM_MSG_TEXT_FILTER */",
                 txt,
             )
             tracker.record("msg_text_hook", "PATCHED" if n > 0 else "MISSED", f"{n} assignment(s)" if n else "")
@@ -1288,24 +1287,70 @@ def patch_hide_stories(tg_root: Path, tracker: HookTracker) -> None:
     tracker.record("hide_stories", st)
 
 
+def _wrap_phone_format_calls(src: str, marker: str) -> tuple[str, int]:
+    needle = "PhoneFormat.getInstance().format("
+    out: list[str] = []
+    idx = 0
+    count = 0
+    while True:
+        pos = src.find(needle, idx)
+        if pos == -1:
+            out.append(src[idx:])
+            break
+        start_args = pos + len(needle)
+        depth = 1
+        j = start_args
+        in_str = False
+        while j < len(src) and depth > 0:
+            ch = src[j]
+            if in_str:
+                if ch == "\\":
+                    j += 1
+                elif ch == '"':
+                    in_str = False
+            else:
+                if ch == '"':
+                    in_str = True
+                elif ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    depth -= 1
+            j += 1
+        if depth != 0:
+            out.append(src[idx:start_args])
+            idx = start_args
+            continue
+        call_expr = src[pos:j]
+        out.append(src[idx:pos])
+        out.append(f"com.sergram.SerGramConfig.formatPhoneIfAllowed({call_expr}) /* {marker} */")
+        idx = j
+        count += 1
+    return "".join(out), count
+
+
 def patch_hide_phone_ui(tg_root: Path, tracker: HookTracker) -> None:
-    drawer = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/Cells/DrawerProfileCell.java"
-    if not drawer.is_file():
-        tracker.record("hide_phone", "MISSED", "DrawerProfileCell.java not found")
-        return
-    orig = drawer.read_text(encoding="utf-8")
-    if "SERGRAM_HIDE_PHONE_DRAWER" in orig:
-        tracker.record("hide_phone", "SKIPPED", "already patched")
-        return
-    txt, n = re.subn(
-        r"PhoneFormat\.getInstance\(\)\.format\(([^)]+)\)",
-        r"com.sergram.SerGramConfig.formatPhoneIfAllowed(PhoneFormat.getInstance().format(\g<1>)) /* SERGRAM_HIDE_PHONE_DRAWER */",
-        orig,
-    )
-    if n > 0 and safe_write_java(drawer, orig, txt, "DrawerProfileCell hide phone number"):
-        tracker.record("hide_phone", "PATCHED", f"{n} site(s)")
+    patched_files: list[str] = []
+    skipped_files: list[str] = []
+    for rel, marker in (
+        ("TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java", "SERGRAM_HIDE_PHONE_SETTINGS"),
+        ("TMessagesProj/src/main/java/org/telegram/ui/Cells/DrawerProfileCell.java", "SERGRAM_HIDE_PHONE_DRAWER"),
+    ):
+        p = tg_root / rel
+        if not p.is_file():
+            continue
+        orig = p.read_text(encoding="utf-8")
+        if marker in orig:
+            skipped_files.append(p.name)
+            continue
+        txt, n = _wrap_phone_format_calls(orig, marker)
+        if n > 0 and safe_write_java(p, orig, txt, f"{p.name} hide phone number"):
+            patched_files.append(f"{p.name} ({n} site(s))")
+    if patched_files:
+        tracker.record("hide_phone", "PATCHED", ", ".join(patched_files))
+    elif skipped_files:
+        tracker.record("hide_phone", "SKIPPED", ", ".join(skipped_files))
     else:
-        tracker.record("hide_phone", "MISSED", "PhoneFormat call not matched")
+        tracker.record("hide_phone", "MISSED", "no PhoneFormat call matched in SettingsActivity/DrawerProfileCell")
 
 
 def patch_launch_activity_unlock(tg_root: Path, tracker: HookTracker) -> None:
@@ -1511,6 +1556,35 @@ def patch_settings_entry(tg_root: Path, tracker: HookTracker) -> None:
                 + txt[m_ab.start() :]
             )
 
+        if "SettingsActivity.java" == path.name and "SERGRAM_SETTINGS_CARD" not in txt:
+            m_card = re.search(
+                r"([ \t]*)(items\.add\(SettingCell\.Factory\.of\(1,\s*IconBackgroundColors\.BLUE\.top[^;]+;)",
+                txt,
+            )
+            m_uclick = re.search(
+                r"private\s+void\s+onClick\s*\(\s*UItem\s+(\w+)\s*,\s*View\s+\w+\s*,\s*int\s+\w+\s*,\s*float\s+\w+\s*,\s*float\s+\w+\s*\)\s*\{",
+                txt,
+            )
+            if m_card and m_uclick:
+                indent = m_card.group(1)
+                card_block = (
+                    f"{indent}/* SERGRAM_SETTINGS_CARD */\n"
+                    f'{indent}items.add(SettingCell.Factory.of(991001, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_features, "SerGram Settings", "Your Telegram. Your Rules."));\n'
+                    f"{indent}items.add(UItem.asShadow(null));\n"
+                )
+                txt = txt[: m_card.start()] + card_block + txt[m_card.start() :]
+                m_uclick2 = re.search(
+                    r"private\s+void\s+onClick\s*\(\s*UItem\s+(\w+)\s*,\s*View\s+\w+\s*,\s*int\s+\w+\s*,\s*float\s+\w+\s*,\s*float\s+\w+\s*\)\s*\{",
+                    txt,
+                )
+                if m_uclick2:
+                    item_var = m_uclick2.group(1)
+                    click_block = (
+                        f"\n        /* SERGRAM_SETTINGS_CARD_CLICK */\n"
+                        f"        if ({item_var} != null && {item_var}.id == 991001) {{ presentFragment(new com.sergram.SerGramSettingsActivity()); return; }}\n"
+                    )
+                    txt = txt[: m_uclick2.end()] + click_block + txt[m_uclick2.end() :]
+
         if safe_write_java(path, orig, txt, f"{path.name} SerGram Settings menu button"):
             active_files.append(path.name)
             did_patch = True
@@ -1521,6 +1595,222 @@ def patch_settings_entry(tg_root: Path, tracker: HookTracker) -> None:
         tracker.record("settings_entry", "SKIPPED", ", ".join(active_files), critical=True)
     else:
         tracker.record("settings_entry", "MISSED", "neither PrivacySettingsActivity nor SettingsActivity matched", critical=True)
+
+
+def patch_chat_message_menu(tg_root: Path, tracker: HookTracker) -> None:
+    path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+    if not path.is_file():
+        tracker.record("msg_edit_history_menu", "MISSED", "ChatActivity.java not found")
+        return
+    orig = path.read_text(encoding="utf-8")
+    if "SERGRAM_MSG_MENU_ITEMS" in orig and "SERGRAM_MSG_MENU_CLICK" in orig:
+        tracker.record("msg_edit_history_menu", "SKIPPED", "already patched")
+        return
+    txt = orig
+
+    menu_ok = False
+    if "SERGRAM_MSG_MENU_ITEMS" in txt:
+        menu_ok = True
+    else:
+        m_anchor = re.search(
+            r"([ \t]*if\s*\(\s*showWelcomeMessageRevertOption\s*\(\s*primaryMessage\s*\)\s*\)\s*\{[^}]*\})",
+            txt,
+            flags=re.DOTALL,
+        )
+        if m_anchor:
+            pos = m_anchor.end()
+            inject = (
+                "\n\n        /* SERGRAM_MSG_MENU_ITEMS */\n"
+                "        if (message != null && message.messageOwner != null) {\n"
+                "            boolean sgIsCh = (message.messageOwner.peer_id instanceof TLRPC.TL_peerChannel);\n"
+                "            long sgDid = message.getDialogId();\n"
+                "            int sgMid = message.getId();\n"
+                "            if (com.sergram.SerGramConfig.isMessageDeleted(sgDid, sgMid, sgIsCh)) {\n"
+                '                items.add(0, "Deleted message info");\n'
+                "                options.add(0, 991031);\n"
+                "                icons.add(0, R.drawable.msg_delete);\n"
+                "            }\n"
+                "            int sgEdits = com.sergram.SerGramConfig.getEditRevisionCount(sgDid, sgMid);\n"
+                "            if (sgEdits > 0 || (com.sergram.SerGramConfig.shouldTrackEdits() && message.messageOwner.edit_date != 0)) {\n"
+                '                String sgEditLabel = sgEdits > 0 ? ("Edit history (" + sgEdits + ")") : "Edited message info";\n'
+                "                items.add(0, sgEditLabel);\n"
+                "                options.add(0, 991030);\n"
+                "                icons.add(0, R.drawable.msg_edit);\n"
+                "            }\n"
+                "        }\n"
+            )
+            txt = txt[:pos] + inject + txt[pos:]
+            menu_ok = True
+
+    click_ok = False
+    if "SERGRAM_MSG_MENU_CLICK" in txt:
+        click_ok = True
+    else:
+        m_proc = re.search(
+            r"(private\s+void\s+processSelectedOption\s*\(\s*(?:final\s+)?int\s+(\w+)\s*\)\s*\{.*?)(switch\s*\(\s*\2\s*\)\s*\{)",
+            txt,
+            flags=re.DOTALL,
+        )
+        if m_proc:
+            opt_var = m_proc.group(2)
+            pos = m_proc.start(3)
+            inject = (
+                "/* SERGRAM_MSG_MENU_CLICK */\n"
+                f"        if ({opt_var} == 991030) {{\n"
+                '            String sgCur = selectedObject.messageOwner != null ? selectedObject.messageOwner.message : "";\n'
+                "            int sgEditDate = selectedObject.messageOwner != null ? selectedObject.messageOwner.edit_date : 0;\n"
+                "            com.sergram.SerGramConfig.showMessageEditHistoryDialog(getParentActivity(), selectedObject.getDialogId(), selectedObject.getId(), sgCur, sgEditDate);\n"
+                "            return;\n"
+                "        }\n"
+                f"        if ({opt_var} == 991031) {{\n"
+                '            String sgCur = selectedObject.messageOwner != null ? selectedObject.messageOwner.message : "";\n'
+                "            boolean sgIsCh = selectedObject.messageOwner != null && (selectedObject.messageOwner.peer_id instanceof TLRPC.TL_peerChannel);\n"
+                "            com.sergram.SerGramConfig.showDeletedMessageDialog(getParentActivity(), sgCur, sgIsCh, selectedObject.getDialogId(), selectedObject.getId());\n"
+                "            return;\n"
+                "        }\n        "
+            )
+            txt = txt[:pos] + inject + txt[pos:]
+            click_ok = True
+
+    if menu_ok and click_ok and txt != orig and safe_write_java(path, orig, txt, "ChatActivity message edit history & deleted info menu"):
+        tracker.record("msg_edit_history_menu", "PATCHED", "fillMessageMenu + processSelectedOption")
+    else:
+        tracker.record("msg_edit_history_menu", "MISSED", f"menu={menu_ok}, click={click_ok}")
+
+
+def patch_ghost_chat_header(tg_root: Path, tracker: HookTracker) -> None:
+    avatar_path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java"
+    chat_path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+    if not avatar_path.is_file():
+        tracker.record("ghost_chat_header", "MISSED", "ChatAvatarContainer.java not found")
+        return
+
+    orig_av = avatar_path.read_text(encoding="utf-8")
+    av_state = "MISSED"
+    if "SERGRAM_GHOST_HEADER" in orig_av:
+        av_state = "SKIPPED"
+    else:
+        m = re.search(
+            r"public\s+void\s+setTitle\s*\(\s*CharSequence\s+(\w+)\s*,\s*boolean\s+\w+\s*,\s*boolean\s+\w+\s*,\s*boolean\s+\w+\s*,\s*boolean\s+\w+\s*,\s*boolean\s+\w+\s*,\s*TLRPC\.EmojiStatus\s+\w+\s*,\s*boolean\s+\w+\s*\)\s*\{",
+            orig_av,
+        )
+        if m:
+            val_var = m.group(1)
+            inject = (
+                "\n        /* SERGRAM_GHOST_HEADER */\n"
+                f"        {val_var} = com.sergram.SerGramConfig.decorateChatTitle({val_var});\n"
+            )
+            txt_av = orig_av[: m.end()] + inject + orig_av[m.end() :]
+            if safe_write_java(avatar_path, orig_av, txt_av, "ChatAvatarContainer Ghost Mode header icon"):
+                av_state = "PATCHED"
+
+    # Also refresh chat title on ChatActivity.onResume() so toggling Ghost Mode updates immediately.
+    refresh_detail = ""
+    if av_state in ("PATCHED", "SKIPPED") and chat_path.is_file():
+        orig_ch = chat_path.read_text(encoding="utf-8")
+        if "SERGRAM_GHOST_TITLE_REFRESH" in orig_ch:
+            refresh_detail = " + onResume refresh"
+        else:
+            m_res = re.search(
+                r"(public\s+void\s+onResume\s*\(\s*\)\s*\{\s*super\.onResume\s*\(\s*\)\s*;)",
+                orig_ch,
+            )
+            if m_res:
+                inject_ch = (
+                    "\n        /* SERGRAM_GHOST_TITLE_REFRESH */\n"
+                    "        if (avatarContainer != null && (currentUser != null || currentChat != null)) {\n"
+                    "            updateTitle(false);\n"
+                    "        }\n"
+                )
+                txt_ch = orig_ch[: m_res.end()] + inject_ch + orig_ch[m_res.end() :]
+                if safe_write_java(chat_path, orig_ch, txt_ch, "ChatActivity Ghost Mode title refresh"):
+                    refresh_detail = " + onResume refresh"
+
+    tracker.record("ghost_chat_header", av_state, f"ChatAvatarContainer.setTitle{refresh_detail}" if av_state != "MISSED" else "setTitle 8-arg signature not matched")
+
+
+def patch_profile_account_info(tg_root: Path, tracker: HookTracker) -> None:
+    path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java"
+    if not path.is_file():
+        tracker.record("profile_account_info", "MISSED", "ProfileActivity.java not found")
+        return
+    orig = path.read_text(encoding="utf-8")
+    if "SERGRAM_PROFILE_ACCOUNT_INFO_ROW" in orig:
+        tracker.record("profile_account_info", "SKIPPED", "already patched")
+        return
+    txt = orig
+    hits = {}
+
+    # 1) Field declaration
+    m = re.search(r"([ \t]*private\s+int\s+phoneRow\s*;)", txt)
+    if m:
+        txt = txt[: m.end()] + "\n    private int sergramAccountInfoRow = -1;" + txt[m.end() :]
+        hits["field"] = True
+
+    # 2) Reset in updateRowsIds
+    m = re.search(r"([ \t]*phoneRow\s*=\s*-1\s*;)", txt)
+    if m:
+        txt = txt[: m.end()] + "\n        sergramAccountInfoRow = -1;" + txt[m.end() :]
+        hits["reset"] = True
+
+    # 3) Assign inside info card right before infoEndRow = rowCount - 1;
+    m = re.search(r"([ \t]*)(infoEndRow\s*=\s*rowCount\s*-\s*1\s*;)", txt)
+    if m:
+        ind = m.group(1)
+        inject = (
+            f"{ind}/* SERGRAM_PROFILE_ACCOUNT_INFO_ROW */\n"
+            f"{ind}if (userId != 0 && com.sergram.SerGramConfig.shouldShowAccountInfo()) {{\n"
+            f"{ind}    sergramAccountInfoRow = rowCount++;\n"
+            f"{ind}}}\n"
+        )
+        txt = txt[: m.start()] + inject + txt[m.start() :]
+        hits["row"] = True
+
+    # 4) Item view type (reuse VIEW_TYPE_TEXT_DETAIL)
+    m = re.search(r"(else\s+if\s*\(\s*position\s*==\s*phoneRow\s*\|\|\s*position\s*==\s*locationRow\b)", txt)
+    if m:
+        txt = txt[: m.start(1)] + "else if (position == phoneRow || position == sergramAccountInfoRow || position == locationRow" + txt[m.end(1) :]
+        hits["viewtype"] = True
+
+    # 5) Bind row in onBindViewHolder
+    m = re.search(r"(?m)^([ \t]*)\}\s*else\s+if\s*\(\s*position\s*==\s*phoneRow\s*\)\s*\{", txt)
+    if m:
+        ind = m.group(1)
+        inject = (
+            f"{ind}}} else if (position == sergramAccountInfoRow) {{\n"
+            f"{ind}    TLRPC.User sgUser = getMessagesController().getUser(userId);\n"
+            f"{ind}    String sgPhone = (sgUser != null && !TextUtils.isEmpty(sgUser.phone)) ? sgUser.phone : vcardPhone;\n"
+            f"{ind}    String sgMain = com.sergram.SerGramConfig.formatProfileInfoTitle(userId);\n"
+            f"{ind}    String sgSub = com.sergram.SerGramConfig.formatProfileInfoSubtitle(userId, sgPhone);\n"
+            f"{ind}    detailCell.setTextAndValue(sgMain, sgSub, false);\n"
+        )
+        pos = m.start()
+        txt = txt[:pos] + inject + txt[pos + len(ind) :]
+        hits["bind"] = True
+
+    # 6) Handle tap in processOnClickOrPress
+    m = re.search(r"(?m)^([ \t]*)\}\s*else\s+if\s*\(\s*position\s*==\s*phoneRow\s*\|\|\s*position\s*==\s*numberRow\s*\)\s*\{", txt)
+    if m:
+        ind = m.group(1)
+        inject = (
+            f"{ind}}} else if (position == sergramAccountInfoRow) {{\n"
+            f"{ind}    if (getParentActivity() != null) {{\n"
+            f"{ind}        TLRPC.User sgUser = getMessagesController().getUser(userId);\n"
+            f"{ind}        String sgPhone = (sgUser != null && !TextUtils.isEmpty(sgUser.phone)) ? sgUser.phone : vcardPhone;\n"
+            f"{ind}        com.sergram.SerGramConfig.showAccountInfoDialog(getParentActivity(), userId, sgPhone);\n"
+            f"{ind}    }}\n"
+            f"{ind}    return true;\n"
+        )
+        pos = m.start()
+        txt = txt[:pos] + inject + txt[pos + len(ind) :]
+        hits["click"] = True
+
+    required = ("field", "reset", "row", "viewtype", "bind", "click")
+    if all(hits.get(k) for k in required) and safe_write_java(path, orig, txt, "ProfileActivity account ID, estimated date & country"):
+        tracker.record("profile_account_info", "PATCHED", "all 6 sites wired")
+    else:
+        missing = [k for k in required if not hits.get(k)]
+        tracker.record("profile_account_info", "MISSED", f"missing={missing}" if missing else "brace check reverted file")
 
 
 def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
@@ -1546,6 +1836,9 @@ def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
     has_confirm_call = tracker.is_active("confirm_call")
     has_confirm_voice = tracker.is_active("confirm_voice")
     has_confirm_sticker = tracker.is_active("confirm_sticker")
+    has_msg_edit_history_menu = tracker.is_active("msg_edit_history_menu")
+    has_ghost_chat_header = tracker.is_active("ghost_chat_header")
+    has_profile_account_info = tracker.is_active("profile_account_info")
 
     flags = [
         ("HAS_HIDE_READ", has_hide_read),
@@ -1570,6 +1863,9 @@ def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
         ("HAS_CONFIRM_CALL", has_confirm_call),
         ("HAS_CONFIRM_VOICE", has_confirm_voice),
         ("HAS_CONFIRM_STICKER", has_confirm_sticker),
+        ("HAS_MSG_EDIT_HISTORY_MENU", has_msg_edit_history_menu),
+        ("HAS_GHOST_CHAT_HEADER", has_ghost_chat_header),
+        ("HAS_PROFILE_ACCOUNT_INFO", has_profile_account_info),
     ]
     patched_count = sum(1 for _, v in flags if v)
     total_count = len(flags)
@@ -1635,6 +1931,9 @@ def main() -> int:
     patch_hide_phone_ui(tg_root, tracker)
     patch_launch_activity_unlock(tg_root, tracker)
     patch_chat_actions(tg_root, tracker)
+    patch_chat_message_menu(tg_root, tracker)
+    patch_ghost_chat_header(tg_root, tracker)
+    patch_profile_account_info(tg_root, tracker)
     patch_settings_entry(tg_root, tracker)
 
     generate_build_features(tg_root, tracker)

@@ -1,51 +1,151 @@
 <div align="center">
 
-<img src="assets/sergram-logo.png" alt="SerGram Logo" width="128" />
+<img src="assets/sergram-logo.png" alt="SerGram Logo" width="160" />
 
 # SerGram
 
 ### Your Telegram. Your Rules.
 
-Automated GitHub Actions builder that clones the official **[TelegramMessenger/Telegram-Android](https://github.com/TelegramMessenger/Telegram-Android)** source code (default `master`), rebrands it to **SerGram** (name + launcher icon), injects verified privacy & chat enhancements, and signs your APK using your existing repository secrets.
+**An independent, privacy-focused Telegram client for Android.**
+
+Designed for users who want deeper privacy controls, cleaner chats, smarter daily tools, and a refined settings experience.
+
+<br />
+
+[**Download SerGram**](https://github.com/sersegmd/SerGram/releases) · [**What's New**](https://github.com/sersegmd/SerGram/releases) · [**Updates Channel**](https://t.me/SeerGram)
+
+<br />
+
+[![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://www.android.com/)
+[![Version](https://img.shields.io/badge/Version-13.4.6%20(7421)-blue?style=flat-square)](https://github.com/sersegmd/SerGram/releases)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+[![GitHub Releases](https://img.shields.io/github/v/release/sersegmd/SerGram?style=flat-square&color=blue)](https://github.com/sersegmd/SerGram/releases)
 
 </div>
 
-## Repository Structure
+---
 
-- **`sergram-upstream/` + `.github/workflows/build-apk.yml`** — The real production build pipeline that patches and compiles `TelegramMessenger/Telegram-Android` directly on GitHub Actions using upstream's own Gradle wrapper and dynamically matched JDK (JDK 17 for AGP 8.x, JDK 21 for AGP 9.x).
-- **`app/`** — Lightweight standalone preview shell used only inside environments without NDK/CMake; it is **not** used by GitHub Actions when building the real SerGram APK.
+## Overview
 
-## How It Works
+SerGram is an independently developed Telegram client for Android created by **Serseg Mohamed Djihad** for users who want full control over their privacy, chats, and everyday messaging flow.
 
-Every push to `main`, version tag (`v*`), weekly scheduled run, or manual run via **Actions → Build SerGram APK → Run workflow**:
+It brings together stealth privacy options, message history protection, smart text utilities, call IP protection, chat locking, and a clean multi-page settings hub — all organized seamlessly inside one smooth, ready-to-use app.
 
-1. Clones `https://github.com/TelegramMessenger/Telegram-Android` on **`master`** (or an optional `telegram_ref` branch/tag/SHA).
-2. Detects upstream's exact AGP, Gradle wrapper, `compileSdk`, `buildToolsVersion`, and `ndkVersion` and chooses JDK 17 or JDK 21 accordingly.
-3. Runs `sergram-upstream/apply_sergram.py` with **strict hook verification**:
-   - Renames the app to **SerGram** across localized string resources.
-   - Replaces launcher icons using `assets/sergram-logo.png`.
-   - Matches `applicationId` to `GOOGLE_SERVICES_JSON` when provided, or strictly enforces `com.sersegmd.sergram` when absent (fails fast if `org.telegram.messenger` remains).
-   - Injects `TELEGRAM_API_ID` & `TELEGRAM_API_HASH` into `BuildVars.java` and disables upstream self-update prompts.
-   - Generates `SerGramBuildFeatures.java` so **SerGram Settings** only shows toggles whose hook actually matched in the compiled upstream source — never inactive or phantom switches.
-   - Publishes a complete Hook Verification Report to the GitHub Actions run summary and fails fast if critical checks (`app_name_branding`, `application_id_rename`, `build_vars_credentials`, `settings_entry`) miss.
-   - Adds native overlays (`SerGramConfig.java`, `SerGramSettingsActivity.java`, `SerGramHistoryActivity.java`, `SerGramFiltersActivity.java`):
-     - **Opt-in (OFF by default to protect account & API ID):** Ghost Mode (hide read receipts with manual read-once action, hide typing, stay offline, silent send), Anti-Delete with `[Deleted]` badge (separate private/group and channel caches), Edit History (before & after cached text), Forward without sender name, Hide phone number in drawer, Force call relay (IP protection), Allow screenshots (`FLAG_SECURE`), Save & forward protected content, Hide sponsored ads, and Hide Stories.
-     - **Harmless UX tools:** Clean URLs (strips `utm_*`, `fbclid`, `igsh`, `si`, etc. on send & open), EXIF photo metadata stripping, Custom message filters, Quick translate (draft & latest incoming message) with built-in language selector (`ar`/`fr`/`en`+), Zalgo text cleaner, Built-in calculator (`=2+2`), Complete Locked Chat protection (blocking overlay, chat-list preview & notification hiding, auto re-lock on background), Searchable/filterable Edit & Deleted History with copy-old-text and auto size cap, Verified action confirmations (call, voice note, sticker), JSON Settings Backup & Restore, and HTTPS Release Update Checker.
-4. Compiles with upstream's own `./gradlew` (`arm64-v8a` default or `all`), signs the APK, cleans up temporary secret files via `if: always()`, and uploads `dist/SerGram-release.apk`.
+**All SerGram features are organized under:**
 
-## Important Notice on Telegram Terms
+`Settings → SerGram Settings`
 
-Features that alter read receipts, typing status, self-destructing/deleted messages, protected content flags, or official sponsored messages are **disabled (OFF) by default**. Enabling them is entirely opt-in and may conflict with Telegram's API/user Terms of Service.
+Every category lives in its own dedicated page with instant search, making it fast and effortless to personalize how you message.
 
-## Configured Repository Secrets
+## Features
 
-Only your 6 existing GitHub Secrets are used (key alias is auto-detected via `keytool`):
+SerGram focuses on practical privacy, protection, and comfort features built for daily use.
 
-| Secret | Purpose |
-| --- | --- |
-| `KEYSTORE_BASE64` | Base64-encoded release signing keystore |
-| `KEYSTORE_PASSWORD` | Password for the keystore |
-| `KEY_PASSWORD` | Password for the signing key |
-| `GOOGLE_SERVICES_JSON` | Raw or Base64-encoded `google-services.json` |
-| `TELEGRAM_API_ID` | Numeric API ID from `my.telegram.org` |
-| `TELEGRAM_API_HASH` | API hash from `my.telegram.org` |
+### Privacy & Ghost Mode
+
+- **Ghost Mode** — Control read receipts, typing and recording indicators, online status, and silent sending from one place, with manual read-once support when you choose.
+- **Deleted Message History** — Preserve deleted messages and label them clearly, with separate tracking for private chats, groups, and channels.
+- **Message Edit History** — View the original text before edits with search, filtering, one-tap copy, and quick translation.
+- **Anonymity Controls** — Hide your phone number in your profile, remove photo EXIF metadata before sending, and route calls through private relay servers to help hide your IP address.
+- **Protected Chats & Screen Lock** — Lock sensitive chats behind your device PIN or biometrics, hide previews in the chat list, mask notifications on the lock screen, and automatically re-lock chats when leaving the app.
+
+### Restrictions & Content Controls
+
+- **Protected Content Controls** — Copy, save, and forward content from restricted chats and channels.
+- **Allow Screenshots** — Capture screenshots where normally blocked.
+- **Forward Without Quote** — Forward messages and media directly without attaching the original sender header.
+- **Cleaner Feed** — Optional toggles to hide sponsored ads and the Stories bar.
+
+### Chats & Smart Tools
+
+- **Clean Links** — Automatically remove tracking parameters (`utm_*`, `fbclid`, `igsh`, `si`, and more) when opening or sending links.
+- **Custom Message Filters** — Automatically hide, blur, or remove messages containing unwanted words or promotions.
+- **Quick Translator** — Translate message drafts and incoming messages into your chosen language (Arabic, French, English, Spanish, Turkish, Russian, Ukrainian).
+- **Built-in Calculator** — Type expressions like `=2+2` and send to evaluate them instantly.
+- **Distorted Text Cleanup** — Automatically tidy excessive glitch and combining characters.
+- **Action Confirmations** — Optional confirmation dialogs before placing calls, sending voice notes, or sending stickers.
+
+### Interface & System
+
+- **Modern Settings Hub** — Rounded multi-page settings interface with instant search and compact display options.
+- **Backup & Restore** — Export and restore your preferences, filters, language, and locked chat list anytime in JSON format.
+- **History Management** — Searchable, filterable history viewer with automatic storage limits and one-tap clearing.
+
+---
+
+## Updates & Releases
+
+SerGram publishes announcements and updates through its official Telegram channel and distributes releases on GitHub.
+
+<div align="center">
+
+### Stay up to date
+
+[![Telegram Channel](https://img.shields.io/badge/Telegram-Updates-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/SeerGram)
+[![GitHub Releases](https://img.shields.io/badge/GitHub-Download-181717?style=for-the-badge&logo=github)](https://github.com/sersegmd/SerGram/releases)
+
+</div>
+
+The official update channel shares:
+
+- New application releases.
+- Feature highlights and changelogs.
+- Privacy and stability improvements.
+- Project announcements.
+
+### In-App Updates
+
+SerGram includes a built-in update checker right inside the app.
+
+Navigate to:
+
+`Settings → SerGram Settings → About → Updates`
+
+From there you can:
+
+1. Enable or disable automatic update checks.
+2. Check immediately for the latest published release.
+3. Open the release page directly when a newer version is available.
+
+---
+
+## Getting Started
+
+1. Download the latest APK from [**GitHub Releases**](https://github.com/sersegmd/SerGram/releases).
+2. Install SerGram on your Android device.
+3. Sign in to your account and open **`Settings → SerGram Settings`**.
+4. Choose your preferred privacy, chat, media, and interface options.
+
+> Optional privacy and content overrides are turned **off by default** so you stay in full control of what you enable.
+
+---
+
+## Credits & Developer
+
+- **Developer:** **Serseg Mohamed Djihad**
+- **Updates Channel:** [@SeerGram](https://t.me/SeerGram)
+- **Repository:** [sersegmd/SerGram](https://github.com/sersegmd/SerGram)
+
+---
+
+## License
+
+SerGram is distributed under the **MIT License** for its original code and features.
+
+The SerGram name, logo, and visual identity remain the property of the project author. Please review the [LICENSE](LICENSE) file for details.
+
+---
+
+<div align="center">
+
+<img src="assets/sergram-logo.png" alt="SerGram" width="64" />
+
+### Built for users who want more.
+
+**SerGram** — An independent Telegram experience.
+
+[GitHub](https://github.com/sersegmd/SerGram) · [Releases](https://github.com/sersegmd/SerGram/releases) · [Telegram](https://t.me/SeerGram)
+
+<sub>© SerGram. Independently developed by Serseg Mohamed Djihad. Not an official Telegram product.</sub>
+
+</div>

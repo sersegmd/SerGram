@@ -10,19 +10,29 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ReplacementSpan;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -58,9 +68,15 @@ public final class SerGramConfig {
 
     private static final String PREFS_NAME = "sergram_prefs";
     private static final String RELEASES_API = "https://api.github.com/repos/sersegmd/SerGram/releases/latest";
+    public static final String APP_VERSION_LABEL = "13.4.6 (7421)";
+    public static final String DEVELOPER_NAME = "Serseg Mohamed Djihad";
+    public static final String CHANNEL_HANDLE = "@SeerGram";
+    public static final String CHANNEL_URL = "https://t.me/SeerGram";
+    public static final String GITHUB_LABEL = "sersegmd/SerGram";
+    public static final String GITHUB_URL = "https://github.com/sersegmd/SerGram";
     private static final int MAX_HISTORY_ITEMS = 200;
-    private static final int MAX_REVISIONS_PER_MSG = 5;
-    private static final int MAX_HISTORY_CHARS = 180_000;
+    private static final int MAX_REVISIONS_PER_MSG = 20;
+    private static final int MAX_HISTORY_CHARS = 240_000;
     public static final int REQ_UNLOCK_CHAT = 991020;
 
     // Ghost Mode (OFF by default to protect account & API ID)
@@ -69,6 +85,8 @@ public final class SerGramConfig {
     public static final String KEY_HIDE_TYPING = "hide_typing";
     public static final String KEY_HIDE_ONLINE = "hide_online";
     public static final String KEY_SEND_SILENT_GHOST = "send_silent_ghost";
+    public static final String KEY_GHOST_HEADER_BADGE = "ghost_header_badge";
+    public static final String KEY_SHOW_ACCOUNT_INFO = "show_account_info";
 
     // Privacy overrides (ToS-sensitive overrides default to OFF)
     public static final String KEY_ANTI_DELETE = "anti_delete";
@@ -101,6 +119,18 @@ public final class SerGramConfig {
     public static final String KEY_CONFIRM_CALL = "confirm_call";
     public static final String KEY_CONFIRM_VOICE = "confirm_voice";
     public static final String KEY_CONFIRM_STICKER = "confirm_sticker";
+
+    // Interface, chats, media, updates & system preferences
+    public static final String KEY_AUTO_CHECK_UPDATES = "auto_check_updates";
+    public static final String KEY_LAST_UPDATE_CHECK = "last_update_check";
+    public static final String KEY_COMPACT_SETTINGS = "compact_settings";
+    public static final String KEY_SMOOTH_TRANSITIONS = "smooth_transitions";
+    public static final String KEY_EXTERNAL_LINKS = "external_links";
+    public static final String KEY_PREVIEW_POLL_RESULTS = "preview_poll_results";
+    public static final String KEY_PRESERVE_QUOTES = "preserve_quotes";
+    public static final String KEY_QUICK_REACTIONS = "quick_reactions";
+    public static final String KEY_CLEAN_MEDIA_UPLOAD = "clean_media_upload";
+    public static final String KEY_AUTO_LIMIT_HISTORY = "auto_limit_history";
 
     public static final String[] TRANSLATE_LANG_CODES = {"ar", "fr", "en", "es", "tr", "ru", "uk"};
     public static final String[] TRANSLATE_LANG_LABELS = {
@@ -140,7 +170,18 @@ public final class SerGramConfig {
         KEY_CLEAN_URLS,
         KEY_CONFIRM_CALL,
         KEY_CONFIRM_VOICE,
-        KEY_CONFIRM_STICKER
+        KEY_CONFIRM_STICKER,
+        KEY_AUTO_CHECK_UPDATES,
+        KEY_COMPACT_SETTINGS,
+        KEY_SMOOTH_TRANSITIONS,
+        KEY_EXTERNAL_LINKS,
+        KEY_PREVIEW_POLL_RESULTS,
+        KEY_PRESERVE_QUOTES,
+        KEY_QUICK_REACTIONS,
+        KEY_CLEAN_MEDIA_UPLOAD,
+        KEY_AUTO_LIMIT_HISTORY,
+        KEY_GHOST_HEADER_BADGE,
+        KEY_SHOW_ACCOUNT_INFO
     };
 
     private static final Set<String> TRACKING_PARAMS = new HashSet<>(Arrays.asList(
@@ -303,6 +344,8 @@ public final class SerGramConfig {
     public static boolean shouldHideTyping() { return isGhostMode() && getBool(KEY_HIDE_TYPING, false); }
     public static boolean shouldHideOnline() { return isGhostMode() && getBool(KEY_HIDE_ONLINE, false); }
     public static boolean shouldSendSilent() { return isGhostMode() && getBool(KEY_SEND_SILENT_GHOST, false); }
+    public static boolean shouldShowGhostHeaderBadge() { return getBool(KEY_GHOST_HEADER_BADGE, true); }
+    public static boolean shouldShowAccountInfo() { return getBool(KEY_SHOW_ACCOUNT_INFO, true); }
     public static boolean shouldKeepDeleted() { return getBool(KEY_ANTI_DELETE, false); }
     public static boolean shouldShowDeletedBadge() { return shouldKeepDeleted() && getBool(KEY_DELETED_BADGE, false); }
     public static boolean shouldTrackEdits() { return getBool(KEY_TRACK_EDITS, false); }
@@ -655,15 +698,18 @@ public final class SerGramConfig {
             if (revisions == null) {
                 revisions = new JSONArray();
             }
+            String safeNew = newText != null ? newText : "";
             if (revisions.length() > 0) {
                 JSONObject last = revisions.optJSONObject(revisions.length() - 1);
-                if (last != null && previousText.equals(last.optString("old"))) {
+                if (last != null
+                    && previousText.equals(last.optString("old"))
+                    && safeNew.equals(last.optString("new"))) {
                     return;
                 }
             }
             JSONObject entry = new JSONObject();
             entry.put("old", previousText);
-            entry.put("new", newText != null ? newText : "");
+            entry.put("new", safeNew);
             entry.put("ts", System.currentTimeMillis());
             revisions.put(entry);
             while (revisions.length() > MAX_REVISIONS_PER_MSG) {
@@ -766,6 +812,484 @@ public final class SerGramConfig {
         setString(KEY_DELETED_CHANNEL_IDS, "[]");
         setString(KEY_DELETED_PRIVATE_IDS, "[]");
         setString(KEY_EDIT_HISTORY, "{}");
+    }
+
+    public static JSONArray getEditRevisions(long dialogId, int msgId) {
+        if (msgId <= 0) {
+            return new JSONArray();
+        }
+        try {
+            JSONObject root = new JSONObject(getString(KEY_EDIT_HISTORY, "{}"));
+            JSONArray arr = root.optJSONArray(dialogId + ":" + msgId);
+            return arr != null ? arr : new JSONArray();
+        } catch (Throwable ignored) {
+            return new JSONArray();
+        }
+    }
+
+    public static int getEditRevisionCount(long dialogId, int msgId) {
+        return getEditRevisions(dialogId, msgId).length();
+    }
+
+    private static int dpPx(Context ctx, float dp) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, ctx.getResources().getDisplayMetrics()));
+    }
+
+    private static LinearLayout makeDarkDialogCard(Context ctx, String headerLabel, int accentColor) {
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int pad = dpPx(ctx, 12);
+        card.setPadding(pad, dpPx(ctx, 10), pad, dpPx(ctx, 10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF1A222E);
+        bg.setCornerRadius(dpPx(ctx, 12));
+        bg.setStroke(dpPx(ctx, 1), (accentColor & 0x00FFFFFF) | 0x40000000);
+        card.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        lp.bottomMargin = dpPx(ctx, 8);
+        card.setLayoutParams(lp);
+        if (!TextUtils.isEmpty(headerLabel)) {
+            TextView h = new TextView(ctx);
+            h.setText(headerLabel);
+            h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            h.setTypeface(null, Typeface.BOLD);
+            h.setTextColor(accentColor);
+            h.setPadding(0, 0, 0, dpPx(ctx, 6));
+            card.addView(h);
+        }
+        return card;
+    }
+
+    private static void addCopyableText(LinearLayout parent, Context ctx, String label, String text, int textColor) {
+        if (!TextUtils.isEmpty(label)) {
+            TextView lbl = new TextView(ctx);
+            lbl.setText(label);
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            lbl.setTextColor(0xFF8FA0B5);
+            lbl.setPadding(0, dpPx(ctx, 2), 0, dpPx(ctx, 2));
+            parent.addView(lbl);
+        }
+        TextView body = new TextView(ctx);
+        body.setText(TextUtils.isEmpty(text) ? "(empty)" : text);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        body.setTextColor(textColor);
+        body.setTextIsSelectable(true);
+        body.setPadding(0, 0, 0, dpPx(ctx, 4));
+        if (!TextUtils.isEmpty(text)) {
+            body.setOnClickListener(v -> copyToClipboard(ctx, text));
+        }
+        parent.addView(body);
+    }
+
+    public static void showMessageEditHistoryDialog(Activity activity, long dialogId, int msgId, String currentText, int editDateSec) {
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        try {
+            JSONArray revisions = getEditRevisions(dialogId, msgId);
+            SimpleDateFormat fmt = new SimpleDateFormat("dd MMM yyyy · HH:mm:ss", Locale.US);
+
+            ScrollView scroll = new ScrollView(activity);
+            scroll.setBackgroundColor(0xFF101620);
+            LinearLayout root = new LinearLayout(activity);
+            root.setOrientation(LinearLayout.VERTICAL);
+            int outer = dpPx(activity, 14);
+            root.setPadding(outer, outer, outer, dpPx(activity, 6));
+            scroll.addView(root);
+
+            if (revisions.length() == 0) {
+                String infoText = editDateSec > 0
+                    ? ("Edited on " + fmt.format(new Date(editDateSec * 1000L)) + ".\nPrevious versions were not saved yet. Enable \"Track edit history\" in SerGram Settings to keep all future edits.")
+                    : "No saved edits found for this message yet.";
+                LinearLayout infoCard = makeDarkDialogCard(activity, "Edit Info", 0xFF64B5F6);
+                addCopyableText(infoCard, activity, null, infoText, 0xFFD4DEE8);
+                root.addView(infoCard);
+                if (!TextUtils.isEmpty(currentText)) {
+                    LinearLayout curCard = makeDarkDialogCard(activity, "Current message", 0xFF81C784);
+                    addCopyableText(curCard, activity, null, currentText, 0xFFFFFFFF);
+                    root.addView(curCard);
+                }
+            } else {
+                TextView hint = new TextView(activity);
+                hint.setText("Tap any text block to copy it. Showing " + revisions.length() + " recorded edit(s).");
+                hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                hint.setTextColor(0xFF8FA0B5);
+                hint.setPadding(0, 0, 0, dpPx(activity, 10));
+                root.addView(hint);
+
+                String firstOld = revisions.optJSONObject(0) != null ? revisions.optJSONObject(0).optString("old", "") : "";
+                LinearLayout origCard = makeDarkDialogCard(activity, "Original message (before edits)", 0xFFFFB74D);
+                addCopyableText(origCard, activity, null, firstOld, 0xFFFFF3E0);
+                root.addView(origCard);
+
+                for (int i = 0; i < revisions.length(); i++) {
+                    JSONObject item = revisions.optJSONObject(i);
+                    if (item == null) {
+                        continue;
+                    }
+                    String oldT = item.optString("old", "");
+                    String newT = item.optString("new", "");
+                    long ts = item.optLong("ts", 0L);
+                    String when = ts > 0L ? fmt.format(new Date(ts)) : "Unknown time";
+                    LinearLayout card = makeDarkDialogCard(activity, "Edit #" + (i + 1) + " · " + when, 0xFF64B5F6);
+                    addCopyableText(card, activity, "Before:", oldT, 0xFFEF9A9A);
+                    addCopyableText(card, activity, "After:", newT, 0xFFA5D6A7);
+                    root.addView(card);
+                }
+
+                if (!TextUtils.isEmpty(currentText)) {
+                    LinearLayout curCard = makeDarkDialogCard(activity, "Current version", 0xFF4FC3F7);
+                    addCopyableText(curCard, activity, null, currentText, 0xFFFFFFFF);
+                    root.addView(curCard);
+                }
+            }
+
+            final String copyTarget = !TextUtils.isEmpty(currentText)
+                ? currentText
+                : (revisions.length() > 0 && revisions.optJSONObject(0) != null ? revisions.optJSONObject(0).optString("old", "") : "");
+
+            AlertDialog.Builder builder = new AlertDialog.Builder(activity)
+                .setTitle(revisions.length() > 0 ? ("Edit History (" + revisions.length() + ")") : "Edited Message")
+                .setView(scroll)
+                .setPositiveButton("Close", null);
+            if (!TextUtils.isEmpty(copyTarget)) {
+                builder.setNeutralButton("Copy current", (d, w) -> copyToClipboard(activity, copyTarget));
+            }
+            if (revisions.length() > 0) {
+                final String origText = revisions.optJSONObject(0) != null ? revisions.optJSONObject(0).optString("old", "") : "";
+                if (!TextUtils.isEmpty(origText)) {
+                    builder.setNegativeButton("Copy original", (d, w) -> copyToClipboard(activity, origText));
+                }
+            }
+            builder.show();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void showDeletedMessageDialog(Activity activity, String text, boolean isChannel, long dialogId, int msgId) {
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        try {
+            LinearLayout root = new LinearLayout(activity);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setBackgroundColor(0xFF101620);
+            int pad = dpPx(activity, 14);
+            root.setPadding(pad, pad, pad, dpPx(activity, 6));
+
+            LinearLayout card = makeDarkDialogCard(activity, "DEL · Preserved locally", 0xFFEF5350);
+            String scope = isChannel ? "Channel / Supergroup" : "Private chat / Basic group";
+            addCopyableText(card, activity, "Source:", scope + " · Message #" + msgId, 0xFFCFD8DC);
+            if (!TextUtils.isEmpty(text)) {
+                addCopyableText(card, activity, "Message content:", text, 0xFFFFFFFF);
+            }
+            root.addView(card);
+
+            AlertDialog.Builder b = new AlertDialog.Builder(activity)
+                .setTitle("Deleted Message")
+                .setView(root)
+                .setPositiveButton("Close", null);
+            if (!TextUtils.isEmpty(text)) {
+                b.setNeutralButton("Copy text", (d, w) -> copyToClipboard(activity, text));
+            }
+            b.show();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- Ghost header indicator & Profile account info ----
+
+    public static CharSequence decorateChatTitle(CharSequence title) {
+        if (title == null || !isGhostMode() || !shouldShowGhostHeaderBadge()) {
+            return title;
+        }
+        String raw = title.toString();
+        if (raw.isEmpty() || raw.contains("👻")) {
+            return title;
+        }
+        return raw + " 👻";
+    }
+
+    private static final long[] ID_MILESTONES = {
+        1L, 1_000_000L, 10_000_000L, 50_000_000L, 100_000_000L,
+        200_000_000L, 300_000_000L, 450_000_000L, 600_000_000L,
+        800_000_000L, 1_000_000_000L, 1_400_000_000L, 1_800_000_000L,
+        2_100_000_000L, 5_000_000_000L, 5_800_000_000L, 6_500_000_000L,
+        7_200_000_000L, 8_000_000_000L
+    };
+
+    private static final long[] DATE_MILESTONES_MS = {
+        1376438400000L, // 2013-08-14
+        1383264000000L, // 2013-11-01
+        1391212800000L, // 2014-02-01
+        1406851200000L, // 2014-08-01
+        1420070400000L, // 2015-01-01
+        1454284800000L, // 2016-02-01
+        1480550400000L, // 2016-12-01
+        1509494400000L, // 2017-11-01
+        1530403200000L, // 2018-07-01
+        1554076800000L, // 2019-04-01
+        1575158400000L, // 2019-12-01
+        1598918400000L, // 2020-09-01
+        1619827200000L, // 2021-05-01
+        1635724800000L, // 2021-11-01
+        1640995200000L, // 2022-01-01
+        1672531200000L, // 2023-01-01
+        1696118400000L, // 2023-10-01
+        1719792000000L, // 2024-07-01
+        1751328000000L  // 2025-07-01
+    };
+
+    public static String estimateAccountCreationDate(long userId) {
+        if (userId <= 0L) {
+            return "Unknown";
+        }
+        long estMs;
+        if (userId <= ID_MILESTONES[0]) {
+            estMs = DATE_MILESTONES_MS[0];
+        } else if (userId >= ID_MILESTONES[ID_MILESTONES.length - 1]) {
+            estMs = DATE_MILESTONES_MS[DATE_MILESTONES_MS.length - 1];
+        } else {
+            estMs = DATE_MILESTONES_MS[DATE_MILESTONES_MS.length - 1];
+            for (int i = 0; i < ID_MILESTONES.length - 1; i++) {
+                long loId = ID_MILESTONES[i];
+                long hiId = ID_MILESTONES[i + 1];
+                if (userId >= loId && userId <= hiId) {
+                    double frac = (double) (userId - loId) / (double) (hiId - loId);
+                    estMs = DATE_MILESTONES_MS[i] + (long) (frac * (DATE_MILESTONES_MS[i + 1] - DATE_MILESTONES_MS[i]));
+                    break;
+                }
+            }
+        }
+        try {
+            SimpleDateFormat fmt = new SimpleDateFormat("dd MMMM yyyy", Locale.US);
+            return fmt.format(new Date(estMs));
+        } catch (Throwable ignored) {
+            return "Unknown";
+        }
+    }
+
+    public static String detectCountryFromPhone(String phone) {
+        if (TextUtils.isEmpty(phone)) {
+            return "";
+        }
+        String digits = phone.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) {
+            return "";
+        }
+        // Longest prefix match (3 digits -> 2 digits -> 1 digit)
+        if (digits.length() >= 3) {
+            String p3 = digits.substring(0, 3);
+            switch (p3) {
+                case "212": return "🇲🇦 Morocco";
+                case "213": return "🇩🇿 Algeria";
+                case "216": return "🇹🇳 Tunisia";
+                case "218": return "🇱🇾 Libya";
+                case "220": return "🇬🇲 Gambia";
+                case "221": return "🇸🇳 Senegal";
+                case "222": return "🇲🇷 Mauritania";
+                case "223": return "🇲🇱 Mali";
+                case "224": return "🇬🇳 Guinea";
+                case "225": return "🇨🇮 Côte d'Ivoire";
+                case "226": return "🇧🇫 Burkina Faso";
+                case "227": return "🇳🇪 Niger";
+                case "228": return "🇹🇬 Togo";
+                case "229": return "🇧🇯 Benin";
+                case "230": return "🇲🇺 Mauritius";
+                case "231": return "🇱🇷 Liberia";
+                case "232": return "🇸🇱 Sierra Leone";
+                case "233": return "🇬🇭 Ghana";
+                case "234": return "🇳🇬 Nigeria";
+                case "235": return "🇹🇩 Chad";
+                case "236": return "🇨🇫 Central African Republic";
+                case "237": return "🇨🇲 Cameroon";
+                case "240": return "🇬🇶 Equatorial Guinea";
+                case "241": return "🇬🇦 Gabon";
+                case "242": return "🇨🇬 Congo";
+                case "243": return "🇨🇩 DR Congo";
+                case "244": return "🇦🇴 Angola";
+                case "249": return "🇸🇩 Sudan";
+                case "250": return "🇷🇼 Rwanda";
+                case "251": return "🇪🇹 Ethiopia";
+                case "252": return "🇸🇴 Somalia";
+                case "253": return "🇩🇯 Djibouti";
+                case "254": return "🇰🇪 Kenya";
+                case "255": return "🇹🇿 Tanzania";
+                case "256": return "🇺🇬 Uganda";
+                case "260": return "🇿🇲 Zambia";
+                case "263": return "🇿🇼 Zimbabwe";
+                case "351": return "🇵🇹 Portugal";
+                case "352": return "🇱🇺 Luxembourg";
+                case "353": return "🇮🇪 Ireland";
+                case "354": return "🇮🇸 Iceland";
+                case "355": return "🇦🇱 Albania";
+                case "356": return "🇲🇹 Malta";
+                case "357": return "🇨🇾 Cyprus";
+                case "358": return "🇫🇮 Finland";
+                case "359": return "🇧🇬 Bulgaria";
+                case "370": return "🇱🇹 Lithuania";
+                case "371": return "🇱🇻 Latvia";
+                case "372": return "🇪🇪 Estonia";
+                case "373": return "🇲🇩 Moldova";
+                case "374": return "🇦🇲 Armenia";
+                case "375": return "🇧🇾 Belarus";
+                case "380": return "🇺🇦 Ukraine";
+                case "381": return "🇷🇸 Serbia";
+                case "385": return "🇭🇷 Croatia";
+                case "386": return "🇸🇮 Slovenia";
+                case "387": return "🇧🇦 Bosnia";
+                case "420": return "🇨🇿 Czechia";
+                case "421": return "🇸🇰 Slovakia";
+                case "591": return "🇧🇴 Bolivia";
+                case "593": return "🇪🇨 Ecuador";
+                case "595": return "🇵🇾 Paraguay";
+                case "598": return "🇺🇾 Uruguay";
+                case "852": return "🇭🇰 Hong Kong";
+                case "855": return "🇰🇭 Cambodia";
+                case "880": return "🇧🇩 Bangladesh";
+                case "886": return "🇹🇼 Taiwan";
+                case "888": return "🌐 Anonymous (Fragment)";
+                case "961": return "🇱🇧 Lebanon";
+                case "962": return "🇯🇴 Jordan";
+                case "963": return "🇸🇾 Syria";
+                case "964": return "🇮🇶 Iraq";
+                case "965": return "🇰🇼 Kuwait";
+                case "966": return "🇸🇦 Saudi Arabia";
+                case "967": return "🇾🇪 Yemen";
+                case "968": return "🇴🇲 Oman";
+                case "970": return "🇵🇸 Palestine";
+                case "971": return "🇦🇪 United Arab Emirates";
+                case "972": return "🇮🇱 Israel";
+                case "973": return "🇧🇭 Bahrain";
+                case "974": return "🇶🇦 Qatar";
+                case "977": return "🇳🇵 Nepal";
+                case "992": return "🇹🇯 Tajikistan";
+                case "994": return "🇦🇿 Azerbaijan";
+                case "995": return "🇬🇪 Georgia";
+                case "996": return "🇰🇬 Kyrgyzstan";
+                case "998": return "🇺🇿 Uzbekistan";
+                default: break;
+            }
+        }
+        if (digits.length() >= 2) {
+            String p2 = digits.substring(0, 2);
+            switch (p2) {
+                case "20": return "🇪🇬 Egypt";
+                case "27": return "🇿🇦 South Africa";
+                case "30": return "🇬🇷 Greece";
+                case "31": return "🇳🇱 Netherlands";
+                case "32": return "🇧🇪 Belgium";
+                case "33": return "🇫🇷 France";
+                case "34": return "🇪🇸 Spain";
+                case "36": return "🇭🇺 Hungary";
+                case "39": return "🇮🇹 Italy";
+                case "40": return "🇷🇴 Romania";
+                case "41": return "🇨🇭 Switzerland";
+                case "43": return "🇦🇹 Austria";
+                case "44": return "🇬🇧 United Kingdom";
+                case "45": return "🇩🇰 Denmark";
+                case "46": return "🇸🇪 Sweden";
+                case "47": return "🇳🇴 Norway";
+                case "48": return "🇵🇱 Poland";
+                case "49": return "🇩🇪 Germany";
+                case "51": return "🇵🇪 Peru";
+                case "52": return "🇲🇽 Mexico";
+                case "53": return "🇨🇺 Cuba";
+                case "54": return "🇦🇷 Argentina";
+                case "55": return "🇧🇷 Brazil";
+                case "56": return "🇨🇱 Chile";
+                case "57": return "🇨🇴 Colombia";
+                case "58": return "🇻🇪 Venezuela";
+                case "60": return "🇲🇾 Malaysia";
+                case "61": return "🇦🇺 Australia";
+                case "62": return "🇮🇩 Indonesia";
+                case "63": return "🇵🇭 Philippines";
+                case "64": return "🇳🇿 New Zealand";
+                case "65": return "🇸🇬 Singapore";
+                case "66": return "🇹🇭 Thailand";
+                case "81": return "🇯🇵 Japan";
+                case "82": return "🇰🇷 South Korea";
+                case "84": return "🇻🇳 Vietnam";
+                case "86": return "🇨🇳 China";
+                case "90": return "🇹🇷 Turkey";
+                case "91": return "🇮🇳 India";
+                case "92": return "🇵🇰 Pakistan";
+                case "93": return "🇦🇫 Afghanistan";
+                case "94": return "🇱🇰 Sri Lanka";
+                case "98": return "🇮🇷 Iran";
+                default: break;
+            }
+        }
+        String p1 = digits.substring(0, 1);
+        if ("1".equals(p1)) {
+            return "🇺🇸/🇨🇦 North America";
+        }
+        if ("7".equals(p1)) {
+            return "🇷🇺/🇰🇿 Russia / Kazakhstan";
+        }
+        return "";
+    }
+
+    public static String formatProfileInfoTitle(long userId) {
+        return "ID: " + userId;
+    }
+
+    public static String formatProfileInfoSubtitle(long userId, String phone) {
+        String date = estimateAccountCreationDate(userId);
+        String country = detectCountryFromPhone(phone);
+        if (!country.isEmpty()) {
+            return "Created (Est.): " + date + " · " + country;
+        }
+        return "Created (Est.): " + date;
+    }
+
+    public static void showAccountInfoDialog(Activity activity, long userId, String phone) {
+        if (activity == null || activity.isFinishing() || userId <= 0L) {
+            return;
+        }
+        try {
+            String date = estimateAccountCreationDate(userId);
+            String country = detectCountryFromPhone(phone);
+            String countryDisplay = !country.isEmpty() ? country : "Not available (phone number hidden)";
+
+            LinearLayout root = new LinearLayout(activity);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setBackgroundColor(0xFF101620);
+            int pad = dpPx(activity, 14);
+            root.setPadding(pad, pad, pad, dpPx(activity, 6));
+
+            LinearLayout idCard = makeDarkDialogCard(activity, "Account ID", 0xFF64B5F6);
+            addCopyableText(idCard, activity, null, String.valueOf(userId), 0xFFFFFFFF);
+            root.addView(idCard);
+
+            LinearLayout dateCard = makeDarkDialogCard(activity, "Created (Estimated)", 0xFF81C784);
+            addCopyableText(dateCard, activity, null, date, 0xFFFFFFFF);
+            TextView note = new TextView(activity);
+            note.setText("Estimated from account ID range. Tap any value to copy.");
+            note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            note.setTextColor(0xFF8FA0B5);
+            dateCard.addView(note);
+            root.addView(dateCard);
+
+            LinearLayout countryCard = makeDarkDialogCard(activity, "Country", 0xFFFFB74D);
+            addCopyableText(countryCard, activity, null, countryDisplay, !country.isEmpty() ? 0xFFFFFFFF : 0xFF9EABB8);
+            root.addView(countryCard);
+
+            String summary = "ID: " + userId + "\nCreated (Est.): " + date
+                + (!country.isEmpty() ? "\nCountry: " + country : "");
+
+            new AlertDialog.Builder(activity)
+                .setTitle("Account Information")
+                .setView(root)
+                .setPositiveButton("Close", null)
+                .setNeutralButton("Copy ID", (d, w) -> copyToClipboard(activity, String.valueOf(userId)))
+                .setNegativeButton("Copy All", (d, w) -> copyToClipboard(activity, summary))
+                .show();
+        } catch (Throwable ignored) {
+        }
     }
 
     // ---- Backup & Restore (JSON) ----
@@ -881,7 +1405,55 @@ public final class SerGramConfig {
     }
 
     public static String formatPhoneIfAllowed(String formattedPhone) {
-        return shouldHidePhone() ? "Hidden" : formattedPhone;
+        return shouldHidePhone() ? "Mobile hidden" : formattedPhone;
+    }
+
+    public static void resetAllSettings() {
+        try {
+            prefs().edit().clear().apply();
+            deletedChannelCache.clear();
+            deletedPrivateCache.clear();
+            unlockedSessionChats.clear();
+            deletedLoaded = false;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String getLastUpdateCheckLabel() {
+        long ts = 0L;
+        try {
+            ts = prefs().getLong(KEY_LAST_UPDATE_CHECK, 0L);
+        } catch (Throwable ignored) {
+        }
+        if (ts <= 0L) {
+            return "Not checked yet";
+        }
+        try {
+            SimpleDateFormat fmt = new SimpleDateFormat("MMM d · HH:mm:ss", Locale.US);
+            return "Last checked: " + fmt.format(new Date(ts));
+        } catch (Throwable ignored) {
+            return "Checked recently";
+        }
+    }
+
+    public static void markUpdateCheckedNow() {
+        try {
+            prefs().edit().putLong(KEY_LAST_UPDATE_CHECK, System.currentTimeMillis()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void openExternalUrl(Context context, String url) {
+        if (context == null || TextUtils.isEmpty(url)) {
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (Throwable ignored) {
+            Toast.makeText(context, "Could not open link", Toast.LENGTH_SHORT).show();
+        }
     }
 
     public static void stripJpegExif(String filePath) {
@@ -1187,6 +1759,7 @@ public final class SerGramConfig {
         if (activity == null) {
             return;
         }
+        markUpdateCheckedNow();
         Toast.makeText(activity, "Checking for updates...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             String latestTag = null;
@@ -1290,6 +1863,98 @@ public final class SerGramConfig {
             result = "[Deleted] " + result;
         }
         return result;
+    }
+
+    public static CharSequence formatMessageText(long dialogId, int msgId, boolean isChannel, CharSequence raw) {
+        if (raw == null || raw.length() == 0) {
+            return raw;
+        }
+        CharSequence result = raw;
+        String plain = raw.toString();
+        String transformed = plain;
+        if (isZalgoEnabled()) {
+            transformed = cleanZalgo(transformed);
+        }
+        if (areFiltersEnabled()) {
+            transformed = applyFilters(transformed);
+        }
+        if (!plain.equals(transformed)) {
+            result = transformed;
+        }
+        if (shouldShowDeletedBadge() && isMessageDeleted(dialogId, msgId, isChannel)) {
+            String cur = result.toString();
+            if (!cur.startsWith("🗑 Deleted") && !cur.startsWith("Deleted ") && !cur.startsWith("[Deleted]")) {
+                SpannableStringBuilder ssb = new SpannableStringBuilder();
+                String badgeText = "🗑 Deleted";
+                ssb.append(badgeText);
+                ssb.setSpan(new DeletedBadgeSpan(), 0, badgeText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.append("  ");
+                ssb.append(result);
+                return ssb;
+            }
+        }
+        return result;
+    }
+
+    private static final class DeletedBadgeSpan extends ReplacementSpan {
+        private static final int BG_COLOR = 0x33EF5350;
+        private static final int BORDER_COLOR = 0x88EF5350;
+        private static final int TEXT_COLOR = 0xFFEF5350;
+        private final RectF rect = new RectF();
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+            float origSize = paint.getTextSize();
+            Typeface origTf = paint.getTypeface();
+            paint.setTextSize(origSize * 0.82f);
+            paint.setTypeface(Typeface.create(origTf, Typeface.BOLD));
+            float padX = origSize * 0.36f;
+            int width = Math.round(paint.measureText(text, start, end) + padX * 2f + origSize * 0.14f);
+            paint.setTextSize(origSize);
+            paint.setTypeface(origTf);
+            return width;
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, Paint paint) {
+            float origSize = paint.getTextSize();
+            int origColor = paint.getColor();
+            Paint.Style origStyle = paint.getStyle();
+            float origStroke = paint.getStrokeWidth();
+            Typeface origTf = paint.getTypeface();
+
+            float badgeSize = origSize * 0.82f;
+            paint.setTextSize(badgeSize);
+            paint.setTypeface(Typeface.create(origTf, Typeface.BOLD));
+            Paint.FontMetrics fm = paint.getFontMetrics();
+            float textWidth = paint.measureText(text, start, end);
+            float padX = origSize * 0.36f;
+            float padY = origSize * 0.12f;
+            float centerY = y + (fm.ascent + fm.descent) * 0.5f;
+            float halfH = (fm.descent - fm.ascent) * 0.5f + padY;
+            float radius = halfH;
+
+            rect.set(x, centerY - halfH, x + textWidth + padX * 2f, centerY + halfH);
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(BG_COLOR);
+            canvas.drawRoundRect(rect, radius, radius, paint);
+
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, origSize * 0.055f));
+            paint.setColor(BORDER_COLOR);
+            canvas.drawRoundRect(rect, radius, radius, paint);
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(TEXT_COLOR);
+            canvas.drawText(text, start, end, x + padX, centerY - (fm.ascent + fm.descent) * 0.5f, paint);
+
+            paint.setTextSize(origSize);
+            paint.setColor(origColor);
+            paint.setStyle(origStyle);
+            paint.setStrokeWidth(origStroke);
+            paint.setTypeface(origTf);
+        }
     }
 
     public static String cleanZalgo(String input) {
