@@ -70,6 +70,8 @@ public final class SerGramConfig {
     private static final String RELEASES_API = "https://api.github.com/repos/sersegmd/SerGram/releases/latest";
     public static final String APP_VERSION_LABEL = "13.4.6 (7421)";
     public static final String DEVELOPER_NAME = "Serseg Mohamed Djihad";
+    public static final String CONTACT_HANDLE = "@V_SH90";
+    public static final String CONTACT_URL = "https://t.me/V_SH90";
     public static final String CHANNEL_HANDLE = "@SeerGram";
     public static final String CHANNEL_URL = "https://t.me/SeerGram";
     public static final String GITHUB_LABEL = "sersegmd/SerGram";
@@ -77,6 +79,10 @@ public final class SerGramConfig {
     private static final int MAX_HISTORY_ITEMS = 200;
     private static final int MAX_REVISIONS_PER_MSG = 20;
     private static final int MAX_HISTORY_CHARS = 240_000;
+    private static final int MAX_HISTORY_ITEMS_EXT = 600;
+    private static final int MAX_REVISIONS_PER_MSG_EXT = 40;
+    private static final int MAX_HISTORY_CHARS_EXT = 600_000;
+    private static final long AUTO_UPDATE_INTERVAL_MS = 24L * 60L * 60L * 1000L;
     public static final int REQ_UNLOCK_CHAT = 991020;
 
     // Ghost Mode (OFF by default to protect account & API ID)
@@ -117,19 +123,14 @@ public final class SerGramConfig {
 
     // Verified action confirmations
     public static final String KEY_CONFIRM_CALL = "confirm_call";
-    public static final String KEY_CONFIRM_VOICE = "confirm_voice";
     public static final String KEY_CONFIRM_STICKER = "confirm_sticker";
 
-    // Interface, chats, media, updates & system preferences
+    // Interface, Premium, links, updates & system preferences (100% wired)
+    public static final String KEY_HIDE_PREMIUM = "hide_premium";
     public static final String KEY_AUTO_CHECK_UPDATES = "auto_check_updates";
     public static final String KEY_LAST_UPDATE_CHECK = "last_update_check";
     public static final String KEY_COMPACT_SETTINGS = "compact_settings";
-    public static final String KEY_SMOOTH_TRANSITIONS = "smooth_transitions";
     public static final String KEY_EXTERNAL_LINKS = "external_links";
-    public static final String KEY_PREVIEW_POLL_RESULTS = "preview_poll_results";
-    public static final String KEY_PRESERVE_QUOTES = "preserve_quotes";
-    public static final String KEY_QUICK_REACTIONS = "quick_reactions";
-    public static final String KEY_CLEAN_MEDIA_UPLOAD = "clean_media_upload";
     public static final String KEY_AUTO_LIMIT_HISTORY = "auto_limit_history";
 
     public static final String[] TRANSLATE_LANG_CODES = {"ar", "fr", "en", "es", "tr", "ru", "uk"};
@@ -162,6 +163,7 @@ public final class SerGramConfig {
         KEY_HIDE_LOCKED_PREVIEW,
         KEY_HIDE_LOCKED_NOTIF,
         KEY_BLOCK_SPONSORED,
+        KEY_HIDE_PREMIUM,
         KEY_FILTERS_ENABLED,
         KEY_QUICK_TRANSLATE,
         KEY_HIDE_STORIES,
@@ -169,16 +171,10 @@ public final class SerGramConfig {
         KEY_CALCULATOR,
         KEY_CLEAN_URLS,
         KEY_CONFIRM_CALL,
-        KEY_CONFIRM_VOICE,
         KEY_CONFIRM_STICKER,
         KEY_AUTO_CHECK_UPDATES,
         KEY_COMPACT_SETTINGS,
-        KEY_SMOOTH_TRANSITIONS,
         KEY_EXTERNAL_LINKS,
-        KEY_PREVIEW_POLL_RESULTS,
-        KEY_PRESERVE_QUOTES,
-        KEY_QUICK_REACTIONS,
-        KEY_CLEAN_MEDIA_UPLOAD,
         KEY_AUTO_LIMIT_HISTORY,
         KEY_GHOST_HEADER_BADGE,
         KEY_SHOW_ACCOUNT_INFO
@@ -196,6 +192,7 @@ public final class SerGramConfig {
 
     private static final String KEY_DELETED_CHANNEL_IDS = "deleted_ch_ids_json";
     private static final String KEY_DELETED_PRIVATE_IDS = "deleted_pm_ids_json";
+    private static final String KEY_DELETED_SNIPPETS = "deleted_msg_snippets_json";
     private static final String KEY_EDIT_HISTORY = "edit_history_json";
     private static final String KEY_LOCKED_CHATS = "locked_chats_set";
     private static final String LOCK_OVERLAY_TAG = "sergram_lock_overlay";
@@ -215,7 +212,6 @@ public final class SerGramConfig {
     private static volatile WeakReference<Activity> currentActivityRef = new WeakReference<>(null);
 
     private static final AtomicBoolean bypassCallOnce = new AtomicBoolean(false);
-    private static final AtomicBoolean bypassVoiceOnce = new AtomicBoolean(false);
     private static final AtomicBoolean bypassStickerOnce = new AtomicBoolean(false);
 
     public static final class HistoryEntry {
@@ -367,33 +363,54 @@ public final class SerGramConfig {
     public static boolean isCalculatorEnabled() { return getBool(KEY_CALCULATOR, true); }
     public static boolean shouldCleanUrls() { return getBool(KEY_CLEAN_URLS, true); }
     public static boolean shouldConfirmCall() { return getBool(KEY_CONFIRM_CALL, false); }
-    public static boolean shouldConfirmVoice() { return getBool(KEY_CONFIRM_VOICE, false); }
     public static boolean shouldConfirmSticker() { return getBool(KEY_CONFIRM_STICKER, false); }
+    public static boolean shouldHidePremium() { return getBool(KEY_HIDE_PREMIUM, false); }
+    public static boolean shouldOpenLinksExternally() { return getBool(KEY_EXTERNAL_LINKS, false); }
+    public static boolean shouldAutoLimitHistory() { return getBool(KEY_AUTO_LIMIT_HISTORY, true); }
+    public static boolean shouldAutoCheckUpdates() { return getBool(KEY_AUTO_CHECK_UPDATES, true); }
+
+    public static boolean toggleGhostMode() {
+        boolean next = !isGhostMode();
+        setBool(KEY_GHOST_MODE, next);
+        return next;
+    }
+
+    public static void updateGhostMenuItem(org.telegram.ui.ActionBar.ActionBarMenuItem item) {
+        if (item == null) {
+            return;
+        }
+        try {
+            boolean on = isGhostMode();
+            android.widget.ImageView iv = item.getIconView();
+            if (iv != null) {
+                iv.setAlpha(on ? 1.0f : 0.62f);
+                if (on) {
+                    iv.setColorFilter(0xFF4FC3F7, android.graphics.PorterDuff.Mode.SRC_IN);
+                } else {
+                    iv.clearColorFilter();
+                }
+            }
+            item.setContentDescription(on ? "Ghost Mode ON (tap to disable)" : "Ghost Mode OFF (tap to enable)");
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static int maxHistoryItems() {
+        return shouldAutoLimitHistory() ? MAX_HISTORY_ITEMS : MAX_HISTORY_ITEMS_EXT;
+    }
+
+    private static int maxRevisionsPerMsg() {
+        return shouldAutoLimitHistory() ? MAX_REVISIONS_PER_MSG : MAX_REVISIONS_PER_MSG_EXT;
+    }
+
+    private static int maxHistoryChars() {
+        return shouldAutoLimitHistory() ? MAX_HISTORY_CHARS : MAX_HISTORY_CHARS_EXT;
+    }
 
     public static void grantCallBypass() { bypassCallOnce.set(true); }
     public static boolean consumeCallBypass() { return bypassCallOnce.getAndSet(false); }
-    public static void grantVoiceBypass() { bypassVoiceOnce.set(true); }
-    public static boolean consumeVoiceBypass() { return bypassVoiceOnce.getAndSet(false); }
     public static void grantStickerBypass() { bypassStickerOnce.set(true); }
     public static boolean consumeStickerBypass() { return bypassStickerOnce.getAndSet(false); }
-
-    public static boolean isVoiceSendParams(String path, TLRPC.Document document) {
-        if (!TextUtils.isEmpty(path)) {
-            String lower = path.toLowerCase(Locale.US);
-            if (lower.endsWith(".ogg") || lower.endsWith(".oga") || lower.endsWith(".opus")) {
-                return true;
-            }
-        }
-        if (document != null && document.attributes != null) {
-            for (int i = 0; i < document.attributes.size(); i++) {
-                TLRPC.DocumentAttribute attr = document.attributes.get(i);
-                if (attr instanceof TLRPC.TL_documentAttributeAudio && ((TLRPC.TL_documentAttributeAudio) attr).voice) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
 
     public static boolean isStickerSendParams(TLRPC.Document document) {
         if (document != null && document.attributes != null) {
@@ -406,29 +423,13 @@ public final class SerGramConfig {
         return false;
     }
 
-    public static boolean maybeConfirmSend(boolean isVoice, boolean isSticker, Runnable resendAction) {
+    public static boolean maybeConfirmSend(boolean isSticker, Runnable resendAction) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             return false;
         }
         Activity activity = getForegroundActivity();
         if (activity == null || activity.isFinishing()) {
             return false;
-        }
-        if (isVoice && shouldConfirmVoice()) {
-            if (consumeVoiceBypass()) {
-                return false;
-            }
-            showConfirmDialog(
-                activity,
-                "Send voice message?",
-                "Confirm before sending this voice note.",
-                "Send",
-                () -> {
-                    grantVoiceBypass();
-                    resendAction.run();
-                }
-            );
-            return true;
         }
         if (isSticker && shouldConfirmSticker()) {
             if (consumeStickerBypass()) {
@@ -617,18 +618,64 @@ public final class SerGramConfig {
         }
     }
 
+    private static void saveDeletedSnippet(String snippetKey, String text) {
+        if (TextUtils.isEmpty(snippetKey)) {
+            return;
+        }
+        try {
+            JSONObject root = new JSONObject(getString(KEY_DELETED_SNIPPETS, "{}"));
+            JSONObject obj = root.optJSONObject(snippetKey);
+            if (obj == null) {
+                obj = new JSONObject();
+            }
+            if (!TextUtils.isEmpty(text)) {
+                String trimmed = text.length() > 1500 ? text.substring(0, 1500) : text;
+                obj.put("text", trimmed);
+            }
+            if (!obj.has("ts") || obj.optLong("ts", 0L) <= 0L) {
+                obj.put("ts", System.currentTimeMillis());
+            }
+            root.put(snippetKey, obj);
+            int maxItems = maxHistoryItems() * 2;
+            while (root.length() > maxItems) {
+                Iterator<String> it = root.keys();
+                if (it.hasNext()) {
+                    root.remove(it.next());
+                } else {
+                    break;
+                }
+            }
+            setString(KEY_DELETED_SNIPPETS, root.toString());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static JSONObject loadDeletedSnippets() {
+        try {
+            return new JSONObject(getString(KEY_DELETED_SNIPPETS, "{}"));
+        } catch (Throwable ignored) {
+            return new JSONObject();
+        }
+    }
+
     public static void markChannelMessageDeleted(long channelDialogId, int msgId) {
+        markChannelMessageDeleted(channelDialogId, msgId, null);
+    }
+
+    public static void markChannelMessageDeleted(long channelDialogId, int msgId, String text) {
         if (!shouldKeepDeleted() || msgId <= 0 || channelDialogId == 0L) {
             return;
         }
         ensureDeletedLoaded();
         long normalized = channelDialogId > 0 ? -channelDialogId : channelDialogId;
         String key = normalized + ":" + msgId;
-        if (deletedChannelCache.add(key)) {
+        boolean added = deletedChannelCache.add(key);
+        if (added) {
             try {
+                int cap = maxHistoryItems();
                 List<String> list = new ArrayList<>(deletedChannelCache);
-                if (list.size() > MAX_HISTORY_ITEMS) {
-                    list = list.subList(list.size() - MAX_HISTORY_ITEMS, list.size());
+                if (list.size() > cap) {
+                    list = list.subList(list.size() - cap, list.size());
                     deletedChannelCache.clear();
                     deletedChannelCache.addAll(list);
                 }
@@ -640,18 +687,27 @@ public final class SerGramConfig {
             } catch (Throwable ignored) {
             }
         }
+        if (added || !TextUtils.isEmpty(text)) {
+            saveDeletedSnippet("ch:" + key, text);
+        }
     }
 
     public static void markPrivateMessageDeleted(int msgId) {
+        markPrivateMessageDeleted(msgId, null);
+    }
+
+    public static void markPrivateMessageDeleted(int msgId, String text) {
         if (!shouldKeepDeleted() || msgId <= 0) {
             return;
         }
         ensureDeletedLoaded();
-        if (deletedPrivateCache.add(msgId)) {
+        boolean added = deletedPrivateCache.add(msgId);
+        if (added) {
             try {
+                int cap = maxHistoryItems();
                 List<Integer> list = new ArrayList<>(deletedPrivateCache);
-                if (list.size() > MAX_HISTORY_ITEMS) {
-                    list = list.subList(list.size() - MAX_HISTORY_ITEMS, list.size());
+                if (list.size() > cap) {
+                    list = list.subList(list.size() - cap, list.size());
                     deletedPrivateCache.clear();
                     deletedPrivateCache.addAll(list);
                 }
@@ -662,6 +718,9 @@ public final class SerGramConfig {
                 setString(KEY_DELETED_PRIVATE_IDS, arr.toString());
             } catch (Throwable ignored) {
             }
+        }
+        if (added || !TextUtils.isEmpty(text)) {
+            saveDeletedSnippet("pm:" + msgId, text);
         }
     }
 
@@ -712,11 +771,13 @@ public final class SerGramConfig {
             entry.put("new", safeNew);
             entry.put("ts", System.currentTimeMillis());
             revisions.put(entry);
-            while (revisions.length() > MAX_REVISIONS_PER_MSG) {
+            int maxRevs = maxRevisionsPerMsg();
+            while (revisions.length() > maxRevs) {
                 revisions.remove(0);
             }
             root.put(key, revisions);
-            while (root.length() > MAX_HISTORY_ITEMS) {
+            int maxItems = maxHistoryItems();
+            while (root.length() > maxItems) {
                 Iterator<String> it = root.keys();
                 if (it.hasNext()) {
                     root.remove(it.next());
@@ -725,7 +786,8 @@ public final class SerGramConfig {
                 }
             }
             String serialized = root.toString();
-            while (serialized.length() > MAX_HISTORY_CHARS && root.length() > 0) {
+            int maxChars = maxHistoryChars();
+            while (serialized.length() > maxChars && root.length() > 0) {
                 Iterator<String> it = root.keys();
                 if (it.hasNext()) {
                     root.remove(it.next());
@@ -772,29 +834,41 @@ public final class SerGramConfig {
         }
         Collections.sort(out, (a, b) -> Long.compare(b.timestamp, a.timestamp));
         ensureDeletedLoaded();
+        JSONObject snippets = loadDeletedSnippets();
         for (String key : deletedChannelCache) {
+            JSONObject snip = snippets.optJSONObject("ch:" + key);
+            long ts = snip != null ? snip.optLong("ts", 0L) : 0L;
+            String savedText = snip != null ? snip.optString("text", "") : "";
+            String when = ts > 0L ? (" · " + fmt.format(new Date(ts))) : "";
+            String body = !savedText.isEmpty() ? savedText : ("Message deleted in channel #" + key);
             out.add(new HistoryEntry(
                 HistoryEntry.TYPE_DELETED_CHANNEL,
                 key,
-                0L,
+                ts,
+                savedText,
                 "",
-                "",
-                "Deleted (channel) · #" + key,
-                "Message deleted in channel #" + key
+                "Deleted (channel) · #" + key + when,
+                body
             ));
         }
         for (Integer msgId : deletedPrivateCache) {
             String k = String.valueOf(msgId);
+            JSONObject snip = snippets.optJSONObject("pm:" + k);
+            long ts = snip != null ? snip.optLong("ts", 0L) : 0L;
+            String savedText = snip != null ? snip.optString("text", "") : "";
+            String when = ts > 0L ? (" · " + fmt.format(new Date(ts))) : "";
+            String body = !savedText.isEmpty() ? savedText : ("Message #" + msgId + " deleted in private chat or basic group");
             out.add(new HistoryEntry(
                 HistoryEntry.TYPE_DELETED_PRIVATE,
                 k,
-                0L,
+                ts,
+                savedText,
                 "",
-                "",
-                "Deleted (chat/group) · msg #" + msgId,
-                "Message #" + msgId + " deleted in private chat or basic group"
+                "Deleted (chat/group) · msg #" + msgId + when,
+                body
             ));
         }
+        Collections.sort(out, (a, b) -> Long.compare(b.timestamp, a.timestamp));
         return out;
     }
 
@@ -811,6 +885,7 @@ public final class SerGramConfig {
         deletedPrivateCache.clear();
         setString(KEY_DELETED_CHANNEL_IDS, "[]");
         setString(KEY_DELETED_PRIVATE_IDS, "[]");
+        setString(KEY_DELETED_SNIPPETS, "{}");
         setString(KEY_EDIT_HISTORY, "{}");
     }
 
@@ -876,6 +951,7 @@ public final class SerGramConfig {
         body.setText(TextUtils.isEmpty(text) ? "(empty)" : text);
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         body.setTextColor(textColor);
+        body.setTextDirection(View.TEXT_DIRECTION_ANY_RTL);
         body.setTextIsSelectable(true);
         body.setPadding(0, 0, 0, dpPx(ctx, 4));
         if (!TextUtils.isEmpty(text)) {
@@ -974,6 +1050,13 @@ public final class SerGramConfig {
             return;
         }
         try {
+            long normalized = dialogId > 0 ? -dialogId : dialogId;
+            String snippetKey = isChannel ? ("ch:" + normalized + ":" + msgId) : ("pm:" + msgId);
+            JSONObject snip = loadDeletedSnippets().optJSONObject(snippetKey);
+            String savedText = snip != null ? snip.optString("text", "") : "";
+            long delTs = snip != null ? snip.optLong("ts", 0L) : 0L;
+            String finalText = !TextUtils.isEmpty(text) ? text : savedText;
+
             LinearLayout root = new LinearLayout(activity);
             root.setOrientation(LinearLayout.VERTICAL);
             root.setBackgroundColor(0xFF101620);
@@ -983,8 +1066,12 @@ public final class SerGramConfig {
             LinearLayout card = makeDarkDialogCard(activity, "DEL · Preserved locally", 0xFFEF5350);
             String scope = isChannel ? "Channel / Supergroup" : "Private chat / Basic group";
             addCopyableText(card, activity, "Source:", scope + " · Message #" + msgId, 0xFFCFD8DC);
-            if (!TextUtils.isEmpty(text)) {
-                addCopyableText(card, activity, "Message content:", text, 0xFFFFFFFF);
+            if (delTs > 0L) {
+                SimpleDateFormat fmt = new SimpleDateFormat("dd MMM yyyy · HH:mm:ss", Locale.US);
+                addCopyableText(card, activity, "Deleted at:", fmt.format(new Date(delTs)), 0xFFEF9A9A);
+            }
+            if (!TextUtils.isEmpty(finalText)) {
+                addCopyableText(card, activity, "Message content:", finalText, 0xFFFFFFFF);
             }
             root.addView(card);
 
@@ -992,8 +1079,213 @@ public final class SerGramConfig {
                 .setTitle("Deleted Message")
                 .setView(root)
                 .setPositiveButton("Close", null);
-            if (!TextUtils.isEmpty(text)) {
-                b.setNeutralButton("Copy text", (d, w) -> copyToClipboard(activity, text));
+            if (!TextUtils.isEmpty(finalText)) {
+                b.setNeutralButton("Copy text", (d, w) -> copyToClipboard(activity, finalText));
+            }
+            b.show();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String describeMessageMedia(TLRPC.Message msg) {
+        if (msg == null || msg.media == null || msg.media instanceof TLRPC.TL_messageMediaEmpty) {
+            return "Text message";
+        }
+        TLRPC.MessageMedia m = msg.media;
+        if (m instanceof TLRPC.TL_messageMediaPhoto) {
+            TLRPC.TL_messageMediaPhoto mp = (TLRPC.TL_messageMediaPhoto) m;
+            if (mp.photo instanceof TLRPC.TL_photo && ((TLRPC.TL_photo) mp.photo).sizes != null) {
+                int bestW = 0, bestH = 0, bestSize = 0;
+                for (TLRPC.PhotoSize ps : ((TLRPC.TL_photo) mp.photo).sizes) {
+                    if (ps != null && ps.w * ps.h > bestW * bestH) {
+                        bestW = ps.w;
+                        bestH = ps.h;
+                        bestSize = ps.size;
+                    }
+                }
+                if (bestW > 0 && bestH > 0) {
+                    String extra = bestSize > 0 ? (" · " + formatFileSize(bestSize)) : "";
+                    return "Photo (" + bestW + "×" + bestH + extra + ")";
+                }
+            }
+            return "Photo";
+        }
+        if (m instanceof TLRPC.TL_messageMediaDocument) {
+            TLRPC.TL_messageMediaDocument md = (TLRPC.TL_messageMediaDocument) m;
+            if (md.document instanceof TLRPC.TL_document) {
+                TLRPC.TL_document doc = (TLRPC.TL_document) md.document;
+                String label = "File";
+                String fileName = "";
+                int duration = 0;
+                int w = 0, h = 0;
+                if (doc.attributes != null) {
+                    for (TLRPC.DocumentAttribute a : doc.attributes) {
+                        if (a instanceof TLRPC.TL_documentAttributeFilename) {
+                            fileName = ((TLRPC.TL_documentAttributeFilename) a).file_name;
+                        } else if (a instanceof TLRPC.TL_documentAttributeVideo) {
+                            TLRPC.TL_documentAttributeVideo v = (TLRPC.TL_documentAttributeVideo) a;
+                            label = v.round_message ? "Video note" : "Video";
+                            duration = (int) Math.round(v.duration);
+                            w = v.w;
+                            h = v.h;
+                        } else if (a instanceof TLRPC.TL_documentAttributeAudio) {
+                            TLRPC.TL_documentAttributeAudio au = (TLRPC.TL_documentAttributeAudio) a;
+                            label = au.voice ? "Voice message" : "Audio";
+                            duration = (int) Math.round(au.duration);
+                        } else if (a instanceof TLRPC.TL_documentAttributeSticker) {
+                            label = "Sticker";
+                        } else if (a instanceof TLRPC.TL_documentAttributeAnimated) {
+                            label = "GIF / Animation";
+                        }
+                    }
+                }
+                StringBuilder sb = new StringBuilder(label);
+                if (!TextUtils.isEmpty(fileName)) {
+                    sb.append(" · ").append(fileName);
+                }
+                if (w > 0 && h > 0) {
+                    sb.append(" · ").append(w).append("×").append(h);
+                }
+                if (duration > 0) {
+                    sb.append(" · ").append(duration / 60).append(String.format(Locale.US, ":%02d", duration % 60));
+                }
+                if (doc.size > 0) {
+                    sb.append(" · ").append(formatFileSize(doc.size));
+                }
+                return sb.toString();
+            }
+            return "Document";
+        }
+        if (m instanceof TLRPC.TL_messageMediaGeo || m instanceof TLRPC.TL_messageMediaGeoLive || m instanceof TLRPC.TL_messageMediaVenue) {
+            return "Location";
+        }
+        if (m instanceof TLRPC.TL_messageMediaContact) {
+            return "Contact";
+        }
+        if (m instanceof TLRPC.TL_messageMediaPoll) {
+            return "Poll";
+        }
+        if (m instanceof TLRPC.TL_messageMediaWebPage) {
+            return "Web link preview";
+        }
+        if (m instanceof TLRPC.TL_messageMediaDice) {
+            return "Animated emoji / Dice";
+        }
+        return "Media attachment";
+    }
+
+    private static String formatFileSize(long bytes) {
+        if (bytes < 1024L) {
+            return bytes + " B";
+        }
+        if (bytes < 1024L * 1024L) {
+            return String.format(Locale.US, "%.1f KB", bytes / 1024.0);
+        }
+        return String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    public static String buildMessageLink(long dialogId, int msgId, boolean isChannel, String publicUsername) {
+        if (msgId <= 0) {
+            return "";
+        }
+        if (!TextUtils.isEmpty(publicUsername)) {
+            return "https://t.me/" + publicUsername.trim().replace("@", "") + "/" + msgId;
+        }
+        if (isChannel && dialogId < 0L) {
+            return "https://t.me/c/" + Math.abs(dialogId) + "/" + msgId;
+        }
+        return "";
+    }
+
+    public static void showMessageDetailsDialog(
+        Activity activity,
+        long dialogId,
+        int msgId,
+        long senderId,
+        String senderName,
+        TLRPC.Message msg,
+        boolean isChannel,
+        String publicUsername
+    ) {
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        try {
+            SimpleDateFormat fmt = new SimpleDateFormat("dd MMM yyyy · HH:mm:ss", Locale.US);
+            int sendSec = msg != null ? msg.date : 0;
+            int editSec = msg != null ? msg.edit_date : 0;
+            String media = describeMessageMedia(msg);
+            String link = buildMessageLink(dialogId, msgId, isChannel, publicUsername);
+            boolean deleted = isMessageDeleted(dialogId, msgId, isChannel);
+            int edits = getEditRevisionCount(dialogId, msgId);
+
+            ScrollView scroll = new ScrollView(activity);
+            scroll.setBackgroundColor(0xFF101620);
+            LinearLayout root = new LinearLayout(activity);
+            root.setOrientation(LinearLayout.VERTICAL);
+            int pad = dpPx(activity, 14);
+            root.setPadding(pad, pad, pad, dpPx(activity, 6));
+            scroll.addView(root);
+
+            LinearLayout idsCard = makeDarkDialogCard(activity, "Identifiers", 0xFF64B5F6);
+            addCopyableText(idsCard, activity, "Message ID:", String.valueOf(msgId), 0xFFFFFFFF);
+            addCopyableText(idsCard, activity, "Chat ID:", String.valueOf(dialogId), 0xFFD4DEE8);
+            if (senderId != 0L) {
+                String senderText = !TextUtils.isEmpty(senderName)
+                    ? (senderName + " (" + senderId + ")")
+                    : String.valueOf(senderId);
+                addCopyableText(idsCard, activity, "Sender:", senderText, 0xFFFFFFFF);
+            }
+            root.addView(idsCard);
+
+            LinearLayout timeCard = makeDarkDialogCard(activity, "Timestamps & Media", 0xFF81C784);
+            if (sendSec > 0) {
+                addCopyableText(timeCard, activity, "Sent:", fmt.format(new Date(sendSec * 1000L)), 0xFFFFFFFF);
+            }
+            if (editSec > 0) {
+                String eLabel = edits > 0 ? ("Edited (" + edits + " saved):") : "Last edited:";
+                addCopyableText(timeCard, activity, eLabel, fmt.format(new Date(editSec * 1000L)), 0xFFFFCC80);
+            }
+            addCopyableText(timeCard, activity, "Type:", media, 0xFFD4DEE8);
+            if (deleted) {
+                addCopyableText(timeCard, activity, "Status:", "Deleted (preserved locally)", 0xFFEF5350);
+            }
+            root.addView(timeCard);
+
+            if (!TextUtils.isEmpty(link)) {
+                LinearLayout linkCard = makeDarkDialogCard(activity, "Direct Link", 0xFFFFB74D);
+                addCopyableText(linkCard, activity, null, link, 0xFF4FC3F7);
+                root.addView(linkCard);
+            }
+
+            StringBuilder all = new StringBuilder();
+            all.append("Message ID: ").append(msgId).append("\nChat ID: ").append(dialogId);
+            if (senderId != 0L) {
+                all.append("\nSender ID: ").append(senderId);
+                if (!TextUtils.isEmpty(senderName)) {
+                    all.append(" (").append(senderName).append(")");
+                }
+            }
+            if (sendSec > 0) {
+                all.append("\nSent: ").append(fmt.format(new Date(sendSec * 1000L)));
+            }
+            if (editSec > 0) {
+                all.append("\nEdited: ").append(fmt.format(new Date(editSec * 1000L)));
+            }
+            all.append("\nType: ").append(media);
+            if (!TextUtils.isEmpty(link)) {
+                all.append("\nLink: ").append(link);
+            }
+
+            AlertDialog.Builder b = new AlertDialog.Builder(activity)
+                .setTitle("Message Details")
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .setNegativeButton("Copy All", (d, w) -> copyToClipboard(activity, all.toString()));
+            if (!TextUtils.isEmpty(link)) {
+                b.setNeutralButton("Copy Link", (d, w) -> copyToClipboard(activity, link));
+            } else {
+                b.setNeutralButton("Copy ID", (d, w) -> copyToClipboard(activity, String.valueOf(msgId)));
             }
             b.show();
         } catch (Throwable ignored) {
@@ -1755,12 +2047,33 @@ public final class SerGramConfig {
         }
     }
 
+    public static void maybeAutoCheckForUpdate(Activity activity) {
+        if (activity == null || !shouldAutoCheckUpdates()) {
+            return;
+        }
+        try {
+            long last = prefs().getLong(KEY_LAST_UPDATE_CHECK, 0L);
+            if (System.currentTimeMillis() - last < AUTO_UPDATE_INTERVAL_MS) {
+                return;
+            }
+        } catch (Throwable ignored) {
+            return;
+        }
+        checkForUpdate(activity, true);
+    }
+
     public static void checkForUpdate(Activity activity) {
+        checkForUpdate(activity, false);
+    }
+
+    public static void checkForUpdate(Activity activity, boolean silent) {
         if (activity == null) {
             return;
         }
         markUpdateCheckedNow();
-        Toast.makeText(activity, "Checking for updates...", Toast.LENGTH_SHORT).show();
+        if (!silent) {
+            Toast.makeText(activity, "Checking for updates...", Toast.LENGTH_SHORT).show();
+        }
         new Thread(() -> {
             String latestTag = null;
             String releaseUrl = null;
@@ -1805,11 +2118,15 @@ public final class SerGramConfig {
                     return;
                 }
                 if (TextUtils.isEmpty(fTag) || TextUtils.isEmpty(fUrl)) {
-                    Toast.makeText(activity, "No newer release found right now", Toast.LENGTH_SHORT).show();
+                    if (!silent) {
+                        Toast.makeText(activity, "No newer release found right now", Toast.LENGTH_SHORT).show();
+                    }
                     return;
                 }
                 if (fTag.equalsIgnoreCase(fCurrent) || fTag.equalsIgnoreCase("v" + fCurrent)) {
-                    Toast.makeText(activity, "SerGram is up to date (" + fTag + ")", Toast.LENGTH_SHORT).show();
+                    if (!silent) {
+                        Toast.makeText(activity, "SerGram is up to date (" + fTag + ")", Toast.LENGTH_SHORT).show();
+                    }
                     return;
                 }
                 new AlertDialog.Builder(activity)

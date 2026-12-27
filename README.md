@@ -12,7 +12,7 @@ Designed for users who want deeper privacy controls, cleaner chats, smarter dail
 
 <br />
 
-[**Download SerGram**](https://github.com/sersegmd/SerGram/releases) · [**What's New**](https://github.com/sersegmd/SerGram/releases) · [**Updates Channel**](https://t.me/SeerGram)
+[**Download SerGram**](https://github.com/sersegmd/SerGram/releases) · [**What's New**](WHATS_NEW.md) · [**Updates Channel**](https://t.me/SeerGram)
 
 <br />
 
@@ -63,7 +63,7 @@ SerGram focuses on practical privacy, protection, and comfort features built for
 - **Quick Translator** — Translate message drafts and incoming messages into your chosen language (Arabic, French, English, Spanish, Turkish, Russian, Ukrainian).
 - **Built-in Calculator** — Type expressions like `=2+2` and send to evaluate them instantly.
 - **Distorted Text Cleanup** — Automatically tidy excessive glitch and combining characters.
-- **Action Confirmations** — Optional confirmation dialogs before placing calls, sending voice notes, or sending stickers.
+- **Action Confirmations** — Optional confirmation dialogs before placing calls or sending stickers.
 
 ### Interface & System
 
@@ -123,6 +123,7 @@ From there you can:
 ## Credits & Developer
 
 - **Developer:** **Serseg Mohamed Djihad**
+- **Contact:** [@V_SH90](https://t.me/V_SH90)
 - **Updates Channel:** [@SeerGram](https://t.me/SeerGram)
 - **Repository:** [sersegmd/SerGram](https://github.com/sersegmd/SerGram)
 

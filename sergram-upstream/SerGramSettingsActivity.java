@@ -208,7 +208,7 @@ public class SerGramSettingsActivity extends BaseFragment {
     }
 
     private int padV() {
-        return SerGramConfig.getBool(SerGramConfig.KEY_COMPACT_SETTINGS, false) ? 10 : 13;
+        return SerGramConfig.getBool(SerGramConfig.KEY_COMPACT_SETTINGS, false) ? 8 : 13;
     }
 
     private boolean isDarkTheme() {
@@ -309,6 +309,9 @@ public class SerGramSettingsActivity extends BaseFragment {
         root.addView(column, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         rebuildContent(context);
+        if (PAGE_MAIN.equals(pageId) && getParentActivity() != null) {
+            SerGramConfig.maybeAutoCheckForUpdate(getParentActivity());
+        }
         return fragmentView;
     }
 
@@ -560,7 +563,7 @@ public class SerGramSettingsActivity extends BaseFragment {
         }
 
         LinearLayout.LayoutParams cardLp = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT);
-        cardLp.bottomMargin = dp(14);
+        cardLp.bottomMargin = dp(SerGramConfig.getBool(SerGramConfig.KEY_COMPACT_SETTINGS, false) ? 9 : 14);
         contentContainer.addView(card, cardLp);
     }
 
@@ -577,7 +580,7 @@ public class SerGramSettingsActivity extends BaseFragment {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(56));
+        row.setMinimumHeight(dp(SerGramConfig.getBool(SerGramConfig.KEY_COMPACT_SETTINGS, false) ? 46 : 56));
         row.setPadding(dp(18), dp(padV()), dp(18), dp(padV()));
 
         if (item.iconRes != 0) {
@@ -783,7 +786,6 @@ public class SerGramSettingsActivity extends BaseFragment {
         list.add(nav(R.drawable.msg_forward, "Forwarding and replies", null, null, PAGE_CH_FORWARD));
         list.add(nav(R.drawable.settings_features, "Reactions and stickers", null, null, PAGE_CH_REACTIONS));
         list.add(nav(R.drawable.msg_link, "Links, search, maps", null, null, PAGE_CH_LINKS));
-        list.add(toggle(0, "Preview poll results", null, "new", SerGramConfig.KEY_PREVIEW_POLL_RESULTS, true));
         list.add(action(R.drawable.msg_search, "Filters", "Manage hidden words and promos", "open_filters"));
         addCard(context, null, list);
     }
@@ -824,6 +826,7 @@ public class SerGramSettingsActivity extends BaseFragment {
         content.add(toggle(0, "Protected chats", "Forward, copy and save messages and media from private channels and chats where restricted.", null, SerGramConfig.KEY_BYPASS_NO_FORWARDS, false));
         content.add(toggle(0, "Allow screenshots", "Allows screenshots and screen recording in secret chats and protected channels.", null, SerGramConfig.KEY_ALLOW_SCREENSHOTS, false));
         content.add(toggle(0, "Hide sponsored ads", "Remove sponsored message banners from public channels.", null, SerGramConfig.KEY_BLOCK_SPONSORED, false));
+        content.add(toggle(0, "Hide all Premium promos", "Remove Premium upsells, gifts, and locked-feature purchase prompts from the interface.", "new", SerGramConfig.KEY_HIDE_PREMIUM, false));
         content.add(toggle(0, "Hide Stories bar", "Keep the top of your chat list clean by hiding Stories.", null, SerGramConfig.KEY_HIDE_STORIES, false));
         addCard(context, "Content Protection", content);
 
@@ -857,6 +860,7 @@ public class SerGramSettingsActivity extends BaseFragment {
 
         List<SettingItem> links = new ArrayList<>();
         links.add(valueRow(R.drawable.settings_account, "Developer", SerGramConfig.DEVELOPER_NAME, "developer_info"));
+        links.add(valueRow(R.drawable.msg_forward, "Contact developer", SerGramConfig.CONTACT_HANDLE, "open_contact"));
         links.add(valueRow(R.drawable.msg_forward, "Updates channel", SerGramConfig.CHANNEL_HANDLE, "open_channel"));
         links.add(valueRow(R.drawable.msg_link2, "GitHub", SerGramConfig.GITHUB_LABEL, "open_github"));
         addCard(context, null, links);
@@ -884,6 +888,7 @@ public class SerGramSettingsActivity extends BaseFragment {
                 items.add(toggle(0, "Hide Stories bar", "Remove Stories strip from the top of chats", null, SerGramConfig.KEY_HIDE_STORIES, false));
                 items.add(toggle(0, "Hide locked chat previews", "Mask last message text for locked chats", null, SerGramConfig.KEY_HIDE_LOCKED_PREVIEW, true));
                 items.add(toggle(0, "Hide sponsored ads", "Keep public channels free of sponsored banners", null, SerGramConfig.KEY_BLOCK_SPONSORED, false));
+                items.add(toggle(0, "Hide all Premium promos", "Hide Premium upsell banners and purchase prompts", "new", SerGramConfig.KEY_HIDE_PREMIUM, false));
                 break;
             case PAGE_IF_FOLDERS:
                 header = "Folders & Filters";
@@ -898,7 +903,7 @@ public class SerGramSettingsActivity extends BaseFragment {
             case PAGE_IF_BOTTOM_BAR:
                 header = "Navigation Bar";
                 items.add(toggle(0, "Compact settings spacing", "Show more options on screen at once", null, SerGramConfig.KEY_COMPACT_SETTINGS, false));
-                items.add(toggle(0, "Smooth transitions", "Keep gentle animations between screens", null, SerGramConfig.KEY_SMOOTH_TRANSITIONS, true));
+                items.add(toggle(0, "Hide all Premium promos", "Keep settings and menus free of Premium prompts", null, SerGramConfig.KEY_HIDE_PREMIUM, false));
                 break;
             case PAGE_IF_SIDE_MENU:
                 header = "Menu & Privacy";
@@ -920,7 +925,7 @@ public class SerGramSettingsActivity extends BaseFragment {
             case PAGE_IF_STYLE:
                 header = "Appearance";
                 items.add(toggle(0, "Compact card spacing", "Fit more rows per screen with slimmer padding", null, SerGramConfig.KEY_COMPACT_SETTINGS, false));
-                items.add(toggle(0, "Smooth transitions", "Keep fluid transitions across settings screens", null, SerGramConfig.KEY_SMOOTH_TRANSITIONS, true));
+                items.add(toggle(0, "Hide all Premium promos", "Remove Premium badges, gifts, and purchase prompts", null, SerGramConfig.KEY_HIDE_PREMIUM, false));
                 break;
             case PAGE_IF_CLEANUP:
                 header = "Cleanup";
@@ -942,7 +947,6 @@ public class SerGramSettingsActivity extends BaseFragment {
                 items.add(toggle(0, "Built-in calculator (=2+2)", "Evaluate math expressions before sending", null, SerGramConfig.KEY_CALCULATOR, true));
                 items.add(toggle(0, "Send silently in Ghost Mode", "Deliver messages without ringing the recipient", null, SerGramConfig.KEY_SEND_SILENT_GHOST, false));
                 items.add(toggle(0, "Clean outgoing links", "Remove tracking parameters before sending URLs", null, SerGramConfig.KEY_CLEAN_URLS, true));
-                items.add(toggle(0, "Confirm before voice notes", "Ask before sending recorded audio messages", null, SerGramConfig.KEY_CONFIRM_VOICE, false));
                 items.add(toggle(0, "Confirm before stickers", "Ask before sending a sticker by tap", null, SerGramConfig.KEY_CONFIRM_STICKER, false));
                 break;
             case PAGE_CH_MENUS:
@@ -955,12 +959,10 @@ public class SerGramSettingsActivity extends BaseFragment {
                 header = "Forwarding";
                 items.add(toggle(0, "Forward without sender name", "Remove the original author header when forwarding", null, SerGramConfig.KEY_FORWARD_NO_QUOTE, false));
                 items.add(toggle(0, "Save & forward protected content", "Bypass forwarding locks in restricted chats", null, SerGramConfig.KEY_BYPASS_NO_FORWARDS, false));
-                items.add(toggle(0, "Preserve quotes on reply", "Keep reply context intact when quoting", null, SerGramConfig.KEY_PRESERVE_QUOTES, true));
                 break;
             case PAGE_CH_REACTIONS:
-                header = "Reactions & Stickers";
+                header = "Stickers";
                 items.add(toggle(0, "Confirm before sending stickers", "Prevent accidental sticker taps in chats", null, SerGramConfig.KEY_CONFIRM_STICKER, false));
-                items.add(toggle(0, "Quick reactions", "Keep double-tap reactions enabled", null, SerGramConfig.KEY_QUICK_REACTIONS, true));
                 break;
             case PAGE_CH_LINKS:
                 header = "Links & Privacy";
@@ -975,14 +977,14 @@ public class SerGramSettingsActivity extends BaseFragment {
                 items.add(toggle(0, "Save protected media", "Enable saving from restricted channels and groups", null, SerGramConfig.KEY_BYPASS_NO_FORWARDS, false));
                 break;
             case PAGE_MC_CAMERA:
-                header = "Camera & Video Notes";
-                items.add(toggle(0, "Clean media metadata", "Automatically strip EXIF before sharing images", null, SerGramConfig.KEY_CLEAN_MEDIA_UPLOAD, true));
-                items.add(toggle(0, "Confirm voice & audio notes", "Prompt before sending recorded audio", null, SerGramConfig.KEY_CONFIRM_VOICE, false));
+                header = "Camera & Media Privacy";
+                items.add(toggle(0, "Remove photo metadata (EXIF)", "Automatically strip GPS and camera tags before sending JPEGs", null, SerGramConfig.KEY_STRIP_EXIF, true));
+                items.add(toggle(0, "Allow screenshots everywhere", "Allow screen captures in protected chats and media", null, SerGramConfig.KEY_ALLOW_SCREENSHOTS, false));
                 break;
             case PAGE_MC_VOICE:
                 header = "Voice & Audio";
-                items.add(toggle(0, "Confirm before sending voice notes", "Avoid accidental audio sends with one tap", null, SerGramConfig.KEY_CONFIRM_VOICE, false));
                 items.add(toggle(0, "Silent send in Ghost Mode", "Send audio messages without notification sound", null, SerGramConfig.KEY_SEND_SILENT_GHOST, false));
+                items.add(toggle(0, "Hide recording indicator", "Don't broadcast recording status while Ghost Mode is active", null, SerGramConfig.KEY_HIDE_TYPING, false));
                 break;
             case PAGE_MC_CALLS:
                 header = "Calls & IP Protection";
@@ -1057,9 +1059,8 @@ public class SerGramSettingsActivity extends BaseFragment {
                 break;
             case PAGE_SY_PERF:
                 header = "Performance";
-                items.add(toggle(0, "Auto-limit history size", "Keep saved edit history light and fast over time", null, SerGramConfig.KEY_AUTO_LIMIT_HISTORY, true));
+                items.add(toggle(0, "Auto-limit history size", "Keep saved edit & deleted history light and fast over time", null, SerGramConfig.KEY_AUTO_LIMIT_HISTORY, true));
                 items.add(toggle(0, "Compact card spacing", "Use tighter list layout for quicker browsing", null, SerGramConfig.KEY_COMPACT_SETTINGS, false));
-                items.add(toggle(0, "Smooth transitions", "Enable soft animated transitions between screens", null, SerGramConfig.KEY_SMOOTH_TRANSITIONS, true));
                 break;
 
             default:
@@ -1110,29 +1111,31 @@ public class SerGramSettingsActivity extends BaseFragment {
         all.add(toggle(0, "Protected chats", "Save and forward restricted content", null, SerGramConfig.KEY_BYPASS_NO_FORWARDS, false));
         all.add(toggle(0, "Allow screenshots", "Disable screenshot restriction", null, SerGramConfig.KEY_ALLOW_SCREENSHOTS, false));
         all.add(toggle(0, "Hide sponsored ads", "Remove channel ads", null, SerGramConfig.KEY_BLOCK_SPONSORED, false));
+        all.add(toggle(0, "Hide all Premium promos", "Remove Premium upsells and purchase prompts", "new", SerGramConfig.KEY_HIDE_PREMIUM, false));
         all.add(toggle(0, "Hide Stories bar", "Hide top Stories strip", null, SerGramConfig.KEY_HIDE_STORIES, false));
         all.add(toggle(0, "Hide phone number", "Show Mobile hidden", null, SerGramConfig.KEY_HIDE_PHONE, false));
         all.add(toggle(0, "Remove photo EXIF details", "Strip camera and GPS metadata", null, SerGramConfig.KEY_STRIP_EXIF, true));
         all.add(toggle(0, "Force private relay for calls", "Hide IP address during calls", null, SerGramConfig.KEY_FORCE_CALL_RELAY, false));
         all.add(toggle(0, "Confirm before placing calls", "Call confirmation prompt", null, SerGramConfig.KEY_CONFIRM_CALL, false));
-        all.add(toggle(0, "Confirm before voice notes", "Voice note confirmation", null, SerGramConfig.KEY_CONFIRM_VOICE, false));
         all.add(toggle(0, "Confirm before stickers", "Sticker confirmation", null, SerGramConfig.KEY_CONFIRM_STICKER, false));
         all.add(toggle(0, "Auto re-lock chats", "Re-lock in background", null, SerGramConfig.KEY_AUTO_RELOCK_CHATS, true));
         all.add(toggle(0, "Hide locked chat previews", "Hide preview in chat list", null, SerGramConfig.KEY_HIDE_LOCKED_PREVIEW, true));
         all.add(toggle(0, "Hide locked chat notifications", "Hide text on lock screen", null, SerGramConfig.KEY_HIDE_LOCKED_NOTIF, true));
         all.add(toggle(0, "Clean tracking links", "Strip utm_*, fbclid, igsh, si", null, SerGramConfig.KEY_CLEAN_URLS, true));
+        all.add(toggle(0, "Prefer external browser", "Open web links outside the in-app viewer", null, SerGramConfig.KEY_EXTERNAL_LINKS, false));
         all.add(toggle(0, "Clean distorted text", "Remove zalgo combining marks", null, SerGramConfig.KEY_ZALGO_FILTER, true));
         all.add(toggle(0, "Built-in calculator (=2+2)", "Compute math before sending", null, SerGramConfig.KEY_CALCULATOR, true));
         all.add(toggle(0, "Quick translator", "Translate drafts and messages", null, SerGramConfig.KEY_QUICK_TRANSLATE, true));
         all.add(valueRow(R.drawable.settings_language, "Target language", SerGramConfig.getTranslateLang().toUpperCase(Locale.US), "pick_lang"));
         all.add(action(R.drawable.msg_search, "Manage message filters", "Add or delete filter rules", "open_filters"));
-        all.add(toggle(0, "Preview poll results", "Preview before voting", null, SerGramConfig.KEY_PREVIEW_POLL_RESULTS, true));
+        all.add(toggle(0, "Auto-limit history size", "Keep saved history light and fast", null, SerGramConfig.KEY_AUTO_LIMIT_HISTORY, true));
         all.add(toggle(0, "Compact card spacing", "Denser settings layout", null, SerGramConfig.KEY_COMPACT_SETTINGS, false));
+        all.add(toggle(0, "Automatically check for updates", "Check GitHub releases daily", null, SerGramConfig.KEY_AUTO_CHECK_UPDATES, true));
         all.add(action(R.drawable.msg_copy, "Export backup (JSON)", "Save all settings", "export_backup"));
         all.add(action(R.drawable.msg_edit, "Restore backup (JSON)", "Import saved settings", "import_backup"));
         all.add(action(R.drawable.msg_delete, "Reset all SerGram settings", "Reset to defaults", "reset_all"));
         all.add(action(R.drawable.settings_features, "Check for updates", "Check latest SerGram release", "check_updates"));
-        all.add(nav(R.drawable.msg_info, "About", "Developer: " + SerGramConfig.DEVELOPER_NAME, null, PAGE_ABOUT));
+        all.add(nav(R.drawable.msg_info, "About", "Developer: " + SerGramConfig.DEVELOPER_NAME + " (" + SerGramConfig.CONTACT_HANDLE + ")", null, PAGE_ABOUT));
         return all;
     }
 
@@ -1183,6 +1186,9 @@ public class SerGramSettingsActivity extends BaseFragment {
                     }
                 }
                 break;
+            case "open_contact":
+                SerGramConfig.openExternalUrl(context, SerGramConfig.CONTACT_URL);
+                break;
             case "open_channel":
                 SerGramConfig.openExternalUrl(context, SerGramConfig.CHANNEL_URL);
                 break;
@@ -1192,8 +1198,9 @@ public class SerGramSettingsActivity extends BaseFragment {
             case "developer_info":
                 new AlertDialog.Builder(context)
                     .setTitle("Developer")
-                    .setMessage("SerGram is created and maintained by " + SerGramConfig.DEVELOPER_NAME + ".\n\nFollow " + SerGramConfig.CHANNEL_HANDLE + " for updates and new releases.")
+                    .setMessage("SerGram is created and maintained by " + SerGramConfig.DEVELOPER_NAME + ".\n\nContact: " + SerGramConfig.CONTACT_HANDLE + "\nUpdates: " + SerGramConfig.CHANNEL_HANDLE)
                     .setPositiveButton("Open Channel", (d, w) -> SerGramConfig.openExternalUrl(context, SerGramConfig.CHANNEL_URL))
+                    .setNeutralButton("Contact", (d, w) -> SerGramConfig.openExternalUrl(context, SerGramConfig.CONTACT_URL))
                     .setNegativeButton("Close", null)
                     .show();
                 break;
@@ -1204,13 +1211,14 @@ public class SerGramSettingsActivity extends BaseFragment {
 
     private void showWhatsNewDialog(Context context) {
         String msg = "SerGram " + SerGramConfig.APP_VERSION_LABEL + "\n\n"
-            + "• Completely redesigned multi-page Settings experience with instant search\n"
-            + "• Enhanced Ghost Mode (read receipts, typing, online status & silent send)\n"
-            + "• Separate deleted & edited message history with search, filter, and copy\n"
-            + "• Stronger locked chats: auto re-lock, hidden previews, and private alerts\n"
-            + "• Private relay mode for calls, photo EXIF cleanup, and clean tracking links\n"
-            + "• Quick translate, custom message filters, calculator, and JSON backup\n"
-            + "• Developed by " + SerGramConfig.DEVELOPER_NAME;
+            + "• Quick Ghost Mode toggle directly in the main top bar and inside chats\n"
+            + "• Message Details viewer: IDs, exact send/edit times, media info & direct link copy\n"
+            + "• Hide all Premium promos toggle to keep the interface completely clean\n"
+            + "• Improved Deleted & Edited messages with saved deleted snapshots and RTL support\n"
+            + "• Prefer external browser, tighter compact spacing & auto daily update checks\n"
+            + "• SerGram home header title and cleaner, 100% active settings menu\n"
+            + "• Voice message confirmation removed for faster sending\n"
+            + "• Direct developer contact in About: " + SerGramConfig.CONTACT_HANDLE;
         new AlertDialog.Builder(context)
             .setTitle("What's new")
             .setMessage(msg)

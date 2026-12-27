@@ -601,7 +601,7 @@ def patch_messages_controller(tg_root: Path, tracker: HookTracker) -> None:
     path = tg_root / "TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java"
     if not path.is_file():
         for name in (
-            "hide_read", "hide_typing", "block_ads", "bypass_noforwards_chat",
+            "hide_read", "hide_typing", "block_ads", "hide_premium", "bypass_noforwards_chat",
             "anti_delete_private", "anti_delete_channel",
             "track_edits_private", "track_edits_channel", "hide_online",
         ):
@@ -687,6 +687,29 @@ def patch_messages_controller(tg_root: Path, tracker: HookTracker) -> None:
         else:
             tracker.record("block_ads", "MISSED", "getSponsoredMessages signature not matched")
 
+    # Hide all Premium promos & locked-feature purchase prompts
+    if "SERGRAM_HIDE_PREMIUM_FEAT" in txt and "SERGRAM_HIDE_PREMIUM_BUY" in txt:
+        tracker.record("hide_premium", "SKIPPED", "already patched")
+    else:
+        txt, st_pf = inject_after_method_open(
+            txt,
+            r"public\s+boolean\s+premiumFeaturesBlocked\s*\(\s*\)\s*\{",
+            "if (com.sergram.SerGramConfig.shouldHidePremium()) { return true; }",
+            "SERGRAM_HIDE_PREMIUM_FEAT",
+        )
+        txt, st_pb = inject_after_method_open(
+            txt,
+            r"public\s+boolean\s+premiumPurchaseBlocked\s*\(\s*\)\s*\{",
+            "if (com.sergram.SerGramConfig.shouldHidePremium()) { return true; }",
+            "SERGRAM_HIDE_PREMIUM_BUY",
+        )
+        if st_pf in ("PATCHED", "SKIPPED") and st_pb in ("PATCHED", "SKIPPED"):
+            tracker.record("hide_premium", "PATCHED", "premiumFeaturesBlocked + premiumPurchaseBlocked")
+        elif st_pf in ("PATCHED", "SKIPPED") or st_pb in ("PATCHED", "SKIPPED"):
+            tracker.record("hide_premium", "PATCHED", f"features={st_pf}, purchase={st_pb}")
+        else:
+            tracker.record("hide_premium", "MISSED", "premium*Blocked methods not matched")
+
     # Bypass chat no-forwards restriction
     txt, st = inject_after_method_open(
         txt,
@@ -702,10 +725,18 @@ def patch_messages_controller(tg_root: Path, tracker: HookTracker) -> None:
     prefix = txt[:pua_start]
     body = txt[pua_start:]
 
+    has_flat_by_ids = bool(re.search(r"\bSparseArray\s*<\s*MessageObject\s*>\s+dialogMessagesByIds\b", orig))
+
     # Anti-delete: private chats & basic groups (account-wide sequential msg IDs)
     if "SERGRAM_ANTI_DELETE_PM" in body:
         tracker.record("anti_delete_private", "SKIPPED", "already patched")
     else:
+        pm_del_lookup = (
+            "MessageObject sgOldObj = dialogMessagesByIds.get(sgId); "
+            "if (sgOldObj != null && sgOldObj.messageOwner != null && !(sgOldObj.messageOwner.peer_id instanceof TLRPC.TL_peerChannel)) { sgOldText = sgOldObj.messageOwner.message; }"
+            if has_flat_by_ids
+            else ""
+        )
         body, n = re.subn(
             r"(else\s+)?if\s*\(\s*(baseUpdate|update)\s+instanceof\s+(TL_update|TLRPC)\.TL_updateDeleteMessages\s*\)\s*\{",
             lambda m: (
@@ -713,19 +744,25 @@ def patch_messages_controller(tg_root: Path, tracker: HookTracker) -> None:
                 "                /* SERGRAM_ANTI_DELETE_PM */\n"
                 "                if (com.sergram.SerGramConfig.shouldKeepDeleted()) {\n"
                 f"                    {m.group(3)}.TL_updateDeleteMessages sgDel = ({m.group(3)}.TL_updateDeleteMessages) {m.group(2)};\n"
-                "                    if (sgDel.messages != null) { for (int sgId : sgDel.messages) { com.sergram.SerGramConfig.markPrivateMessageDeleted(sgId); } }\n"
+                f"                    if (sgDel.messages != null) {{ for (int sgId : sgDel.messages) {{ String sgOldText = null; {pm_del_lookup} com.sergram.SerGramConfig.markPrivateMessageDeleted(sgId, sgOldText); }} }}\n"
                 "                    continue;\n"
                 "                }"
             ),
             body,
             count=1,
         )
-        tracker.record("anti_delete_private", "PATCHED" if n > 0 else "MISSED", "inside processUpdateArray" if n else "TL_updateDeleteMessages not matched")
+        tracker.record("anti_delete_private", "PATCHED" if n > 0 else "MISSED", "inside processUpdateArray + text snapshot" if (n and has_flat_by_ids) else ("inside processUpdateArray" if n else "TL_updateDeleteMessages not matched"))
 
     # Anti-delete: channels & supergroups (scoped by -channel_id)
     if "SERGRAM_ANTI_DELETE_CH" in body:
         tracker.record("anti_delete_channel", "SKIPPED", "already patched")
     else:
+        ch_del_lookup = (
+            "MessageObject sgOldObj = dialogMessagesByIds.get(sgId); "
+            "if (sgOldObj != null && sgOldObj.getDialogId() == -sgDel.channel_id && sgOldObj.messageOwner != null) { sgOldText = sgOldObj.messageOwner.message; }"
+            if has_flat_by_ids
+            else ""
+        )
         body, n = re.subn(
             r"(else\s+)?if\s*\(\s*(baseUpdate|update)\s+instanceof\s+(TL_update|TLRPC)\.TL_updateDeleteChannelMessages\s*\)\s*\{",
             lambda m: (
@@ -733,14 +770,14 @@ def patch_messages_controller(tg_root: Path, tracker: HookTracker) -> None:
                 "                /* SERGRAM_ANTI_DELETE_CH */\n"
                 "                if (com.sergram.SerGramConfig.shouldKeepDeleted()) {\n"
                 f"                    {m.group(3)}.TL_updateDeleteChannelMessages sgDel = ({m.group(3)}.TL_updateDeleteChannelMessages) {m.group(2)};\n"
-                "                    if (sgDel.messages != null) { for (int sgId : sgDel.messages) { com.sergram.SerGramConfig.markChannelMessageDeleted(-sgDel.channel_id, sgId); } }\n"
+                f"                    if (sgDel.messages != null) {{ for (int sgId : sgDel.messages) {{ String sgOldText = null; {ch_del_lookup} com.sergram.SerGramConfig.markChannelMessageDeleted(-sgDel.channel_id, sgId, sgOldText); }} }}\n"
                 "                    continue;\n"
                 "                }"
             ),
             body,
             count=1,
         )
-        tracker.record("anti_delete_channel", "PATCHED" if n > 0 else "MISSED", "inside processUpdateArray" if n else "TL_updateDeleteChannelMessages not matched")
+        tracker.record("anti_delete_channel", "PATCHED" if n > 0 else "MISSED", "inside processUpdateArray + text snapshot" if (n and has_flat_by_ids) else ("inside processUpdateArray" if n else "TL_updateDeleteChannelMessages not matched"))
 
     # Edit history tracking: read OLD cached message text BEFORE Telegram overwrites it
     pm_lookup = _detect_edit_cache_lookup(orig, is_channel=False)
@@ -843,7 +880,7 @@ def patch_messages_controller(tg_root: Path, tracker: HookTracker) -> None:
     if txt != orig:
         if not safe_write_java(path, orig, txt, "MessagesController privacy, anti-delete & edit hooks"):
             for name in (
-                "hide_read", "hide_typing", "block_ads", "bypass_noforwards_chat",
+                "hide_read", "hide_typing", "block_ads", "hide_premium", "bypass_noforwards_chat",
                 "anti_delete_private", "anti_delete_channel",
                 "track_edits_private", "track_edits_channel", "hide_online",
             ):
@@ -934,7 +971,6 @@ def patch_send_messages_helper(tg_root: Path, tracker: HookTracker) -> None:
     if not path.is_file():
         tracker.record("send_hook", "MISSED", "SendMessagesHelper.java not found")
         tracker.record("forward_no_quote", "MISSED", "SendMessagesHelper.java not found")
-        tracker.record("confirm_voice", "MISSED", "SendMessagesHelper.java not found")
         tracker.record("confirm_sticker", "MISSED", "SendMessagesHelper.java not found")
         return
     orig = path.read_text(encoding="utf-8")
@@ -964,7 +1000,6 @@ def patch_send_messages_helper(tg_root: Path, tracker: HookTracker) -> None:
             tracker.record("send_hook", "MISSED", "sendMessage(SendMessageParams) not matched")
 
     if "SERGRAM_CONFIRM_SEND" in txt:
-        tracker.record("confirm_voice", "SKIPPED", "already patched")
         tracker.record("confirm_sticker", "SKIPPED", "already patched")
     else:
         m_conf = re.search(
@@ -978,20 +1013,17 @@ def patch_send_messages_helper(tg_root: Path, tracker: HookTracker) -> None:
             txt = (
                 txt[:pos]
                 + "\n        /* SERGRAM_CONFIRM_SEND */\n"
-                + f"        if ({p} != null && (com.sergram.SerGramConfig.shouldConfirmVoice() || com.sergram.SerGramConfig.shouldConfirmSticker())) {{\n"
+                + f"        if ({p} != null && com.sergram.SerGramConfig.shouldConfirmSticker()) {{\n"
                 + f"            final SendMessageParams sgRef = {p};\n"
                 + "            if (com.sergram.SerGramConfig.maybeConfirmSend(\n"
-                + "                com.sergram.SerGramConfig.isVoiceSendParams(sgRef.path, sgRef.document),\n"
                 + "                com.sergram.SerGramConfig.isStickerSendParams(sgRef.document),\n"
                 + "                () -> sendMessage(sgRef)\n"
                 + "            )) { return; }\n"
                 + "        }\n"
                 + txt[pos:]
             )
-            tracker.record("confirm_voice", "PATCHED", f"param={p}")
             tracker.record("confirm_sticker", "PATCHED", f"param={p}")
         else:
-            tracker.record("confirm_voice", "MISSED", "sendMessage(SendMessageParams) not matched")
             tracker.record("confirm_sticker", "MISSED", "sendMessage(SendMessageParams) not matched")
 
     if "SERGRAM_FORWARD_NO_QUOTE" in txt:
@@ -1007,8 +1039,8 @@ def patch_send_messages_helper(tg_root: Path, tracker: HookTracker) -> None:
         tracker.record("forward_no_quote", "PATCHED" if n > 0 else "MISSED", f"{n} site(s)" if n else "")
 
     if txt != orig:
-        if not safe_write_java(path, orig, txt, "SendMessagesHelper silent send, EXIF, Clean URLs, calculator, confirmations & no-quote forward"):
-            for name in ("send_hook", "confirm_voice", "confirm_sticker", "forward_no_quote"):
+        if not safe_write_java(path, orig, txt, "SendMessagesHelper silent send, EXIF, Clean URLs, calculator, sticker confirm & no-quote forward"):
+            for name in ("send_hook", "confirm_sticker", "forward_no_quote"):
                 if tracker.results[name].status == "PATCHED":
                     tracker.record(name, "MISSED", "brace check reverted file")
 
@@ -1017,31 +1049,55 @@ def patch_browser_clean_urls(tg_root: Path, tracker: HookTracker) -> None:
     path = tg_root / "TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java"
     if not path.is_file():
         tracker.record("clean_urls_open", "MISSED", "Browser.java not found")
+        tracker.record("external_links_open", "MISSED", "Browser.java not found")
         return
     orig = path.read_text(encoding="utf-8")
-    if "SERGRAM_CLEAN_URLS" in orig:
-        tracker.record("clean_urls_open", "SKIPPED", "already patched")
-        return
-    m = re.search(
-        r"public\s+static\s+void\s+openUrl\s*\(\s*(?:(?:final|@[A-Za-z0-9_]+)\s+)*Context\s+\w+\s*,\s*(?:(?:final|@[A-Za-z0-9_]+)\s+)*Uri\s+(\w+)\s*,\s*boolean[^)]*\)\s*\{",
-        orig,
+    txt = orig
+
+    clean_status = "SKIPPED" if "SERGRAM_CLEAN_URLS" in txt else "MISSED"
+    ext_status = "SKIPPED" if "SERGRAM_EXTERNAL_LINKS" in txt else "MISSED"
+
+    # Prefer the core openUrl overload with allowInAppBrowser (longest signature = implementation body).
+    ext_matches = list(re.finditer(
+        r"public\s+static\s+void\s+openUrl\s*\(\s*(?:(?:final|@[A-Za-z0-9_]+)\s+)*Context\s+\w+\s*,\s*(?:(?:final|@[A-Za-z0-9_]+)\s+)*Uri\s+(\w+)\s*,[^)]*\bboolean\s+allowInAppBrowser\b[^)]*\)\s*\{",
+        txt,
         flags=re.DOTALL,
-    )
-    if not m:
-        tracker.record("clean_urls_open", "MISSED", "Browser.openUrl(Context, Uri, boolean...) not matched")
-        return
-    uri_var = m.group(1)
-    # Handle case where upstream declares `final Uri uri` by introducing a non-final check only if safe
-    param_slice = orig[m.start():m.end()]
-    if re.search(rf"\bfinal\s+Uri\s+{re.escape(uri_var)}\b", param_slice):
-        new_sig = re.sub(rf"\bfinal\s+(Uri\s+{re.escape(uri_var)})\b", r"\1", param_slice)
-        txt = orig[:m.start()] + new_sig + f"\n        /* SERGRAM_CLEAN_URLS */\n        if ({uri_var} != null) {{ {uri_var} = com.sergram.SerGramConfig.cleanUrlUri({uri_var}); }}\n" + orig[m.end():]
+    ))
+    all_matches = list(re.finditer(
+        r"public\s+static\s+void\s+openUrl\s*\(\s*(?:(?:final|@[A-Za-z0-9_]+)\s+)*Context\s+\w+\s*,\s*(?:(?:final|@[A-Za-z0-9_]+)\s+)*Uri\s+(\w+)\s*,\s*boolean[^)]*\)\s*\{",
+        txt,
+        flags=re.DOTALL,
+    ))
+    m = max(ext_matches, key=lambda mm: len(mm.group(0))) if ext_matches else (all_matches[0] if all_matches else None)
+
+    if m:
+        uri_var = m.group(1)
+        param_slice = txt[m.start():m.end()]
+        inject = ""
+        if clean_status == "MISSED":
+            if re.search(rf"\bfinal\s+Uri\s+{re.escape(uri_var)}\b", param_slice):
+                param_slice = re.sub(rf"\bfinal\s+(Uri\s+{re.escape(uri_var)})\b", r"\1", param_slice)
+            inject += f"\n        /* SERGRAM_CLEAN_URLS */\n        if ({uri_var} != null) {{ {uri_var} = com.sergram.SerGramConfig.cleanUrlUri({uri_var}); }}\n"
+            clean_status = "PATCHED"
+        if ext_status == "MISSED" and re.search(r"\bboolean\s+allowInAppBrowser\b", param_slice):
+            if re.search(r"\bfinal\s+boolean\s+allowInAppBrowser\b", param_slice):
+                param_slice = re.sub(r"\bfinal\s+(boolean\s+allowInAppBrowser)\b", r"\1", param_slice)
+            has_allow_custom = bool(re.search(r"\bboolean\s+_allowCustom\b", param_slice)) and not bool(re.search(r"\bfinal\s+boolean\s+_allowCustom\b", param_slice))
+            custom_stmt = " _allowCustom = false;" if has_allow_custom else ""
+            inject += f"        /* SERGRAM_EXTERNAL_LINKS */\n        if (com.sergram.SerGramConfig.shouldOpenLinksExternally()) {{ allowInAppBrowser = false;{custom_stmt} }}\n"
+            ext_status = "PATCHED"
+        if inject:
+            txt = txt[:m.start()] + param_slice + inject + txt[m.end():]
+            if not safe_write_java(path, orig, txt, "Browser clean tracking URLs & external browser preference"):
+                if clean_status == "PATCHED":
+                    clean_status = "MISSED"
+                if ext_status == "PATCHED":
+                    ext_status = "MISSED"
+        tracker.record("clean_urls_open", clean_status, f"param={uri_var}" if clean_status == "PATCHED" else ("already patched" if clean_status == "SKIPPED" else "brace check reverted file"))
+        tracker.record("external_links_open", ext_status, "allowInAppBrowser=false" if ext_status == "PATCHED" else ("already patched" if ext_status == "SKIPPED" else "allowInAppBrowser param not matched"))
     else:
-        txt = orig[:m.end()] + f"\n        /* SERGRAM_CLEAN_URLS */\n        if ({uri_var} != null) {{ {uri_var} = com.sergram.SerGramConfig.cleanUrlUri({uri_var}); }}\n" + orig[m.end():]
-    if safe_write_java(path, orig, txt, "Browser clean tracking URLs"):
-        tracker.record("clean_urls_open", "PATCHED", f"param={uri_var}")
-    else:
-        tracker.record("clean_urls_open", "MISSED", "brace check reverted file")
+        tracker.record("clean_urls_open", clean_status, "Browser.openUrl(Context, Uri, boolean...) not matched")
+        tracker.record("external_links_open", ext_status, "Browser.openUrl(Context, Uri, boolean...) not matched")
 
 
 def patch_dialog_cell_lock_preview(tg_root: Path, tracker: HookTracker) -> None:
@@ -1441,6 +1497,7 @@ def patch_chat_actions(tg_root: Path, tracker: HookTracker) -> None:
                 )
                 menu_block = (
                     "\n            /* SERGRAM_CHAT_ACTIONS_MENU */"
+                    '\n            headerItem.lazilyAddSubItem(991015, R.drawable.msg_silent, "Toggle Ghost Mode");'
                     '\n            headerItem.lazilyAddSubItem(991011, R.drawable.msg_info, "Mark chat read (SerGram)");'
                     '\n            headerItem.lazilyAddSubItem(991012, R.drawable.msg_settings, "Lock / Unlock chat");'
                     '\n            headerItem.lazilyAddSubItem(991013, R.drawable.msg_translate, "Quick translate draft");'
@@ -1455,6 +1512,7 @@ def patch_chat_actions(tg_root: Path, tracker: HookTracker) -> None:
                 )
                 menu_block = (
                     "\n            /* SERGRAM_CHAT_ACTIONS_MENU */"
+                    '\n            headerItem.addSubItem(991015, "Toggle Ghost Mode");'
                     '\n            headerItem.addSubItem(991011, "Mark chat read (SerGram)");'
                     '\n            headerItem.addSubItem(991012, "Lock / Unlock chat");'
                     '\n            headerItem.addSubItem(991013, "Quick translate draft");'
@@ -1465,6 +1523,7 @@ def patch_chat_actions(tg_root: Path, tracker: HookTracker) -> None:
             candidate = (
                 txt[: m_click.end()]
                 + "\n                /* SERGRAM_CHAT_ACTIONS_CLICK */\n"
+                + "                if (id == 991015) { boolean sgGhostOn = com.sergram.SerGramConfig.toggleGhostMode(); if (avatarContainer != null && (currentUser != null || currentChat != null)) { updateTitle(false); } if (getParentActivity() != null) { android.widget.Toast.makeText(getParentActivity(), sgGhostOn ? \"Ghost Mode ON 👻\" : \"Ghost Mode OFF\", android.widget.Toast.LENGTH_SHORT).show(); } return; }\n"
                 + "                if (id == 991011) { com.sergram.SerGramConfig.allowManualReadOnce(dialog_id); getMessagesController().markDialogAsRead(dialog_id, Integer.MAX_VALUE, Integer.MAX_VALUE, 0, false, 0, 0, true, 0); return; }\n"
                 + "                if (id == 991012) { boolean sgLocked = com.sergram.SerGramConfig.toggleChatLock(dialog_id); if (getParentActivity() != null) { android.widget.Toast.makeText(getParentActivity(), sgLocked ? \"Chat locked\" : \"Chat unlocked\", android.widget.Toast.LENGTH_SHORT).show(); } return; }\n"
                 + "                if (id == 991013 && getParentActivity() != null && com.sergram.SerGramConfig.isQuickTranslateEnabled()) { String sgTxt = chatActivityEnterView != null ? chatActivityEnterView.getFieldText().toString() : \"\"; com.sergram.SerGramConfig.openQuickTranslate(getParentActivity(), sgTxt); return; }"
@@ -1625,6 +1684,9 @@ def patch_chat_message_menu(tg_root: Path, tracker: HookTracker) -> None:
                 "            boolean sgIsCh = (message.messageOwner.peer_id instanceof TLRPC.TL_peerChannel);\n"
                 "            long sgDid = message.getDialogId();\n"
                 "            int sgMid = message.getId();\n"
+                '            items.add(0, "Details");\n'
+                "            options.add(0, 991032);\n"
+                "            icons.add(0, R.drawable.msg_info);\n"
                 "            if (com.sergram.SerGramConfig.isMessageDeleted(sgDid, sgMid, sgIsCh)) {\n"
                 '                items.add(0, "Deleted message info");\n'
                 "                options.add(0, 991031);\n"
@@ -1656,6 +1718,25 @@ def patch_chat_message_menu(tg_root: Path, tracker: HookTracker) -> None:
             pos = m_proc.start(3)
             inject = (
                 "/* SERGRAM_MSG_MENU_CLICK */\n"
+                f"        if ({opt_var} == 991032) {{\n"
+                "            if (selectedObject != null && selectedObject.messageOwner != null) {\n"
+                "                long sgDid = selectedObject.getDialogId();\n"
+                "                int sgMid = selectedObject.getId();\n"
+                "                long sgSenderId = selectedObject.getSenderId();\n"
+                '                String sgSenderName = "";\n'
+                "                if (sgSenderId > 0) {\n"
+                "                    TLRPC.User sgU = getMessagesController().getUser(sgSenderId);\n"
+                "                    if (sgU != null) { sgSenderName = UserObject.getUserName(sgU); }\n"
+                "                } else if (sgSenderId < 0) {\n"
+                "                    TLRPC.Chat sgC = getMessagesController().getChat(-sgSenderId);\n"
+                "                    if (sgC != null && sgC.title != null) { sgSenderName = sgC.title; }\n"
+                "                }\n"
+                "                boolean sgIsCh = (selectedObject.messageOwner.peer_id instanceof TLRPC.TL_peerChannel);\n"
+                "                String sgPubUser = currentChat != null ? ChatObject.getPublicUsername(currentChat) : null;\n"
+                "                com.sergram.SerGramConfig.showMessageDetailsDialog(getParentActivity(), sgDid, sgMid, sgSenderId, sgSenderName, selectedObject.messageOwner, sgIsCh, sgPubUser);\n"
+                "            }\n"
+                "            return;\n"
+                "        }\n"
                 f"        if ({opt_var} == 991030) {{\n"
                 '            String sgCur = selectedObject.messageOwner != null ? selectedObject.messageOwner.message : "";\n'
                 "            int sgEditDate = selectedObject.messageOwner != null ? selectedObject.messageOwner.edit_date : 0;\n"
@@ -1672,8 +1753,8 @@ def patch_chat_message_menu(tg_root: Path, tracker: HookTracker) -> None:
             txt = txt[:pos] + inject + txt[pos:]
             click_ok = True
 
-    if menu_ok and click_ok and txt != orig and safe_write_java(path, orig, txt, "ChatActivity message edit history & deleted info menu"):
-        tracker.record("msg_edit_history_menu", "PATCHED", "fillMessageMenu + processSelectedOption")
+    if menu_ok and click_ok and txt != orig and safe_write_java(path, orig, txt, "ChatActivity message details, edit history & deleted info menu"):
+        tracker.record("msg_edit_history_menu", "PATCHED", "fillMessageMenu + processSelectedOption (Details + Edit + Deleted)")
     else:
         tracker.record("msg_edit_history_menu", "MISSED", f"menu={menu_ok}, click={click_ok}")
 
@@ -1813,6 +1894,107 @@ def patch_profile_account_info(tg_root: Path, tracker: HookTracker) -> None:
         tracker.record("profile_account_info", "MISSED", f"missing={missing}" if missing else "brace check reverted file")
 
 
+def patch_dialogs_activity(tg_root: Path, tracker: HookTracker) -> None:
+    path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java"
+    if not path.is_file():
+        tracker.record("home_title_sergram", "MISSED", "DialogsActivity.java not found")
+        tracker.record("ghost_quick_toggle", "MISSED", "DialogsActivity.java not found")
+        return
+    orig = path.read_text(encoding="utf-8")
+    txt = orig
+
+    # 1) Replace Telegram logo ImageSpan with crisp "SerGram" title text
+    if "SERGRAM_HOME_TITLE" in txt:
+        tracker.record("home_title_sergram", "SKIPPED", "already patched")
+    else:
+        m_logo = re.search(
+            r"([ \t]*)logoDrawable\s*=\s*context\.getResources\(\)\.getDrawable\(R\.drawable\.telegram_logo_2\)\.mutate\(\);.*?actionBar\.setTitle\(ssb,\s*statusDrawable\);",
+            txt,
+            flags=re.DOTALL,
+        )
+        if m_logo:
+            ind = m_logo.group(1)
+            repl = (
+                f"{ind}/* SERGRAM_HOME_TITLE */\n"
+                f'{ind}SpannableStringBuilder ssb = new SpannableStringBuilder("SerGram");\n'
+                f"{ind}actionBar.setTitle(ssb, statusDrawable);"
+            )
+            txt = txt[: m_logo.start()] + repl + txt[m_logo.end() :]
+            tracker.record("home_title_sergram", "PATCHED", "replaced telegram_logo_2 ImageSpan with SerGram")
+        else:
+            tracker.record("home_title_sergram", "MISSED", "telegram_logo_2 block not matched")
+
+    # 2) Quick Ghost Mode toggle button in top action bar menu
+    if (
+        "SERGRAM_GHOST_TOGGLE_MENU" in txt
+        and "SERGRAM_GHOST_TOGGLE_CLICK" in txt
+        and "SERGRAM_GHOST_TOGGLE_RESUME" in txt
+    ):
+        tracker.record("ghost_quick_toggle", "SKIPPED", "already patched")
+    else:
+        hits = {}
+        m_field = re.search(r"([ \t]*public\s+ActionBarMenuItem\s+searchItem\s*;)", txt)
+        if m_field:
+            txt = txt[: m_field.end()] + "\n    private ActionBarMenuItem sgGhostMenuItem;" + txt[m_field.end() :]
+            hits["field"] = True
+
+        m_menu = re.search(r"([ \t]*ActionBarMenu\s+menu\s*=\s*actionBar\.createMenu\(\)\s*;)", txt)
+        if m_menu:
+            ind = re.match(r"[ \t]*", m_menu.group(1)).group(0)
+            inject = (
+                f"\n{ind}/* SERGRAM_GHOST_TOGGLE_MENU */"
+                f"\n{ind}sgGhostMenuItem = menu.addItem(991040, org.telegram.messenger.R.drawable.msg_silent);"
+                f"\n{ind}com.sergram.SerGramConfig.updateGhostMenuItem(sgGhostMenuItem);"
+            )
+            txt = txt[: m_menu.end()] + inject + txt[m_menu.end() :]
+            hits["menu"] = True
+
+        m_click = re.search(
+            r"(actionBar\.setActionBarMenuOnItemClick\s*\(\s*new\s+ActionBar\.ActionBarMenuOnItemClick\s*\(\s*\)\s*\{\s*@Override\s*public\s+void\s+onItemClick\s*\(\s*(?:final\s+)?int\s+id\s*\)\s*\{)",
+            txt,
+            flags=re.DOTALL,
+        )
+        if m_click:
+            inject = (
+                "\n                /* SERGRAM_GHOST_TOGGLE_CLICK */\n"
+                "                if (id == 991040) {\n"
+                "                    boolean sgGhostOn = com.sergram.SerGramConfig.toggleGhostMode();\n"
+                "                    com.sergram.SerGramConfig.updateGhostMenuItem(sgGhostMenuItem);\n"
+                "                    if (getParentActivity() != null) {\n"
+                '                        android.widget.Toast.makeText(getParentActivity(), sgGhostOn ? "Ghost Mode ON 👻" : "Ghost Mode OFF", android.widget.Toast.LENGTH_SHORT).show();\n'
+                "                    }\n"
+                "                    return;\n"
+                "                }\n"
+            )
+            txt = txt[: m_click.end()] + inject + txt[m_click.end() :]
+            hits["click"] = True
+
+        m_res = re.search(
+            r"(public\s+void\s+onResume\s*\(\s*\)\s*\{\s*super\.onResume\s*\(\s*\)\s*;)",
+            txt,
+        )
+        if m_res:
+            inject = (
+                "\n        /* SERGRAM_GHOST_TOGGLE_RESUME */\n"
+                "        com.sergram.SerGramConfig.updateGhostMenuItem(sgGhostMenuItem);"
+            )
+            txt = txt[: m_res.end()] + inject + txt[m_res.end() :]
+            hits["resume"] = True
+
+        req = ("field", "menu", "click", "resume")
+        if all(hits.get(k) for k in req):
+            tracker.record("ghost_quick_toggle", "PATCHED", "field + menu + click + onResume wired")
+        else:
+            missing = [k for k in req if not hits.get(k)]
+            tracker.record("ghost_quick_toggle", "MISSED", f"missing={missing}")
+
+    if txt != orig:
+        if not safe_write_java(path, orig, txt, "DialogsActivity SerGram title & quick Ghost Mode toggle"):
+            for name in ("home_title_sergram", "ghost_quick_toggle"):
+                if tracker.results[name].status == "PATCHED":
+                    tracker.record(name, "MISSED", "brace check reverted file")
+
+
 def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
     has_hide_read = tracker.is_active("hide_read")
     has_hide_typing = tracker.is_active("hide_typing")
@@ -1827,18 +2009,21 @@ def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
     has_allow_screenshots = tracker.is_active("allow_screenshots")
     has_bypass_noforwards = tracker.is_active("bypass_noforwards_chat") or tracker.is_active("bypass_noforwards_msg")
     has_block_ads = tracker.is_active("block_ads")
+    has_hide_premium = tracker.is_active("hide_premium")
     has_hide_stories = tracker.is_active("hide_stories")
     has_chat_actions = tracker.is_active("chat_actions")
     has_chat_lock = tracker.is_active("chat_lock_overlay") and tracker.is_active("launch_unlock_result")
     has_clean_urls_open = tracker.is_active("clean_urls_open")
+    has_external_links = tracker.is_active("external_links_open")
     has_lock_preview = tracker.is_active("lock_hide_preview")
     has_lock_notif = tracker.is_active("lock_hide_notif")
     has_confirm_call = tracker.is_active("confirm_call")
-    has_confirm_voice = tracker.is_active("confirm_voice")
     has_confirm_sticker = tracker.is_active("confirm_sticker")
     has_msg_edit_history_menu = tracker.is_active("msg_edit_history_menu")
     has_ghost_chat_header = tracker.is_active("ghost_chat_header")
     has_profile_account_info = tracker.is_active("profile_account_info")
+    has_home_title_sergram = tracker.is_active("home_title_sergram")
+    has_ghost_quick_toggle = tracker.is_active("ghost_quick_toggle")
 
     flags = [
         ("HAS_HIDE_READ", has_hide_read),
@@ -1854,18 +2039,21 @@ def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
         ("HAS_ALLOW_SCREENSHOTS", has_allow_screenshots),
         ("HAS_BYPASS_NOFORWARDS", has_bypass_noforwards),
         ("HAS_BLOCK_ADS", has_block_ads),
+        ("HAS_HIDE_PREMIUM", has_hide_premium),
         ("HAS_HIDE_STORIES", has_hide_stories),
         ("HAS_CHAT_ACTIONS", has_chat_actions),
         ("HAS_CHAT_LOCK", has_chat_lock),
         ("HAS_CLEAN_URLS_OPEN", has_clean_urls_open),
+        ("HAS_EXTERNAL_LINKS", has_external_links),
         ("HAS_LOCK_PREVIEW", has_lock_preview),
         ("HAS_LOCK_NOTIF", has_lock_notif),
         ("HAS_CONFIRM_CALL", has_confirm_call),
-        ("HAS_CONFIRM_VOICE", has_confirm_voice),
         ("HAS_CONFIRM_STICKER", has_confirm_sticker),
         ("HAS_MSG_EDIT_HISTORY_MENU", has_msg_edit_history_menu),
         ("HAS_GHOST_CHAT_HEADER", has_ghost_chat_header),
         ("HAS_PROFILE_ACCOUNT_INFO", has_profile_account_info),
+        ("HAS_HOME_TITLE_SERGRAM", has_home_title_sergram),
+        ("HAS_GHOST_QUICK_TOGGLE", has_ghost_quick_toggle),
     ]
     patched_count = sum(1 for _, v in flags if v)
     total_count = len(flags)
@@ -1934,6 +2122,7 @@ def main() -> int:
     patch_chat_message_menu(tg_root, tracker)
     patch_ghost_chat_header(tg_root, tracker)
     patch_profile_account_info(tg_root, tracker)
+    patch_dialogs_activity(tg_root, tracker)
     patch_settings_entry(tg_root, tracker)
 
     generate_build_features(tg_root, tracker)
