@@ -1,6 +1,6 @@
 {
   "name": "SerGram",
-  "description": "Power-user Telegram fork companion: interactive privacy hub, regex filter tester, complete FEATURES.md catalog, JS/Python plugin engine grants & scanner digests, and bilingual changelogs.",
+  "description": "Independent privacy-focused Telegram client for Android with Ghost Mode, anti-delete and edit history, locked chats, clean links, call relay protection, profile account info, and a multi-page settings hub.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

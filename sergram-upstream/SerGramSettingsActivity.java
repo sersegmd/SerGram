@@ -790,7 +790,7 @@ public class SerGramSettingsActivity extends BaseFragment {
 
     private void renderMediaCalls(Context context) {
         List<SettingItem> list = new ArrayList<>();
-        list.add(nav(R.drawable.msg_photo, "Photos and video", null, null, PAGE_MC_PHOTOS));
+        list.add(nav(R.drawable.msg_photos, "Photos and video", null, null, PAGE_MC_PHOTOS));
         list.add(nav(R.drawable.msg_video, "Camera and rounds", null, null, PAGE_MC_CAMERA));
         list.add(nav(R.drawable.msg_silent, "Voice and music", null, null, PAGE_MC_VOICE));
         list.add(nav(R.drawable.msg_calls, "Calls", null, null, PAGE_MC_CALLS));
