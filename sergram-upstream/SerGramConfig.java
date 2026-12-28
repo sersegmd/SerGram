@@ -24,13 +24,19 @@ import android.os.Looper;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.ReplacementSpan;
+import android.text.style.StrikethroughSpan;
+import android.text.style.UnderlineSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -74,8 +80,6 @@ public final class SerGramConfig {
     public static final String CONTACT_URL = "https://t.me/V_SH90";
     public static final String CHANNEL_HANDLE = "@SeerGram";
     public static final String CHANNEL_URL = "https://t.me/SeerGram";
-    public static final String GITHUB_LABEL = "sersegmd/SerGram";
-    public static final String GITHUB_URL = "https://github.com/sersegmd/SerGram";
     private static final int MAX_HISTORY_ITEMS = 200;
     private static final int MAX_REVISIONS_PER_MSG = 20;
     private static final int MAX_HISTORY_CHARS = 240_000;
@@ -88,19 +92,47 @@ public final class SerGramConfig {
     // Ghost Mode (OFF by default to protect account & API ID)
     public static final String KEY_GHOST_MODE = "ghost_mode";
     public static final String KEY_HIDE_READ = "hide_read_receipts";
+    public static final String KEY_HIDE_PLAYED_MEDIA = "hide_played_media";
+    public static final String KEY_HIDE_STORY_VIEWS = "hide_story_views";
+    public static final String KEY_HIDE_POST_VIEWS = "hide_post_views";
     public static final String KEY_HIDE_TYPING = "hide_typing";
     public static final String KEY_HIDE_ONLINE = "hide_online";
+    public static final String KEY_HIDE_ONLINE_DOT = "hide_online_dot";
     public static final String KEY_SEND_SILENT_GHOST = "send_silent_ghost";
+    public static final String KEY_SEND_SCHEDULED_GHOST = "send_scheduled_ghost";
     public static final String KEY_GHOST_HEADER_BADGE = "ghost_header_badge";
-    public static final String KEY_SHOW_ACCOUNT_INFO = "show_account_info";
+    public static final String KEY_GHOST_OVERRIDES = "ghost_overrides_set";
 
-    // Privacy overrides (ToS-sensitive overrides default to OFF)
+    // Profile info & design
+    public static final String KEY_SHOW_ACCOUNT_INFO = "show_account_info";
+    public static final String KEY_PROFILE_ID_FORMAT = "profile_id_format";
+    public static final String KEY_SHOW_REG_DATE_DC = "show_reg_date_dc";
+    public static final String KEY_SHOW_PHONE_COUNTRY = "show_phone_country";
+    public static final String KEY_HIDE_GIFT_BUTTON = "hide_gift_button";
+    public static final String KEY_HIDE_WALLET_BALANCE = "hide_wallet_balance";
+
+    // Deleted & edited messages
     public static final String KEY_ANTI_DELETE = "anti_delete";
     public static final String KEY_DELETED_BADGE = "deleted_badge";
+    public static final String KEY_DELETED_MARK_STYLE = "deleted_mark_style";
+    public static final String KEY_DELETED_MARK_COLOR = "deleted_mark_color";
+    public static final String KEY_SEMI_TRANSPARENT_DELETED = "semi_transparent_deleted";
+    public static final String KEY_SAVE_MY_OWN_DELETED = "save_my_own_deleted";
     public static final String KEY_TRACK_EDITS = "track_edits";
+    public static final String KEY_HIGHLIGHT_EDIT_DIFF = "highlight_edit_diff";
+    public static final String KEY_COMPACT_EDIT_LABEL = "compact_edit_label";
+    public static final String KEY_DONT_MARK_SECRET_VIEWED = "dont_mark_secret_viewed";
+    public static final String KEY_SAVE_LAST_SEEN = "save_last_seen";
+    public static final String KEY_SAVE_USER_INFO = "save_user_info";
+
+    // Anonymity & Privacy overrides
     public static final String KEY_FORWARD_NO_QUOTE = "forward_no_quote";
     public static final String KEY_STRIP_EXIF = "strip_exif";
     public static final String KEY_HIDE_PHONE = "hide_phone";
+    public static final String KEY_HIDE_SYSTEM_ACCOUNT = "hide_system_account";
+    public static final String KEY_STREAMER_MODE = "streamer_mode";
+    public static final String KEY_DISABLE_SENSITIVE_FILTER = "disable_sensitive_filter";
+    public static final String KEY_DISABLE_UPLOAD_DRAFTS = "disable_upload_drafts";
     public static final String KEY_FORCE_CALL_RELAY = "force_call_relay";
     public static final String KEY_ALLOW_SCREENSHOTS = "allow_screenshots";
     public static final String KEY_BYPASS_NO_FORWARDS = "bypass_no_forwards";
@@ -110,28 +142,58 @@ public final class SerGramConfig {
     public static final String KEY_HIDE_LOCKED_PREVIEW = "hide_locked_preview";
     public static final String KEY_HIDE_LOCKED_NOTIF = "hide_locked_notif";
 
-    // Chat tools & clean links
+    // Restrictions bypass & Ads
     public static final String KEY_BLOCK_SPONSORED = "block_sponsored";
+    public static final String KEY_HIDE_PROXY_SPONSOR = "hide_proxy_sponsor";
+    public static final String KEY_HIDE_PREMIUM = "hide_premium";
+    public static final String KEY_LOCAL_PREMIUM = "local_premium";
+    public static final String KEY_SAVE_ANY_STORY = "save_any_story";
+    public static final String KEY_UNLIMITED_FAV_STICKERS = "unlimited_fav_stickers";
+    public static final String KEY_HIDE_STORIES = "hide_stories";
+
+    // Chat tools, Messages, Input bar & clean links
     public static final String KEY_FILTERS_ENABLED = "filters_enabled";
     public static final String KEY_FILTERS_LIST = "filters_list";
     public static final String KEY_QUICK_TRANSLATE = "quick_translate";
     public static final String KEY_TRANSLATE_LANG = "translate_lang";
-    public static final String KEY_HIDE_STORIES = "hide_stories";
     public static final String KEY_ZALGO_FILTER = "zalgo_filter";
     public static final String KEY_CALCULATOR = "calculator_enabled";
     public static final String KEY_CLEAN_URLS = "clean_urls";
+    public static final String KEY_CLEAN_URLS_PASTE = "clean_urls_paste";
+    public static final String KEY_DISABLE_LINK_PREVIEWS = "disable_link_previews";
+    public static final String KEY_DISABLE_NUMBER_ROUNDING = "disable_number_rounding";
+    public static final String KEY_SHOW_SECONDS = "show_seconds";
+    public static final String KEY_CLOCK_FORMAT = "clock_format";
+    public static final String KEY_SHOW_MEDIA_SIZE = "show_media_size";
+    public static final String KEY_CHAT_INPUT_TEXT_SIZE = "chat_input_text_size";
+    public static final String KEY_CHAT_INPUT_MAX_LINES = "chat_input_max_lines";
 
-    // Verified action confirmations
+    // Reactions, stickers & media
+    public static final String KEY_USE_SYSTEM_EMOJI = "use_system_emoji";
+    public static final String KEY_HIDE_TRENDING_STICKERS = "hide_trending_stickers";
+    public static final String KEY_HIDE_MSG_REACTIONS = "hide_msg_reactions";
+    public static final String KEY_DISABLE_VOLUME_PLAY_VIDEO = "disable_volume_play_video";
     public static final String KEY_CONFIRM_CALL = "confirm_call";
     public static final String KEY_CONFIRM_STICKER = "confirm_sticker";
+    public static final String KEY_CONFIRM_GIF = "confirm_gif";
 
-    // Interface, Premium, links, updates & system preferences (100% wired)
-    public static final String KEY_HIDE_PREMIUM = "hide_premium";
+    // Interface, updates & system preferences
     public static final String KEY_AUTO_CHECK_UPDATES = "auto_check_updates";
     public static final String KEY_LAST_UPDATE_CHECK = "last_update_check";
     public static final String KEY_COMPACT_SETTINGS = "compact_settings";
     public static final String KEY_EXTERNAL_LINKS = "external_links";
     public static final String KEY_AUTO_LIMIT_HISTORY = "auto_limit_history";
+
+    public static final String[] DELETED_MARK_STYLES = {"🗑 Deleted", "Deleted", "🗑", "×", "Hidden"};
+    public static final String[] DELETED_MARK_STYLE_IDS = {"icon_text", "text", "icon", "cross", "hidden"};
+    public static final String[] DELETED_MARK_COLOR_LABELS = {"Red", "Pink", "Purple", "Blue", "Cyan", "Orange", "Gray"};
+    public static final int[] DELETED_MARK_COLORS = {
+        0xFFEF5350, 0xFFEC407A, 0xFFAB47BC, 0xFF42A5F5, 0xFF26C6DA, 0xFFFFA726, 0xFF90A4AE
+    };
+    public static final String[] CLOCK_FORMAT_IDS = {"system", "24h", "12h"};
+    public static final String[] CLOCK_FORMAT_LABELS = {"Use system setting", "24-hour (14:30)", "12-hour (2:30 PM)"};
+    public static final String[] PROFILE_ID_FORMAT_IDS = {"bot_api", "raw"};
+    public static final String[] PROFILE_ID_FORMAT_LABELS = {"Bot API ID", "Raw ID"};
 
     public static final String[] TRANSLATE_LANG_CODES = {"ar", "fr", "en", "es", "tr", "ru", "uk"};
     public static final String[] TRANSLATE_LANG_LABELS = {
@@ -145,39 +207,28 @@ public final class SerGramConfig {
     };
 
     private static final String[] BACKUP_BOOL_KEYS = {
-        KEY_GHOST_MODE,
-        KEY_HIDE_READ,
-        KEY_HIDE_TYPING,
-        KEY_HIDE_ONLINE,
-        KEY_SEND_SILENT_GHOST,
-        KEY_ANTI_DELETE,
-        KEY_DELETED_BADGE,
-        KEY_TRACK_EDITS,
-        KEY_FORWARD_NO_QUOTE,
-        KEY_STRIP_EXIF,
-        KEY_HIDE_PHONE,
-        KEY_FORCE_CALL_RELAY,
-        KEY_ALLOW_SCREENSHOTS,
-        KEY_BYPASS_NO_FORWARDS,
-        KEY_AUTO_RELOCK_CHATS,
-        KEY_HIDE_LOCKED_PREVIEW,
-        KEY_HIDE_LOCKED_NOTIF,
-        KEY_BLOCK_SPONSORED,
-        KEY_HIDE_PREMIUM,
-        KEY_FILTERS_ENABLED,
-        KEY_QUICK_TRANSLATE,
-        KEY_HIDE_STORIES,
-        KEY_ZALGO_FILTER,
-        KEY_CALCULATOR,
-        KEY_CLEAN_URLS,
-        KEY_CONFIRM_CALL,
-        KEY_CONFIRM_STICKER,
-        KEY_AUTO_CHECK_UPDATES,
-        KEY_COMPACT_SETTINGS,
-        KEY_EXTERNAL_LINKS,
-        KEY_AUTO_LIMIT_HISTORY,
-        KEY_GHOST_HEADER_BADGE,
-        KEY_SHOW_ACCOUNT_INFO
+        KEY_GHOST_MODE, KEY_HIDE_READ, KEY_HIDE_PLAYED_MEDIA, KEY_HIDE_STORY_VIEWS,
+        KEY_HIDE_POST_VIEWS, KEY_HIDE_TYPING, KEY_HIDE_ONLINE, KEY_HIDE_ONLINE_DOT,
+        KEY_SEND_SILENT_GHOST, KEY_SEND_SCHEDULED_GHOST, KEY_GHOST_HEADER_BADGE,
+        KEY_SHOW_ACCOUNT_INFO, KEY_SHOW_REG_DATE_DC, KEY_SHOW_PHONE_COUNTRY,
+        KEY_HIDE_GIFT_BUTTON, KEY_HIDE_WALLET_BALANCE,
+        KEY_ANTI_DELETE, KEY_DELETED_BADGE, KEY_SEMI_TRANSPARENT_DELETED,
+        KEY_SAVE_MY_OWN_DELETED, KEY_TRACK_EDITS, KEY_HIGHLIGHT_EDIT_DIFF,
+        KEY_COMPACT_EDIT_LABEL, KEY_DONT_MARK_SECRET_VIEWED, KEY_SAVE_LAST_SEEN,
+        KEY_SAVE_USER_INFO, KEY_FORWARD_NO_QUOTE, KEY_STRIP_EXIF, KEY_HIDE_PHONE,
+        KEY_HIDE_SYSTEM_ACCOUNT, KEY_STREAMER_MODE, KEY_DISABLE_SENSITIVE_FILTER,
+        KEY_DISABLE_UPLOAD_DRAFTS, KEY_FORCE_CALL_RELAY, KEY_ALLOW_SCREENSHOTS,
+        KEY_BYPASS_NO_FORWARDS, KEY_AUTO_RELOCK_CHATS, KEY_HIDE_LOCKED_PREVIEW,
+        KEY_HIDE_LOCKED_NOTIF, KEY_BLOCK_SPONSORED, KEY_HIDE_PROXY_SPONSOR,
+        KEY_HIDE_PREMIUM, KEY_LOCAL_PREMIUM, KEY_SAVE_ANY_STORY,
+        KEY_UNLIMITED_FAV_STICKERS, KEY_HIDE_STORIES, KEY_FILTERS_ENABLED,
+        KEY_QUICK_TRANSLATE, KEY_ZALGO_FILTER, KEY_CALCULATOR, KEY_CLEAN_URLS,
+        KEY_CLEAN_URLS_PASTE, KEY_DISABLE_LINK_PREVIEWS, KEY_DISABLE_NUMBER_ROUNDING,
+        KEY_SHOW_SECONDS, KEY_SHOW_MEDIA_SIZE, KEY_USE_SYSTEM_EMOJI,
+        KEY_HIDE_TRENDING_STICKERS, KEY_HIDE_MSG_REACTIONS, KEY_DISABLE_VOLUME_PLAY_VIDEO,
+        KEY_CONFIRM_CALL, KEY_CONFIRM_STICKER, KEY_CONFIRM_GIF,
+        KEY_AUTO_CHECK_UPDATES, KEY_COMPACT_SETTINGS, KEY_EXTERNAL_LINKS,
+        KEY_AUTO_LIMIT_HISTORY
     };
 
     private static final Set<String> TRACKING_PARAMS = new HashSet<>(Arrays.asList(
@@ -195,7 +246,12 @@ public final class SerGramConfig {
     private static final String KEY_DELETED_SNIPPETS = "deleted_msg_snippets_json";
     private static final String KEY_EDIT_HISTORY = "edit_history_json";
     private static final String KEY_LOCKED_CHATS = "locked_chats_set";
+    private static final String KEY_LAST_SEEN_CACHE = "saved_last_seen_json";
+    private static final String KEY_USER_INFO_LOG = "saved_user_info_json";
     private static final String LOCK_OVERLAY_TAG = "sergram_lock_overlay";
+    private static final String INTRO_OVERLAY_TAG = "sergram_intro_overlay";
+    private static final AtomicBoolean introShownOnce = new AtomicBoolean(false);
+    private static final AtomicBoolean bypassGifOnce = new AtomicBoolean(false);
 
     private static final Set<Long> manualReadAllowed = ConcurrentHashMap.newKeySet();
     private static final Set<Long> unlockedSessionChats = ConcurrentHashMap.newKeySet();
@@ -337,37 +393,345 @@ public final class SerGramConfig {
     // Opt-in defaults (OFF for ToS-sensitive features)
     public static boolean isGhostMode() { return getBool(KEY_GHOST_MODE, false); }
     public static boolean shouldHideRead() { return isGhostMode() && getBool(KEY_HIDE_READ, false); }
+    public static boolean shouldHidePlayedMedia() { return (isGhostMode() && getBool(KEY_HIDE_PLAYED_MEDIA, true)) || shouldDontMarkSecretViewed(); }
+    public static boolean shouldHideStoryViews() { return isGhostMode() && getBool(KEY_HIDE_STORY_VIEWS, true); }
+    public static boolean shouldHidePostViews() { return isGhostMode() && getBool(KEY_HIDE_POST_VIEWS, false); }
     public static boolean shouldHideTyping() { return isGhostMode() && getBool(KEY_HIDE_TYPING, false); }
     public static boolean shouldHideOnline() { return isGhostMode() && getBool(KEY_HIDE_ONLINE, false); }
+    public static boolean shouldHideOnlineDot() { return getBool(KEY_HIDE_ONLINE_DOT, false); }
     public static boolean shouldSendSilent() { return isGhostMode() && getBool(KEY_SEND_SILENT_GHOST, false); }
+    public static boolean shouldSendScheduledGhost() { return isGhostMode() && getBool(KEY_SEND_SCHEDULED_GHOST, false); }
     public static boolean shouldShowGhostHeaderBadge() { return getBool(KEY_GHOST_HEADER_BADGE, true); }
+
     public static boolean shouldShowAccountInfo() { return getBool(KEY_SHOW_ACCOUNT_INFO, true); }
+    public static String getProfileIdFormat() { return getString(KEY_PROFILE_ID_FORMAT, "bot_api"); }
+    public static boolean shouldShowRegDateDc() { return getBool(KEY_SHOW_REG_DATE_DC, true); }
+    public static boolean shouldShowPhoneCountry() { return getBool(KEY_SHOW_PHONE_COUNTRY, true); }
+    public static boolean shouldHideGiftButton() { return getBool(KEY_HIDE_GIFT_BUTTON, false) || shouldHidePremium(); }
+    public static boolean shouldHideWalletBalance() { return getBool(KEY_HIDE_WALLET_BALANCE, false) || shouldHidePremium(); }
+
     public static boolean shouldKeepDeleted() { return getBool(KEY_ANTI_DELETE, false); }
     public static boolean shouldShowDeletedBadge() { return shouldKeepDeleted() && getBool(KEY_DELETED_BADGE, false); }
+    public static String getDeletedMarkStyle() { return getString(KEY_DELETED_MARK_STYLE, "icon_text"); }
+    public static int getDeletedMarkColorIndex() {
+        try {
+            int idx = prefs().getInt(KEY_DELETED_MARK_COLOR, 0);
+            return (idx >= 0 && idx < DELETED_MARK_COLORS.length) ? idx : 0;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+    public static void setDeletedMarkColorIndex(int idx) {
+        try {
+            prefs().edit().putInt(KEY_DELETED_MARK_COLOR, idx).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+    public static boolean shouldSemiTransparentDeleted() { return shouldKeepDeleted() && getBool(KEY_SEMI_TRANSPARENT_DELETED, false); }
+    public static boolean shouldSaveMyOwnDeleted() { return getBool(KEY_SAVE_MY_OWN_DELETED, true); }
     public static boolean shouldTrackEdits() { return getBool(KEY_TRACK_EDITS, false); }
+    public static boolean shouldHighlightEditDiff() { return getBool(KEY_HIGHLIGHT_EDIT_DIFF, true); }
+    public static boolean shouldCompactEditLabel() { return getBool(KEY_COMPACT_EDIT_LABEL, false); }
+    public static boolean shouldDontMarkSecretViewed() { return getBool(KEY_DONT_MARK_SECRET_VIEWED, false); }
+    public static boolean shouldSaveLastSeen() { return getBool(KEY_SAVE_LAST_SEEN, false); }
+    public static boolean shouldSaveUserInfo() { return getBool(KEY_SAVE_USER_INFO, false); }
+
     public static boolean shouldForwardNoQuote() { return getBool(KEY_FORWARD_NO_QUOTE, false); }
     public static boolean shouldStripExif() { return getBool(KEY_STRIP_EXIF, true); }
-    public static boolean shouldHidePhone() { return getBool(KEY_HIDE_PHONE, false); }
+    public static boolean isStreamerMode() { return getBool(KEY_STREAMER_MODE, false); }
+    public static boolean shouldHidePhone() { return getBool(KEY_HIDE_PHONE, false) || isStreamerMode(); }
+    public static boolean shouldHideSystemAccount() { return getBool(KEY_HIDE_SYSTEM_ACCOUNT, false); }
+    public static boolean shouldDisableSensitiveFilter() { return getBool(KEY_DISABLE_SENSITIVE_FILTER, false); }
+    public static boolean shouldDisableUploadDrafts() { return getBool(KEY_DISABLE_UPLOAD_DRAFTS, false); }
     public static boolean shouldForceCallRelay() { return getBool(KEY_FORCE_CALL_RELAY, false); }
-    public static boolean isAllowScreenshots() { return getBool(KEY_ALLOW_SCREENSHOTS, false); }
+    public static boolean isAllowScreenshots() { return !isStreamerMode() && getBool(KEY_ALLOW_SCREENSHOTS, false); }
     public static boolean shouldBypassNoForwards() { return getBool(KEY_BYPASS_NO_FORWARDS, false); }
     public static boolean shouldAutoRelockChats() { return getBool(KEY_AUTO_RELOCK_CHATS, true); }
     public static boolean shouldHideLockedPreview() { return getBool(KEY_HIDE_LOCKED_PREVIEW, true); }
-    public static boolean shouldHideLockedNotif() { return getBool(KEY_HIDE_LOCKED_NOTIF, true); }
+    public static boolean shouldHideLockedNotif() { return getBool(KEY_HIDE_LOCKED_NOTIF, true) || isStreamerMode(); }
+
     public static boolean shouldBlockAds() { return getBool(KEY_BLOCK_SPONSORED, false); }
+    public static boolean shouldHideProxySponsor() { return getBool(KEY_HIDE_PROXY_SPONSOR, false); }
+    public static boolean shouldHidePremium() { return getBool(KEY_HIDE_PREMIUM, false); }
+    public static boolean shouldLocalPremium() { return getBool(KEY_LOCAL_PREMIUM, false) && !shouldHidePremium(); }
+    public static boolean shouldSaveAnyStory() { return getBool(KEY_SAVE_ANY_STORY, false); }
+    public static boolean shouldUnlimitedFavStickers() { return getBool(KEY_UNLIMITED_FAV_STICKERS, false); }
+    public static boolean shouldHideStories() { return getBool(KEY_HIDE_STORIES, false); }
+
     public static boolean areFiltersEnabled() { return getBool(KEY_FILTERS_ENABLED, true); }
     public static boolean isQuickTranslateEnabled() { return getBool(KEY_QUICK_TRANSLATE, true); }
     public static String getTranslateLang() { return getString(KEY_TRANSLATE_LANG, "ar"); }
-    public static boolean shouldHideStories() { return getBool(KEY_HIDE_STORIES, false); }
     public static boolean isZalgoEnabled() { return getBool(KEY_ZALGO_FILTER, true); }
     public static boolean isCalculatorEnabled() { return getBool(KEY_CALCULATOR, true); }
     public static boolean shouldCleanUrls() { return getBool(KEY_CLEAN_URLS, true); }
+    public static boolean shouldCleanUrlsOnSend() { return getBool(KEY_CLEAN_URLS_PASTE, true); }
+    public static boolean shouldDisableLinkPreviews() { return getBool(KEY_DISABLE_LINK_PREVIEWS, false); }
+    public static boolean shouldDisableNumberRounding() { return getBool(KEY_DISABLE_NUMBER_ROUNDING, false); }
+    public static boolean shouldShowSeconds() { return getBool(KEY_SHOW_SECONDS, true); }
+    public static String getClockFormat() { return getString(KEY_CLOCK_FORMAT, "system"); }
+    public static boolean shouldShowMediaSize() { return getBool(KEY_SHOW_MEDIA_SIZE, true); }
+    public static int getChatInputTextSize() {
+        try {
+            int v = prefs().getInt(KEY_CHAT_INPUT_TEXT_SIZE, 18);
+            return Math.max(14, Math.min(26, v));
+        } catch (Throwable ignored) {
+            return 18;
+        }
+    }
+    public static void setChatInputTextSize(int v) {
+        try { prefs().edit().putInt(KEY_CHAT_INPUT_TEXT_SIZE, Math.max(14, Math.min(26, v))).apply(); } catch (Throwable ignored) {}
+    }
+    public static int getChatInputMaxLines() {
+        try {
+            int v = prefs().getInt(KEY_CHAT_INPUT_MAX_LINES, 6);
+            return Math.max(3, Math.min(12, v));
+        } catch (Throwable ignored) {
+            return 6;
+        }
+    }
+    public static void setChatInputMaxLines(int v) {
+        try { prefs().edit().putInt(KEY_CHAT_INPUT_MAX_LINES, Math.max(3, Math.min(12, v))).apply(); } catch (Throwable ignored) {}
+    }
+
+    public static boolean shouldUseSystemEmoji() { return getBool(KEY_USE_SYSTEM_EMOJI, false); }
+    public static boolean shouldHideTrendingStickers() { return getBool(KEY_HIDE_TRENDING_STICKERS, false); }
+    public static boolean shouldHideMsgReactions() { return getBool(KEY_HIDE_MSG_REACTIONS, false); }
+    public static boolean shouldDisableVolumePlayVideo() { return getBool(KEY_DISABLE_VOLUME_PLAY_VIDEO, false); }
     public static boolean shouldConfirmCall() { return getBool(KEY_CONFIRM_CALL, false); }
     public static boolean shouldConfirmSticker() { return getBool(KEY_CONFIRM_STICKER, false); }
-    public static boolean shouldHidePremium() { return getBool(KEY_HIDE_PREMIUM, false); }
+    public static boolean shouldConfirmGif() { return getBool(KEY_CONFIRM_GIF, false); }
     public static boolean shouldOpenLinksExternally() { return getBool(KEY_EXTERNAL_LINKS, false); }
     public static boolean shouldAutoLimitHistory() { return getBool(KEY_AUTO_LIMIT_HISTORY, true); }
     public static boolean shouldAutoCheckUpdates() { return getBool(KEY_AUTO_CHECK_UPDATES, true); }
+
+    // Per-chat Ghost Mode overrides (chats excluded from Ghost Mode read/typing hiding)
+    public static Set<String> getGhostOverrideIds() {
+        try {
+            Set<String> s = prefs().getStringSet(KEY_GHOST_OVERRIDES, Collections.emptySet());
+            return s != null ? new HashSet<>(s) : new HashSet<>();
+        } catch (Throwable ignored) {
+            return new HashSet<>();
+        }
+    }
+
+    public static boolean isChatGhostOverridden(long dialogId) {
+        return getGhostOverrideIds().contains(String.valueOf(dialogId));
+    }
+
+    public static boolean toggleChatGhostOverride(long dialogId) {
+        Set<String> set = getGhostOverrideIds();
+        String key = String.valueOf(dialogId);
+        boolean added;
+        if (set.contains(key)) {
+            set.remove(key);
+            added = false;
+        } else {
+            set.add(key);
+            added = true;
+        }
+        prefs().edit().putStringSet(KEY_GHOST_OVERRIDES, set).apply();
+        return added;
+    }
+
+    public static void clearGhostOverrides() {
+        prefs().edit().remove(KEY_GHOST_OVERRIDES).apply();
+    }
+
+    public static SimpleDateFormat buildDateFormatter(boolean includeDate) {
+        String cf = getClockFormat();
+        boolean use12h = "12h".equals(cf);
+        boolean sec = shouldShowSeconds();
+        String timePart = use12h ? (sec ? "hh:mm:ss a" : "hh:mm a") : (sec ? "HH:mm:ss" : "HH:mm");
+        return new SimpleDateFormat(includeDate ? ("dd MMM yyyy · " + timePart) : timePart, Locale.US);
+    }
+
+    public static String formatDateTime(long millis, boolean includeDate) {
+        return buildDateFormatter(includeDate).format(new Date(millis));
+    }
+
+    public static String getDeletedMarkLabel() {
+        String style = getDeletedMarkStyle();
+        switch (style) {
+            case "text": return "Deleted";
+            case "icon": return "🗑";
+            case "cross": return "×";
+            case "hidden": return "Hidden";
+            default: return "🗑 Deleted";
+        }
+    }
+
+    public static int getDeletedMarkAccentColor() {
+        return DELETED_MARK_COLORS[getDeletedMarkColorIndex()];
+    }
+
+    public static String getClockFormatLabel() {
+        String cf = getClockFormat();
+        for (int i = 0; i < CLOCK_FORMAT_IDS.length; i++) {
+            if (CLOCK_FORMAT_IDS[i].equals(cf)) {
+                return CLOCK_FORMAT_LABELS[i];
+            }
+        }
+        return CLOCK_FORMAT_LABELS[0];
+    }
+
+    public static String getProfileIdFormatLabel() {
+        return "raw".equals(getProfileIdFormat()) ? PROFILE_ID_FORMAT_LABELS[1] : PROFILE_ID_FORMAT_LABELS[0];
+    }
+
+    public static String getDeletedMarkStyleLabel() {
+        String st = getDeletedMarkStyle();
+        for (int i = 0; i < DELETED_MARK_STYLE_IDS.length; i++) {
+            if (DELETED_MARK_STYLE_IDS[i].equals(st)) {
+                return DELETED_MARK_STYLES[i];
+            }
+        }
+        return DELETED_MARK_STYLES[0];
+    }
+
+    public static void showIntroOverlay(Activity activity) {
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        if (!introShownOnce.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            ViewGroup decor = activity.getWindow() != null ? (ViewGroup) activity.getWindow().getDecorView() : null;
+            if (decor == null || decor.findViewWithTag(INTRO_OVERLAY_TAG) != null) {
+                return;
+            }
+            final FrameLayout overlay = new FrameLayout(activity);
+            overlay.setTag(INTRO_OVERLAY_TAG);
+            overlay.setBackgroundColor(0xFF000000);
+            overlay.setClickable(true);
+            overlay.setFocusable(true);
+            overlay.setElevation(dpPx(activity, 32));
+
+            // Ambient radial glow behind the logo
+            final View outerRing = new View(activity);
+            GradientDrawable ringBg = new GradientDrawable();
+            ringBg.setShape(GradientDrawable.OVAL);
+            ringBg.setColor(0x00000000);
+            ringBg.setStroke(dpPx(activity, 2), 0x664FC3F7);
+            outerRing.setBackground(ringBg);
+            outerRing.setAlpha(0f);
+            outerRing.setScaleX(0.5f);
+            outerRing.setScaleY(0.5f);
+            overlay.addView(outerRing, new FrameLayout.LayoutParams(dpPx(activity, 170), dpPx(activity, 170), Gravity.CENTER));
+
+            final View innerGlow = new View(activity);
+            GradientDrawable glowBg = new GradientDrawable();
+            glowBg.setShape(GradientDrawable.OVAL);
+            glowBg.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+            glowBg.setGradientRadius(dpPx(activity, 95));
+            glowBg.setColors(new int[]{0x552481CC, 0x00000000});
+            innerGlow.setBackground(glowBg);
+            innerGlow.setAlpha(0f);
+            innerGlow.setScaleX(0.4f);
+            innerGlow.setScaleY(0.4f);
+            overlay.addView(innerGlow, new FrameLayout.LayoutParams(dpPx(activity, 190), dpPx(activity, 190), Gravity.CENTER));
+
+            LinearLayout center = new LinearLayout(activity);
+            center.setOrientation(LinearLayout.VERTICAL);
+            center.setGravity(Gravity.CENTER_HORIZONTAL);
+
+            final ImageView logo = new ImageView(activity);
+            int resId = activity.getResources().getIdentifier("sergram_splash_logo", "drawable", activity.getPackageName());
+            if (resId == 0) {
+                resId = activity.getResources().getIdentifier("tg_splash_320", "drawable", activity.getPackageName());
+            }
+            if (resId == 0) {
+                resId = activity.getApplicationInfo().icon;
+            }
+            if (resId != 0) {
+                logo.setImageResource(resId);
+            }
+            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            logo.setAlpha(0f);
+            logo.setScaleX(0.45f);
+            logo.setScaleY(0.45f);
+            logo.setRotation(-12f);
+            center.addView(logo, new LinearLayout.LayoutParams(dpPx(activity, 118), dpPx(activity, 118)));
+
+            final TextView title = new TextView(activity);
+            title.setText("SerGram");
+            title.setTextColor(0xFFFFFFFF);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 28f);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setGravity(Gravity.CENTER);
+            title.setAlpha(0f);
+            title.setTranslationY(dpPx(activity, 18));
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tlp.topMargin = dpPx(activity, 18);
+            center.addView(title, tlp);
+
+            final TextView sub = new TextView(activity);
+            sub.setText("Your Messaging. Your Rules.");
+            sub.setTextColor(0xFF8FB8DA);
+            sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+            sub.setGravity(Gravity.CENTER);
+            sub.setAlpha(0f);
+            sub.setTranslationY(dpPx(activity, 14));
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = dpPx(activity, 6);
+            center.addView(sub, slp);
+
+            final View barTrack = new View(activity);
+            GradientDrawable barBg = new GradientDrawable();
+            barBg.setShape(GradientDrawable.RECTANGLE);
+            barBg.setCornerRadius(dpPx(activity, 3));
+            barBg.setColors(new int[]{0xFF2481CC, 0xFF64B5F6});
+            barTrack.setBackground(barBg);
+            barTrack.setScaleX(0.05f);
+            barTrack.setAlpha(0f);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dpPx(activity, 96), dpPx(activity, 3));
+            blp.topMargin = dpPx(activity, 20);
+            center.addView(barTrack, blp);
+
+            overlay.addView(center, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            decor.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            final Runnable dismiss = new Runnable() {
+                private boolean done = false;
+                @Override
+                public void run() {
+                    if (done) return;
+                    done = true;
+                    overlay.animate()
+                        .alpha(0f)
+                        .scaleX(1.04f)
+                        .scaleY(1.04f)
+                        .setDuration(320)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .withEndAction(() -> {
+                            try {
+                                ViewGroup parent = (ViewGroup) overlay.getParent();
+                                if (parent != null) parent.removeView(overlay);
+                            } catch (Throwable ignored) {}
+                        })
+                        .start();
+                }
+            };
+
+            overlay.setOnClickListener(v -> dismiss.run());
+
+            // Stage 1: logo springs in + glow expands
+            logo.animate().alpha(1f).scaleX(1f).scaleY(1f).rotation(0f).setDuration(680).setInterpolator(new OvershootInterpolator(1.25f)).start();
+            innerGlow.animate().alpha(1f).scaleX(1.2f).scaleY(1.2f).setDuration(800).setInterpolator(new DecelerateInterpolator()).start();
+            outerRing.animate().alpha(0.75f).scaleX(1.18f).scaleY(1.18f).setDuration(750).setInterpolator(new DecelerateInterpolator())
+                .withEndAction(() -> outerRing.animate().alpha(0f).scaleX(1.48f).scaleY(1.48f).setDuration(650).start())
+                .start();
+
+            // Stage 2: title + tagline + shimmer bar slide in
+            title.animate().alpha(1f).translationY(0f).setStartDelay(240).setDuration(460).setInterpolator(new DecelerateInterpolator()).start();
+            sub.animate().alpha(0.95f).translationY(0f).setStartDelay(360).setDuration(460).setInterpolator(new DecelerateInterpolator()).start();
+            barTrack.animate().alpha(0.9f).scaleX(1f).setStartDelay(420).setDuration(860).setInterpolator(new DecelerateInterpolator()).start();
+
+            // Stage 3: smooth fade out after 1.55s
+            new Handler(Looper.getMainLooper()).postDelayed(dismiss, 1550);
+        } catch (Throwable ignored) {
+        }
+    }
 
     public static boolean toggleGhostMode() {
         boolean next = !isGhostMode();
@@ -411,6 +775,8 @@ public final class SerGramConfig {
     public static boolean consumeCallBypass() { return bypassCallOnce.getAndSet(false); }
     public static void grantStickerBypass() { bypassStickerOnce.set(true); }
     public static boolean consumeStickerBypass() { return bypassStickerOnce.getAndSet(false); }
+    public static void grantGifBypass() { bypassGifOnce.set(true); }
+    public static boolean consumeGifBypass() { return bypassGifOnce.getAndSet(false); }
 
     public static boolean isStickerSendParams(TLRPC.Document document) {
         if (document != null && document.attributes != null) {
@@ -423,7 +789,22 @@ public final class SerGramConfig {
         return false;
     }
 
+    public static boolean isGifSendParams(TLRPC.Document document) {
+        if (document != null && document.attributes != null) {
+            for (int i = 0; i < document.attributes.size(); i++) {
+                if (document.attributes.get(i) instanceof TLRPC.TL_documentAttributeAnimated) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static boolean maybeConfirmSend(boolean isSticker, Runnable resendAction) {
+        return maybeConfirmSend(isSticker, false, resendAction);
+    }
+
+    public static boolean maybeConfirmSend(boolean isSticker, boolean isGif, Runnable resendAction) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             return false;
         }
@@ -442,6 +823,22 @@ public final class SerGramConfig {
                 "Send",
                 () -> {
                     grantStickerBypass();
+                    resendAction.run();
+                }
+            );
+            return true;
+        }
+        if (isGif && shouldConfirmGif()) {
+            if (consumeGifBypass()) {
+                return false;
+            }
+            showConfirmDialog(
+                activity,
+                "Send GIF?",
+                "Confirm before sending this GIF.",
+                "Send",
+                () -> {
+                    grantGifBypass();
                     resendAction.run();
                 }
             );
@@ -485,10 +882,18 @@ public final class SerGramConfig {
     }
 
     public static boolean shouldHideReadFor(long dialogId) {
+        if (isChatGhostOverridden(dialogId)) {
+            return false;
+        }
         if (manualReadAllowed.remove(dialogId)) {
             return false;
         }
         return shouldHideRead();
+    }
+
+    public static String getGhostOverrideCountLabel() {
+        int n = getGhostOverrideIds().size();
+        return n == 0 ? "None" : (n + " chat(s)");
     }
 
     // ---- Clean URLs ----
@@ -960,13 +1365,78 @@ public final class SerGramConfig {
         parent.addView(body);
     }
 
+    private static SpannableStringBuilder buildWordDiff(String oldText, String newText) {
+        SpannableStringBuilder out = new SpannableStringBuilder();
+        String[] a = (oldText != null ? oldText : "").split("\\s+");
+        String[] b = (newText != null ? newText : "").split("\\s+");
+        int m = a.length, n = b.length;
+        if (m * n > 4000) {
+            out.append(newText != null ? newText : "");
+            return out;
+        }
+        int[][] dp = new int[m + 1][n + 1];
+        for (int i = m - 1; i >= 0; i--) {
+            for (int j = n - 1; j >= 0; j--) {
+                if (a[i].equals(b[j])) dp[i][j] = 1 + dp[i + 1][j + 1];
+                else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+            }
+        }
+        int i = 0, j = 0;
+        while (i < m && j < n) {
+            if (a[i].equals(b[j])) {
+                if (out.length() > 0) out.append(" ");
+                out.append(a[i]);
+                i++; j++;
+            } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+                if (!a[i].isEmpty()) {
+                    if (out.length() > 0) out.append(" ");
+                    int start = out.length();
+                    out.append(a[i]);
+                    out.setSpan(new ForegroundColorSpan(0xFFEF9A9A), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    out.setSpan(new StrikethroughSpan(), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                i++;
+            } else {
+                if (!b[j].isEmpty()) {
+                    if (out.length() > 0) out.append(" ");
+                    int start = out.length();
+                    out.append(b[j]);
+                    out.setSpan(new ForegroundColorSpan(0xFFA5D6A7), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    out.setSpan(new UnderlineSpan(), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                j++;
+            }
+        }
+        while (i < m) {
+            if (!a[i].isEmpty()) {
+                if (out.length() > 0) out.append(" ");
+                int start = out.length();
+                out.append(a[i]);
+                out.setSpan(new ForegroundColorSpan(0xFFEF9A9A), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                out.setSpan(new StrikethroughSpan(), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            i++;
+        }
+        while (j < n) {
+            if (!b[j].isEmpty()) {
+                if (out.length() > 0) out.append(" ");
+                int start = out.length();
+                out.append(b[j]);
+                out.setSpan(new ForegroundColorSpan(0xFFA5D6A7), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                out.setSpan(new UnderlineSpan(), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            j++;
+        }
+        return out;
+    }
+
     public static void showMessageEditHistoryDialog(Activity activity, long dialogId, int msgId, String currentText, int editDateSec) {
         if (activity == null || activity.isFinishing()) {
             return;
         }
         try {
             JSONArray revisions = getEditRevisions(dialogId, msgId);
-            SimpleDateFormat fmt = new SimpleDateFormat("dd MMM yyyy · HH:mm:ss", Locale.US);
+            SimpleDateFormat fmt = buildDateFormatter(true);
 
             ScrollView scroll = new ScrollView(activity);
             scroll.setBackgroundColor(0xFF101620);
@@ -1011,8 +1481,24 @@ public final class SerGramConfig {
                     long ts = item.optLong("ts", 0L);
                     String when = ts > 0L ? fmt.format(new Date(ts)) : "Unknown time";
                     LinearLayout card = makeDarkDialogCard(activity, "Edit #" + (i + 1) + " · " + when, 0xFF64B5F6);
-                    addCopyableText(card, activity, "Before:", oldT, 0xFFEF9A9A);
-                    addCopyableText(card, activity, "After:", newT, 0xFFA5D6A7);
+                    if (shouldHighlightEditDiff()) {
+                        TextView diffLabel = new TextView(activity);
+                        diffLabel.setText("Changes (added underlined · removed struck):");
+                        diffLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                        diffLabel.setTextColor(0xFF8FA0B5);
+                        card.addView(diffLabel);
+                        TextView diffView = new TextView(activity);
+                        diffView.setText(buildWordDiff(oldT, newT));
+                        diffView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                        diffView.setTextColor(0xFFE6EDF5);
+                        diffView.setTextDirection(View.TEXT_DIRECTION_ANY_RTL);
+                        diffView.setPadding(0, dpPx(activity, 3), 0, dpPx(activity, 4));
+                        diffView.setOnClickListener(v -> copyToClipboard(activity, newT));
+                        card.addView(diffView);
+                    } else {
+                        addCopyableText(card, activity, "Before:", oldT, 0xFFEF9A9A);
+                        addCopyableText(card, activity, "After:", newT, 0xFFA5D6A7);
+                    }
                     root.addView(card);
                 }
 
@@ -1067,7 +1553,7 @@ public final class SerGramConfig {
             String scope = isChannel ? "Channel / Supergroup" : "Private chat / Basic group";
             addCopyableText(card, activity, "Source:", scope + " · Message #" + msgId, 0xFFCFD8DC);
             if (delTs > 0L) {
-                SimpleDateFormat fmt = new SimpleDateFormat("dd MMM yyyy · HH:mm:ss", Locale.US);
+                SimpleDateFormat fmt = buildDateFormatter(true);
                 addCopyableText(card, activity, "Deleted at:", fmt.format(new Date(delTs)), 0xFFEF9A9A);
             }
             if (!TextUtils.isEmpty(finalText)) {
@@ -1211,10 +1697,10 @@ public final class SerGramConfig {
             return;
         }
         try {
-            SimpleDateFormat fmt = new SimpleDateFormat("dd MMM yyyy · HH:mm:ss", Locale.US);
+            SimpleDateFormat fmt = buildDateFormatter(true);
             int sendSec = msg != null ? msg.date : 0;
             int editSec = msg != null ? msg.edit_date : 0;
-            String media = describeMessageMedia(msg);
+            String media = shouldShowMediaSize() ? describeMessageMedia(msg) : (msg != null && msg.media != null ? "Media attachment" : "Text");
             String link = buildMessageLink(dialogId, msgId, isChannel, publicUsername);
             boolean deleted = isMessageDeleted(dialogId, msgId, isChannel);
             int edits = getEditRevisionCount(dialogId, msgId);
@@ -1525,17 +2011,94 @@ public final class SerGramConfig {
         return "";
     }
 
+    public static String estimateUserDc(long userId) {
+        if (userId <= 0) return "";
+        if (userId < 1_000_000_000L) return "DC2";
+        if (userId < 2_500_000_000L) return "DC4";
+        if (userId < 5_000_000_000L) return "DC5";
+        return "DC1/2";
+    }
+
+    public static void recordUserProfileSnapshot(long userId, String fullName, String username, String phone, int lastSeenSec) {
+        if (userId <= 0) return;
+        try {
+            if (shouldSaveLastSeen() && lastSeenSec > 0) {
+                JSONObject ls = new JSONObject(getString(KEY_LAST_SEEN_CACHE, "{}"));
+                String k = String.valueOf(userId);
+                if (lastSeenSec > ls.optInt(k, 0)) {
+                    ls.put(k, lastSeenSec);
+                    if (ls.length() > 400) {
+                        Iterator<String> it = ls.keys();
+                        if (it.hasNext()) { it.next(); it.remove(); }
+                    }
+                    setString(KEY_LAST_SEEN_CACHE, ls.toString());
+                }
+            }
+            if (shouldSaveUserInfo()) {
+                JSONObject log = new JSONObject(getString(KEY_USER_INFO_LOG, "{}"));
+                String k = String.valueOf(userId);
+                JSONArray arr = log.optJSONArray(k);
+                if (arr == null) arr = new JSONArray();
+                String sig = (fullName != null ? fullName : "") + "|" + (username != null ? username : "") + "|" + (phone != null ? phone : "");
+                JSONObject last = arr.length() > 0 ? arr.optJSONObject(arr.length() - 1) : null;
+                if (last == null || !sig.equals(last.optString("sig", ""))) {
+                    JSONObject entry = new JSONObject();
+                    entry.put("sig", sig);
+                    entry.put("name", fullName != null ? fullName : "");
+                    entry.put("user", username != null ? username : "");
+                    entry.put("phone", phone != null ? phone : "");
+                    entry.put("ts", System.currentTimeMillis());
+                    arr.put(entry);
+                    while (arr.length() > 10) arr.remove(0);
+                    log.put(k, arr);
+                    setString(KEY_USER_INFO_LOG, log.toString());
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String getSavedLastSeenLabel(long userId) {
+        try {
+            JSONObject ls = new JSONObject(getString(KEY_LAST_SEEN_CACHE, "{}"));
+            int sec = ls.optInt(String.valueOf(userId), 0);
+            if (sec > 0) return formatDateTime(sec * 1000L, true);
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    public static JSONArray getSavedUserInfoHistory(long userId) {
+        try {
+            JSONObject log = new JSONObject(getString(KEY_USER_INFO_LOG, "{}"));
+            JSONArray arr = log.optJSONArray(String.valueOf(userId));
+            return arr != null ? arr : new JSONArray();
+        } catch (Throwable ignored) {
+            return new JSONArray();
+        }
+    }
+
     public static String formatProfileInfoTitle(long userId) {
-        return "ID: " + userId;
+        return "raw".equals(getProfileIdFormat()) ? ("Raw ID: " + userId) : ("ID: " + userId);
     }
 
     public static String formatProfileInfoSubtitle(long userId, String phone) {
-        String date = estimateAccountCreationDate(userId);
-        String country = detectCountryFromPhone(phone);
-        if (!country.isEmpty()) {
-            return "Created (Est.): " + date + " · " + country;
+        StringBuilder sb = new StringBuilder();
+        if (shouldShowRegDateDc()) {
+            sb.append("Created (Est.): ").append(estimateAccountCreationDate(userId));
+            String dc = estimateUserDc(userId);
+            if (!dc.isEmpty()) sb.append(" · ").append(dc);
         }
-        return "Created (Est.): " + date;
+        if (shouldShowPhoneCountry()) {
+            String country = detectCountryFromPhone(phone);
+            if (!country.isEmpty()) {
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append(country);
+            }
+        }
+        if (sb.length() == 0) {
+            sb.append("Tap to inspect account info");
+        }
+        return sb.toString();
     }
 
     public static void showAccountInfoDialog(Activity activity, long userId, String phone) {
@@ -1544,38 +2107,68 @@ public final class SerGramConfig {
         }
         try {
             String date = estimateAccountCreationDate(userId);
+            String dc = estimateUserDc(userId);
             String country = detectCountryFromPhone(phone);
             String countryDisplay = !country.isEmpty() ? country : "Not available (phone number hidden)";
+            String lastSeen = getSavedLastSeenLabel(userId);
+            JSONArray hist = getSavedUserInfoHistory(userId);
 
+            ScrollView scroll = new ScrollView(activity);
+            scroll.setBackgroundColor(0xFF101620);
             LinearLayout root = new LinearLayout(activity);
             root.setOrientation(LinearLayout.VERTICAL);
-            root.setBackgroundColor(0xFF101620);
             int pad = dpPx(activity, 14);
             root.setPadding(pad, pad, pad, dpPx(activity, 6));
+            scroll.addView(root);
 
-            LinearLayout idCard = makeDarkDialogCard(activity, "Account ID", 0xFF64B5F6);
+            LinearLayout idCard = makeDarkDialogCard(activity, "Account ID (" + getProfileIdFormatLabel() + ")", 0xFF64B5F6);
             addCopyableText(idCard, activity, null, String.valueOf(userId), 0xFFFFFFFF);
             root.addView(idCard);
 
-            LinearLayout dateCard = makeDarkDialogCard(activity, "Created (Estimated)", 0xFF81C784);
-            addCopyableText(dateCard, activity, null, date, 0xFFFFFFFF);
-            TextView note = new TextView(activity);
-            note.setText("Estimated from account ID range. Tap any value to copy.");
-            note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-            note.setTextColor(0xFF8FA0B5);
-            dateCard.addView(note);
-            root.addView(dateCard);
+            if (shouldShowRegDateDc()) {
+                LinearLayout dateCard = makeDarkDialogCard(activity, "Created & Data Center (Est.)", 0xFF81C784);
+                addCopyableText(dateCard, activity, null, date + (!dc.isEmpty() ? (" · " + dc) : ""), 0xFFFFFFFF);
+                TextView note = new TextView(activity);
+                note.setText("Estimated from account ID range. Tap any value to copy.");
+                note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                note.setTextColor(0xFF8FA0B5);
+                dateCard.addView(note);
+                root.addView(dateCard);
+            }
 
-            LinearLayout countryCard = makeDarkDialogCard(activity, "Country", 0xFFFFB74D);
-            addCopyableText(countryCard, activity, null, countryDisplay, !country.isEmpty() ? 0xFFFFFFFF : 0xFF9EABB8);
-            root.addView(countryCard);
+            if (shouldShowPhoneCountry()) {
+                LinearLayout countryCard = makeDarkDialogCard(activity, "Country", 0xFFFFB74D);
+                addCopyableText(countryCard, activity, null, countryDisplay, !country.isEmpty() ? 0xFFFFFFFF : 0xFF9EABB8);
+                root.addView(countryCard);
+            }
+
+            if (!TextUtils.isEmpty(lastSeen)) {
+                LinearLayout lsCard = makeDarkDialogCard(activity, "Last Saved Seen", 0xFF4FC3F7);
+                addCopyableText(lsCard, activity, null, lastSeen, 0xFFFFFFFF);
+                root.addView(lsCard);
+            }
+
+            if (hist.length() > 0) {
+                LinearLayout hCard = makeDarkDialogCard(activity, "Saved Profile Changes (" + hist.length() + ")", 0xFFCE93D8);
+                for (int i = hist.length() - 1; i >= 0; i--) {
+                    JSONObject o = hist.optJSONObject(i);
+                    if (o == null) continue;
+                    String line = o.optString("name", "")
+                        + (!o.optString("user", "").isEmpty() ? (" · @" + o.optString("user")) : "")
+                        + (!o.optString("phone", "").isEmpty() ? (" · +" + o.optString("phone")) : "");
+                    addCopyableText(hCard, activity, formatDateTime(o.optLong("ts", 0L), true), line, 0xFFE6EDF5);
+                }
+                root.addView(hCard);
+            }
 
             String summary = "ID: " + userId + "\nCreated (Est.): " + date
-                + (!country.isEmpty() ? "\nCountry: " + country : "");
+                + (!dc.isEmpty() ? (" (" + dc + ")") : "")
+                + (!country.isEmpty() ? "\nCountry: " + country : "")
+                + (!TextUtils.isEmpty(lastSeen) ? "\nLast seen: " + lastSeen : "");
 
             new AlertDialog.Builder(activity)
                 .setTitle("Account Information")
-                .setView(root)
+                .setView(scroll)
                 .setPositiveButton("Close", null)
                 .setNeutralButton("Copy ID", (d, w) -> copyToClipboard(activity, String.valueOf(userId)))
                 .setNegativeButton("Copy All", (d, w) -> copyToClipboard(activity, summary))
@@ -2152,7 +2745,7 @@ public final class SerGramConfig {
         if (isCalculatorEnabled()) {
             result = tryCalculate(result);
         }
-        if (shouldCleanUrls()) {
+        if (shouldCleanUrlsOnSend()) {
             result = cleanUrlsInText(result);
         }
         if (isZalgoEnabled()) {
@@ -2200,11 +2793,11 @@ public final class SerGramConfig {
         }
         if (shouldShowDeletedBadge() && isMessageDeleted(dialogId, msgId, isChannel)) {
             String cur = result.toString();
-            if (!cur.startsWith("🗑 Deleted") && !cur.startsWith("Deleted ") && !cur.startsWith("[Deleted]")) {
+            String badgeText = getDeletedMarkLabel();
+            if (!cur.startsWith(badgeText) && !cur.startsWith("🗑 Deleted") && !cur.startsWith("Deleted ") && !cur.startsWith("[Deleted]")) {
                 SpannableStringBuilder ssb = new SpannableStringBuilder();
-                String badgeText = "🗑 Deleted";
                 ssb.append(badgeText);
-                ssb.setSpan(new DeletedBadgeSpan(), 0, badgeText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new DeletedBadgeSpan(getDeletedMarkAccentColor()), 0, badgeText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 ssb.append("  ");
                 ssb.append(result);
                 return ssb;
@@ -2214,10 +2807,16 @@ public final class SerGramConfig {
     }
 
     private static final class DeletedBadgeSpan extends ReplacementSpan {
-        private static final int BG_COLOR = 0x33EF5350;
-        private static final int BORDER_COLOR = 0x88EF5350;
-        private static final int TEXT_COLOR = 0xFFEF5350;
+        private final int textColor;
+        private final int bgColor;
+        private final int borderColor;
         private final RectF rect = new RectF();
+
+        DeletedBadgeSpan(int accentColor) {
+            this.textColor = accentColor;
+            this.bgColor = (accentColor & 0x00FFFFFF) | 0x33000000;
+            this.borderColor = (accentColor & 0x00FFFFFF) | 0x88000000;
+        }
 
         @Override
         public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
@@ -2254,16 +2853,16 @@ public final class SerGramConfig {
             rect.set(x, centerY - halfH, x + textWidth + padX * 2f, centerY + halfH);
 
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(BG_COLOR);
+            paint.setColor(bgColor);
             canvas.drawRoundRect(rect, radius, radius, paint);
 
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Math.max(1f, origSize * 0.055f));
-            paint.setColor(BORDER_COLOR);
+            paint.setColor(borderColor);
             canvas.drawRoundRect(rect, radius, radius, paint);
 
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(TEXT_COLOR);
+            paint.setColor(textColor);
             canvas.drawText(text, start, end, x + padX, centerY - (fm.ascent + fm.descent) * 0.5f, paint);
 
             paint.setTextSize(origSize);

@@ -651,6 +651,13 @@ public class SerGramSettingsActivity extends BaseFragment {
                 toggle.setChecked(next);
                 if (SerGramConfig.KEY_COMPACT_SETTINGS.equals(item.key)) {
                     rebuildContent(context);
+                } else if (SerGramConfig.KEY_USE_SYSTEM_EMOJI.equals(item.key)) {
+                    try {
+                        org.telegram.messenger.SharedConfig.useSystemEmoji = next;
+                        org.telegram.messenger.SharedConfig.saveConfig();
+                    } catch (Throwable ignored) {
+                    }
+                    Toast.makeText(context, "Restart SerGram to apply emoji style everywhere", Toast.LENGTH_SHORT).show();
                 }
             });
         } else if (item.kind == KIND_VALUE) {
@@ -823,17 +830,27 @@ public class SerGramSettingsActivity extends BaseFragment {
 
     private void renderRestrictions(Context context) {
         List<SettingItem> content = new ArrayList<>();
-        content.add(toggle(0, "Protected chats", "Forward, copy and save messages and media from private channels and chats where restricted.", null, SerGramConfig.KEY_BYPASS_NO_FORWARDS, false));
-        content.add(toggle(0, "Allow screenshots", "Allows screenshots and screen recording in secret chats and protected channels.", null, SerGramConfig.KEY_ALLOW_SCREENSHOTS, false));
-        content.add(toggle(0, "Hide sponsored ads", "Remove sponsored message banners from public channels.", null, SerGramConfig.KEY_BLOCK_SPONSORED, false));
-        content.add(toggle(0, "Hide all Premium promos", "Remove Premium upsells, gifts, and locked-feature purchase prompts from the interface.", "new", SerGramConfig.KEY_HIDE_PREMIUM, false));
-        content.add(toggle(0, "Hide Stories bar", "Keep the top of your chat list clean by hiding Stories.", null, SerGramConfig.KEY_HIDE_STORIES, false));
+        content.add(toggle(0, "Protected chats", "Forward, copy and save messages and media from restricted chats and channels", null, SerGramConfig.KEY_BYPASS_NO_FORWARDS, false));
+        content.add(toggle(0, "Save any story", "Allow saving and screenshotting stories even when restricted", "new", SerGramConfig.KEY_SAVE_ANY_STORY, false));
+        content.add(toggle(0, "Allow screenshots", "Allow screenshots and screen recording in secret chats and protected media", null, SerGramConfig.KEY_ALLOW_SCREENSHOTS, false));
         addCard(context, "Content Protection", content);
 
+        List<SettingItem> unlock = new ArrayList<>();
+        unlock.add(toggle(0, "Local SerGram Premium", "Unlock client-side Premium perks on this device (cloud limits remain server-side)", "new", SerGramConfig.KEY_LOCAL_PREMIUM, false));
+        unlock.add(toggle(0, "Unlimited favorite stickers & GIFs", "Raise local caps on favorite stickers, recent stickers, and recent GIFs", null, SerGramConfig.KEY_UNLIMITED_FAV_STICKERS, false));
+        addCard(context, "Limits & Perks", unlock);
+
+        List<SettingItem> ads = new ArrayList<>();
+        ads.add(toggle(0, "Hide sponsored ads", "Remove sponsored message banners from public channels", null, SerGramConfig.KEY_BLOCK_SPONSORED, false));
+        ads.add(toggle(0, "Hide proxy sponsor chat", "Hide pinned proxy sponsor channels from the chat list", null, SerGramConfig.KEY_HIDE_PROXY_SPONSOR, false));
+        ads.add(toggle(0, "Hide all Premium promos", "Remove Premium upsells, gifts, and purchase prompts across the interface", null, SerGramConfig.KEY_HIDE_PREMIUM, false));
+        ads.add(toggle(0, "Hide Stories bar", "Keep the top of your chat list clean by hiding Stories", null, SerGramConfig.KEY_HIDE_STORIES, false));
+        addCard(context, "Ads & Promos", ads);
+
         List<SettingItem> sharing = new ArrayList<>();
-        sharing.add(toggle(0, "Forward without sender name", "Forward messages and media directly without quoting the original author.", null, SerGramConfig.KEY_FORWARD_NO_QUOTE, false));
-        sharing.add(toggle(0, "Remove photo metadata (EXIF)", "Strip GPS, camera, and timestamp details from JPEG photos before sending.", null, SerGramConfig.KEY_STRIP_EXIF, true));
-        sharing.add(toggle(0, "Clean tracking links", "Remove tracking parameters when opening or sending web links.", null, SerGramConfig.KEY_CLEAN_URLS, true));
+        sharing.add(toggle(0, "Forward without sender name", "Forward messages and media directly without quoting the original author", null, SerGramConfig.KEY_FORWARD_NO_QUOTE, false));
+        sharing.add(toggle(0, "Remove photo metadata (EXIF)", "Strip GPS, camera, and timestamp details from JPEG photos before sending", null, SerGramConfig.KEY_STRIP_EXIF, true));
+        sharing.add(toggle(0, "Clean tracking links", "Remove tracking parameters when opening or sending web links", null, SerGramConfig.KEY_CLEAN_URLS, true));
         addCard(context, "Sharing & Media", sharing);
 
         addFooterNote(context, "Optional privacy settings are turned off by default so you decide what to enable.");
@@ -862,7 +879,6 @@ public class SerGramSettingsActivity extends BaseFragment {
         links.add(valueRow(R.drawable.settings_account, "Developer", SerGramConfig.DEVELOPER_NAME, "developer_info"));
         links.add(valueRow(R.drawable.msg_forward, "Contact developer", SerGramConfig.CONTACT_HANDLE, "open_contact"));
         links.add(valueRow(R.drawable.msg_forward, "Updates channel", SerGramConfig.CHANNEL_HANDLE, "open_channel"));
-        links.add(valueRow(R.drawable.msg_link2, "GitHub", SerGramConfig.GITHUB_LABEL, "open_github"));
         addCard(context, null, links);
 
         List<SettingItem> changelog = new ArrayList<>();
@@ -917,9 +933,14 @@ public class SerGramSettingsActivity extends BaseFragment {
                 items.add(toggle(0, "Auto re-lock chats", "Lock chats again when leaving the app", null, SerGramConfig.KEY_AUTO_RELOCK_CHATS, true));
                 break;
             case PAGE_IF_PROFILE:
-                header = "Profile Display";
-                items.add(toggle(0, "Show account ID, date & country", "Display ID, estimated creation date, and phone country in profiles", null, SerGramConfig.KEY_SHOW_ACCOUNT_INFO, true));
+                header = "Profile & Design";
+                items.add(toggle(0, "Show account info row", "Display ID, creation estimate, DC & country inside profiles", null, SerGramConfig.KEY_SHOW_ACCOUNT_INFO, true));
+                items.add(valueRow(0, "Show ID in profile", SerGramConfig.getProfileIdFormatLabel(), "pick_id_format"));
+                items.add(toggle(0, "Show registration date & DC", "Estimate account creation date and data center from ID", null, SerGramConfig.KEY_SHOW_REG_DATE_DC, true));
+                items.add(toggle(0, "Show country under phone number", "Detect country flag and name when phone is visible", null, SerGramConfig.KEY_SHOW_PHONE_COUNTRY, true));
                 items.add(toggle(0, "Hide phone number", "Display \"Mobile hidden\" in your Settings profile", null, SerGramConfig.KEY_HIDE_PHONE, false));
+                items.add(toggle(0, "Hide Gift action button", "Remove gift button from profile and chat menus", null, SerGramConfig.KEY_HIDE_GIFT_BUTTON, false));
+                items.add(toggle(0, "Hide wallet balance", "Hide Stars & TON balance rows in Settings profile", null, SerGramConfig.KEY_HIDE_WALLET_BALANCE, false));
                 items.add(toggle(0, "Stay offline in Ghost Mode", "Appear offline when Ghost Mode is enabled", null, SerGramConfig.KEY_HIDE_ONLINE, false));
                 break;
             case PAGE_IF_STYLE:
@@ -935,19 +956,32 @@ public class SerGramSettingsActivity extends BaseFragment {
                 break;
 
             case PAGE_CH_MESSAGES:
-                header = "Message History & Protection";
+                header = "Messages & Formatting";
                 items.add(toggle(0, "Keep deleted messages", "Prevent messages from disappearing when deleted", null, SerGramConfig.KEY_ANTI_DELETE, false));
-                items.add(toggle(0, "Show styled Deleted badge", "Mark deleted messages with a clean inline badge", null, SerGramConfig.KEY_DELETED_BADGE, false));
-                items.add(toggle(0, "Save edit history", "Record previous versions before edits (view from message menu)", null, SerGramConfig.KEY_TRACK_EDITS, false));
+                items.add(toggle(0, "Show styled Deleted badge", "Mark deleted messages with a customizable pill badge", null, SerGramConfig.KEY_DELETED_BADGE, false));
+                items.add(toggle(0, "Semi-transparent deleted messages", "Dim preserved deleted messages to spot them easily", null, SerGramConfig.KEY_SEMI_TRANSPARENT_DELETED, false));
+                items.add(toggle(0, "Compact edit indicator", "Show compact ✎ icon instead of full \"edited\" label", null, SerGramConfig.KEY_COMPACT_EDIT_LABEL, false));
+                items.add(toggle(0, "Hide online dot", "Hide the green online indicator dot in the chat list", null, SerGramConfig.KEY_HIDE_ONLINE_DOT, false));
+                items.add(toggle(0, "Show media size in Details", "Include resolution, duration & file size in Message Details", null, SerGramConfig.KEY_SHOW_MEDIA_SIZE, true));
+                items.add(toggle(0, "Disable number rounding", "Display exact counts (1,234 instead of 1.2K)", null, SerGramConfig.KEY_DISABLE_NUMBER_ROUNDING, false));
+                items.add(valueRow(0, "Clock format (Details & History)", SerGramConfig.getClockFormatLabel(), "pick_clock_format"));
+                items.add(toggle(0, "Show seconds in Details & History", "Include :ss in timestamps across Details, History & Last Seen", null, SerGramConfig.KEY_SHOW_SECONDS, true));
+                items.add(toggle(0, "Save edit history", "Record previous versions before edits with word diff", null, SerGramConfig.KEY_TRACK_EDITS, false));
                 items.add(toggle(0, "Clean distorted text", "Automatically tidy glitchy incoming text", null, SerGramConfig.KEY_ZALGO_FILTER, true));
                 items.add(action(R.drawable.msg2_autodelete, "Open Edit & Deleted History", "Search, filter, copy, and translate saved entries", "open_history"));
                 break;
             case PAGE_CH_INPUT:
-                header = "Composer & Input";
+                header = "Input Bar & Sending";
+                items.add(valueRow(0, "Chat input text size", SerGramConfig.getChatInputTextSize() + " dp", "pick_input_text_size"));
+                items.add(valueRow(0, "Chat input max lines", SerGramConfig.getChatInputMaxLines() + " lines", "pick_input_max_lines"));
                 items.add(toggle(0, "Built-in calculator (=2+2)", "Evaluate math expressions before sending", null, SerGramConfig.KEY_CALCULATOR, true));
+                items.add(toggle(0, "Disable link previews", "Don't generate webpage previews when sending links", null, SerGramConfig.KEY_DISABLE_LINK_PREVIEWS, false));
                 items.add(toggle(0, "Send silently in Ghost Mode", "Deliver messages without ringing the recipient", null, SerGramConfig.KEY_SEND_SILENT_GHOST, false));
-                items.add(toggle(0, "Clean outgoing links", "Remove tracking parameters before sending URLs", null, SerGramConfig.KEY_CLEAN_URLS, true));
+                items.add(toggle(0, "Send as scheduled in Ghost Mode", "Delay outgoing messages ~12s so you stay hidden online", null, SerGramConfig.KEY_SEND_SCHEDULED_GHOST, false));
+                items.add(toggle(0, "Clean outgoing links", "Remove tracking parameters before sending URLs", null, SerGramConfig.KEY_CLEAN_URLS_PASTE, true));
                 items.add(toggle(0, "Confirm before stickers", "Ask before sending a sticker by tap", null, SerGramConfig.KEY_CONFIRM_STICKER, false));
+                items.add(toggle(0, "Confirm before GIFs", "Ask before sending a GIF by tap", null, SerGramConfig.KEY_CONFIRM_GIF, false));
+                note = "Input text size and max lines take effect when opening a chat.";
                 break;
             case PAGE_CH_MENUS:
                 header = "Quick Actions";
@@ -961,18 +995,27 @@ public class SerGramSettingsActivity extends BaseFragment {
                 items.add(toggle(0, "Save & forward protected content", "Bypass forwarding locks in restricted chats", null, SerGramConfig.KEY_BYPASS_NO_FORWARDS, false));
                 break;
             case PAGE_CH_REACTIONS:
-                header = "Stickers";
+                header = "Reactions, Emoji & Stickers";
+                items.add(toggle(0, "Use system emoji", "Render emojis with your device font instead of built-in style", null, SerGramConfig.KEY_USE_SYSTEM_EMOJI, false));
+                items.add(toggle(0, "Hide trending stickers", "Stop loading promoted/featured sticker packs", null, SerGramConfig.KEY_HIDE_TRENDING_STICKERS, false));
+                items.add(toggle(0, "Unlimited favorite stickers & GIFs", "Raise local caps for favorite/recent stickers and GIFs", null, SerGramConfig.KEY_UNLIMITED_FAV_STICKERS, false));
+                items.add(toggle(0, "Hide reactions on messages", "Hide reaction chips under chat bubbles", null, SerGramConfig.KEY_HIDE_MSG_REACTIONS, false));
                 items.add(toggle(0, "Confirm before sending stickers", "Prevent accidental sticker taps in chats", null, SerGramConfig.KEY_CONFIRM_STICKER, false));
+                items.add(toggle(0, "Confirm before sending GIFs", "Prevent accidental GIF taps in chats", null, SerGramConfig.KEY_CONFIRM_GIF, false));
                 break;
             case PAGE_CH_LINKS:
                 header = "Links & Privacy";
-                items.add(toggle(0, "Clean tracking links", "Strip utm_*, fbclid, igsh, si and similar tags", null, SerGramConfig.KEY_CLEAN_URLS, true));
+                items.add(toggle(0, "Clean tracking links (opening)", "Strip utm_*, fbclid, igsh, si and similar tags", null, SerGramConfig.KEY_CLEAN_URLS, true));
+                items.add(toggle(0, "Clean tracking links (sending)", "Strip tracking parameters from outgoing messages", null, SerGramConfig.KEY_CLEAN_URLS_PASTE, true));
+                items.add(toggle(0, "Disable link previews", "Prevent webpage link preview cards when sending", null, SerGramConfig.KEY_DISABLE_LINK_PREVIEWS, false));
                 items.add(toggle(0, "Prefer external browser", "Open web links outside the in-app viewer", null, SerGramConfig.KEY_EXTERNAL_LINKS, false));
                 break;
 
             case PAGE_MC_PHOTOS:
                 header = "Photos & Video";
                 items.add(toggle(0, "Remove photo EXIF details", "Strip location, device, and time metadata from JPEGs", null, SerGramConfig.KEY_STRIP_EXIF, true));
+                items.add(toggle(0, "Disable volume keys playing videos", "Don't start video playback with sound when pressing volume buttons", null, SerGramConfig.KEY_DISABLE_VOLUME_PLAY_VIDEO, false));
+                items.add(toggle(0, "Save any story", "Allow saving and screenshotting stories even when restricted", null, SerGramConfig.KEY_SAVE_ANY_STORY, false));
                 items.add(toggle(0, "Allow screenshots everywhere", "Capture screens in secret chats and protected media", null, SerGramConfig.KEY_ALLOW_SCREENSHOTS, false));
                 items.add(toggle(0, "Save protected media", "Enable saving from restricted channels and groups", null, SerGramConfig.KEY_BYPASS_NO_FORWARDS, false));
                 break;
@@ -985,6 +1028,7 @@ public class SerGramSettingsActivity extends BaseFragment {
                 header = "Voice & Audio";
                 items.add(toggle(0, "Silent send in Ghost Mode", "Send audio messages without notification sound", null, SerGramConfig.KEY_SEND_SILENT_GHOST, false));
                 items.add(toggle(0, "Hide recording indicator", "Don't broadcast recording status while Ghost Mode is active", null, SerGramConfig.KEY_HIDE_TYPING, false));
+                items.add(toggle(0, "Do not mark voice/video played", "Prevent played receipts on voice and video notes in Ghost Mode", null, SerGramConfig.KEY_HIDE_PLAYED_MEDIA, true));
                 break;
             case PAGE_MC_CALLS:
                 header = "Calls & IP Protection";
@@ -996,18 +1040,32 @@ public class SerGramSettingsActivity extends BaseFragment {
             case PAGE_PR_GHOST:
                 header = "Ghost Mode";
                 items.add(toggle(0, "Enable Ghost Mode", "Master switch for all stealth options below", null, SerGramConfig.KEY_GHOST_MODE, false));
-                items.add(toggle(0, "Show Ghost icon in chats", "Display a ghost icon beside chat names while active", null, SerGramConfig.KEY_GHOST_HEADER_BADGE, true));
-                items.add(toggle(0, "Hide read receipts", "Keep chats unread until you mark them manually", null, SerGramConfig.KEY_HIDE_READ, false));
+                items.add(toggle(0, "Do not send read receipts", "Keep chats unread until you mark them manually", null, SerGramConfig.KEY_HIDE_READ, false));
+                items.add(toggle(0, "Do not mark voice & video played", "Keep voice messages and round videos unplayed", null, SerGramConfig.KEY_HIDE_PLAYED_MEDIA, true));
+                items.add(toggle(0, "Do not send story views", "View stories anonymously without incrementing view count", null, SerGramConfig.KEY_HIDE_STORY_VIEWS, true));
+                items.add(toggle(0, "Do not send post views", "Avoid adding channel posts to the view queue", null, SerGramConfig.KEY_HIDE_POST_VIEWS, false));
                 items.add(toggle(0, "Hide typing & recording", "Don't broadcast typing or recording activity", null, SerGramConfig.KEY_HIDE_TYPING, false));
                 items.add(toggle(0, "Stay offline", "Avoid showing online status automatically", null, SerGramConfig.KEY_HIDE_ONLINE, false));
                 items.add(toggle(0, "Send silently", "Deliver messages quietly while Ghost Mode is active", null, SerGramConfig.KEY_SEND_SILENT_GHOST, false));
-                note = "Enable the master Ghost Mode switch first, then pick which options you want active.";
+                items.add(toggle(0, "Send as scheduled", "Schedule outgoing messages ~12s ahead so you stay hidden", null, SerGramConfig.KEY_SEND_SCHEDULED_GHOST, false));
+                items.add(toggle(0, "Show Ghost icon in chat header", "Display a ghost icon beside chat names while active", null, SerGramConfig.KEY_GHOST_HEADER_BADGE, true));
+                items.add(valueRow(0, "Per-chat overrides", SerGramConfig.getGhostOverrideCountLabel(), "ghost_overrides"));
+                note = "Enable the master Ghost Mode switch first. You can exclude any chat from Ghost read-hiding inside its top-right menu.";
                 break;
             case PAGE_PR_DELETED:
                 header = "Deleted & Edited Messages";
                 items.add(toggle(0, "Keep deleted messages", "Retain messages removed by the sender", null, SerGramConfig.KEY_ANTI_DELETE, false));
-                items.add(toggle(0, "Show styled Deleted badge", "Render a clean inline pill badge on deleted messages", null, SerGramConfig.KEY_DELETED_BADGE, false));
+                items.add(toggle(0, "Semi-transparent deleted messages", "Slightly dim preserved deleted messages in chat", null, SerGramConfig.KEY_SEMI_TRANSPARENT_DELETED, false));
+                items.add(toggle(0, "Save my own deleted messages", "Also keep messages you deleted yourself", null, SerGramConfig.KEY_SAVE_MY_OWN_DELETED, true));
+                items.add(toggle(0, "Show styled Deleted badge", "Render an inline pill badge on deleted messages", null, SerGramConfig.KEY_DELETED_BADGE, false));
+                items.add(valueRow(0, "Deleted mark style", SerGramConfig.getDeletedMarkStyleLabel(), "pick_deleted_style"));
+                items.add(valueRow(0, "Deleted mark color", SerGramConfig.DELETED_MARK_COLOR_LABELS[SerGramConfig.getDeletedMarkColorIndex()], "pick_deleted_color"));
                 items.add(toggle(0, "Track edit history", "Save all message revisions (tap Edit history on any message)", null, SerGramConfig.KEY_TRACK_EDITS, false));
+                items.add(toggle(0, "Highlight changes (diff)", "Underline added words and strike removed words in edit history", null, SerGramConfig.KEY_HIGHLIGHT_EDIT_DIFF, true));
+                items.add(toggle(0, "Compact edit label", "Show compact ✎ icon beside edited message times", null, SerGramConfig.KEY_COMPACT_EDIT_LABEL, false));
+                items.add(toggle(0, "Do not mark one-time media viewed", "Block read receipts when opening secret/one-time media", null, SerGramConfig.KEY_DONT_MARK_SECRET_VIEWED, false));
+                items.add(toggle(0, "Save last seen", "Cache the last exact seen time shown on visited profiles", null, SerGramConfig.KEY_SAVE_LAST_SEEN, false));
+                items.add(toggle(0, "Save user info history", "Log name, username and phone changes on visited profiles", null, SerGramConfig.KEY_SAVE_USER_INFO, false));
                 items.add(action(R.drawable.msg2_autodelete, "View history", "Browse, search, copy, and translate saved entries", "open_history"));
                 note = "Private chats and channels are tracked separately so message labels never collide.";
                 break;
@@ -1022,9 +1080,14 @@ public class SerGramSettingsActivity extends BaseFragment {
             case PAGE_PR_ANONYMITY:
                 header = "Anonymity";
                 items.add(toggle(0, "Hide phone number", "Show \"Mobile hidden\" in your Settings profile", null, SerGramConfig.KEY_HIDE_PHONE, false));
+                items.add(toggle(0, "Hide account in system", "Prevent SerGram from creating an Android system account", null, SerGramConfig.KEY_HIDE_SYSTEM_ACCOUNT, false));
+                items.add(toggle(0, "Streamer mode", "Block screen capture, hide phone number & mask locked alerts", "new", SerGramConfig.KEY_STREAMER_MODE, false));
+                items.add(toggle(0, "Disable sensitive filter", "Bypass client-side blur and warning filters on sensitive content", null, SerGramConfig.KEY_DISABLE_SENSITIVE_FILTER, false));
+                items.add(toggle(0, "Disable uploading drafts", "Keep message drafts local on this device only", null, SerGramConfig.KEY_DISABLE_UPLOAD_DRAFTS, false));
                 items.add(toggle(0, "Remove photo metadata (EXIF)", "Strip location and device tags before upload", null, SerGramConfig.KEY_STRIP_EXIF, true));
                 items.add(toggle(0, "Force private relay for calls", "Prevent direct peer-to-peer IP exposure", null, SerGramConfig.KEY_FORCE_CALL_RELAY, false));
-                items.add(toggle(0, "Clean tracking links", "Remove referral and tracking tokens from URLs", null, SerGramConfig.KEY_CLEAN_URLS, true));
+                items.add(toggle(0, "Clean tracking links (opening)", "Remove referral and tracking tokens from opened URLs", null, SerGramConfig.KEY_CLEAN_URLS, true));
+                items.add(toggle(0, "Clean tracking links (sending)", "Remove tracking parameters before sending URLs", null, SerGramConfig.KEY_CLEAN_URLS_PASTE, true));
                 items.add(toggle(0, "Forward without sender name", "Forward content without quoting its source", null, SerGramConfig.KEY_FORWARD_NO_QUOTE, false));
                 break;
 
@@ -1042,7 +1105,7 @@ public class SerGramSettingsActivity extends BaseFragment {
             case PAGE_NW_PROXY:
                 header = "Call Privacy";
                 items.add(toggle(0, "Force private relay for calls", "Hide your real IP during voice and video calls", null, SerGramConfig.KEY_FORCE_CALL_RELAY, false));
-                note = "For full messaging proxy servers, use Telegram's built-in Data and Storage → Proxy Settings.";
+                note = "For full messaging proxy servers, use SerGram's built-in Data and Storage → Proxy Settings.";
                 break;
 
             case PAGE_SY_BACKUP:
@@ -1098,30 +1161,71 @@ public class SerGramSettingsActivity extends BaseFragment {
         List<SettingItem> all = new ArrayList<>();
         all.add(toggle(R.drawable.msg_silent, "Ghost Mode", "Master stealth switch", null, SerGramConfig.KEY_GHOST_MODE, false));
         all.add(toggle(0, "Ghost icon in chat header", "Show ghost beside chat name in Ghost Mode", null, SerGramConfig.KEY_GHOST_HEADER_BADGE, true));
-        all.add(toggle(0, "Show account ID, date & country", "Display profile ID, creation estimate & country", null, SerGramConfig.KEY_SHOW_ACCOUNT_INFO, true));
         all.add(toggle(0, "Hide read receipts", "Keep chats unread until marked manually", null, SerGramConfig.KEY_HIDE_READ, false));
+        all.add(toggle(0, "Do not mark voice & video played", "Keep voice and video notes unplayed", null, SerGramConfig.KEY_HIDE_PLAYED_MEDIA, true));
+        all.add(toggle(0, "Do not send story views", "View stories anonymously", null, SerGramConfig.KEY_HIDE_STORY_VIEWS, true));
+        all.add(toggle(0, "Do not send post views", "Avoid sending channel post views", null, SerGramConfig.KEY_HIDE_POST_VIEWS, false));
         all.add(toggle(0, "Hide typing & recording", "Hide typing status", null, SerGramConfig.KEY_HIDE_TYPING, false));
         all.add(toggle(0, "Stay offline", "Avoid online status updates", null, SerGramConfig.KEY_HIDE_ONLINE, false));
+        all.add(toggle(0, "Hide online dot", "Hide green dot in chat list", null, SerGramConfig.KEY_HIDE_ONLINE_DOT, false));
         all.add(toggle(0, "Send silently in Ghost Mode", "No notification sound", null, SerGramConfig.KEY_SEND_SILENT_GHOST, false));
+        all.add(toggle(0, "Send as scheduled in Ghost Mode", "Delay messages ~12s to stay offline", null, SerGramConfig.KEY_SEND_SCHEDULED_GHOST, false));
+        all.add(valueRow(0, "Per-chat Ghost overrides", SerGramConfig.getGhostOverrideCountLabel(), "ghost_overrides"));
+        all.add(toggle(0, "Show account ID, date & country", "Display profile ID, creation estimate, DC & country", null, SerGramConfig.KEY_SHOW_ACCOUNT_INFO, true));
+        all.add(valueRow(0, "Show ID in profile", SerGramConfig.getProfileIdFormatLabel(), "pick_id_format"));
+        all.add(toggle(0, "Show registration date & DC", "Estimated creation date and data center", null, SerGramConfig.KEY_SHOW_REG_DATE_DC, true));
+        all.add(toggle(0, "Show country under phone number", "Detect country from visible phone", null, SerGramConfig.KEY_SHOW_PHONE_COUNTRY, true));
+        all.add(toggle(0, "Hide Gift action button", "Remove gift button from profiles and chats", null, SerGramConfig.KEY_HIDE_GIFT_BUTTON, false));
+        all.add(toggle(0, "Hide wallet balance", "Hide Stars & TON balance rows", null, SerGramConfig.KEY_HIDE_WALLET_BALANCE, false));
         all.add(toggle(0, "Keep deleted messages", "Anti-delete protection", null, SerGramConfig.KEY_ANTI_DELETE, false));
+        all.add(toggle(0, "Semi-transparent deleted messages", "Dim deleted messages in chats", null, SerGramConfig.KEY_SEMI_TRANSPARENT_DELETED, false));
+        all.add(toggle(0, "Save my own deleted messages", "Keep messages you deleted yourself", null, SerGramConfig.KEY_SAVE_MY_OWN_DELETED, true));
         all.add(toggle(0, "Show styled Deleted badge", "Mark deleted messages cleanly", null, SerGramConfig.KEY_DELETED_BADGE, false));
+        all.add(valueRow(0, "Deleted mark style", SerGramConfig.getDeletedMarkStyleLabel(), "pick_deleted_style"));
+        all.add(valueRow(0, "Deleted mark color", SerGramConfig.DELETED_MARK_COLOR_LABELS[SerGramConfig.getDeletedMarkColorIndex()], "pick_deleted_color"));
         all.add(toggle(0, "Track edit history", "Save message edits before changes", null, SerGramConfig.KEY_TRACK_EDITS, false));
+        all.add(toggle(0, "Highlight changes (diff)", "Underline added & strike removed words", null, SerGramConfig.KEY_HIGHLIGHT_EDIT_DIFF, true));
+        all.add(toggle(0, "Compact edit label", "Show compact ✎ icon", null, SerGramConfig.KEY_COMPACT_EDIT_LABEL, false));
+        all.add(toggle(0, "Do not mark one-time media viewed", "Keep secret media unviewed", null, SerGramConfig.KEY_DONT_MARK_SECRET_VIEWED, false));
+        all.add(toggle(0, "Save last seen", "Cache last exact seen time", null, SerGramConfig.KEY_SAVE_LAST_SEEN, false));
+        all.add(toggle(0, "Save user info history", "Log name, username & phone changes", null, SerGramConfig.KEY_SAVE_USER_INFO, false));
         all.add(action(R.drawable.msg2_autodelete, "Edit & Deleted History", "Browse saved messages", "open_history"));
         all.add(toggle(0, "Forward without sender name", "Forward without quote", null, SerGramConfig.KEY_FORWARD_NO_QUOTE, false));
         all.add(toggle(0, "Protected chats", "Save and forward restricted content", null, SerGramConfig.KEY_BYPASS_NO_FORWARDS, false));
+        all.add(toggle(0, "Save any story", "Allow saving and screenshotting restricted stories", null, SerGramConfig.KEY_SAVE_ANY_STORY, false));
         all.add(toggle(0, "Allow screenshots", "Disable screenshot restriction", null, SerGramConfig.KEY_ALLOW_SCREENSHOTS, false));
+        all.add(toggle(0, "Streamer mode", "Block screenshots, hide phone & mask alerts", null, SerGramConfig.KEY_STREAMER_MODE, false));
+        all.add(toggle(0, "Hide account in system", "Skip Android system account sync", null, SerGramConfig.KEY_HIDE_SYSTEM_ACCOUNT, false));
+        all.add(toggle(0, "Disable sensitive filter", "Bypass sensitive content blur", null, SerGramConfig.KEY_DISABLE_SENSITIVE_FILTER, false));
+        all.add(toggle(0, "Disable uploading drafts", "Keep message drafts local", null, SerGramConfig.KEY_DISABLE_UPLOAD_DRAFTS, false));
+        all.add(toggle(0, "Local SerGram Premium", "Client-side Premium perks", null, SerGramConfig.KEY_LOCAL_PREMIUM, false));
+        all.add(toggle(0, "Unlimited favorite stickers & GIFs", "Raise local sticker/GIF caps", null, SerGramConfig.KEY_UNLIMITED_FAV_STICKERS, false));
         all.add(toggle(0, "Hide sponsored ads", "Remove channel ads", null, SerGramConfig.KEY_BLOCK_SPONSORED, false));
-        all.add(toggle(0, "Hide all Premium promos", "Remove Premium upsells and purchase prompts", "new", SerGramConfig.KEY_HIDE_PREMIUM, false));
+        all.add(toggle(0, "Hide proxy sponsor chat", "Hide pinned proxy sponsor channel", null, SerGramConfig.KEY_HIDE_PROXY_SPONSOR, false));
+        all.add(toggle(0, "Hide all Premium promos", "Remove Premium upsells and purchase prompts", null, SerGramConfig.KEY_HIDE_PREMIUM, false));
         all.add(toggle(0, "Hide Stories bar", "Hide top Stories strip", null, SerGramConfig.KEY_HIDE_STORIES, false));
         all.add(toggle(0, "Hide phone number", "Show Mobile hidden", null, SerGramConfig.KEY_HIDE_PHONE, false));
         all.add(toggle(0, "Remove photo EXIF details", "Strip camera and GPS metadata", null, SerGramConfig.KEY_STRIP_EXIF, true));
+        all.add(toggle(0, "Disable volume keys playing videos", "Prevent volume keys starting video sound", null, SerGramConfig.KEY_DISABLE_VOLUME_PLAY_VIDEO, false));
         all.add(toggle(0, "Force private relay for calls", "Hide IP address during calls", null, SerGramConfig.KEY_FORCE_CALL_RELAY, false));
         all.add(toggle(0, "Confirm before placing calls", "Call confirmation prompt", null, SerGramConfig.KEY_CONFIRM_CALL, false));
         all.add(toggle(0, "Confirm before stickers", "Sticker confirmation", null, SerGramConfig.KEY_CONFIRM_STICKER, false));
+        all.add(toggle(0, "Confirm before GIFs", "GIF confirmation", null, SerGramConfig.KEY_CONFIRM_GIF, false));
+        all.add(toggle(0, "Use system emoji", "Use device emoji font", null, SerGramConfig.KEY_USE_SYSTEM_EMOJI, false));
+        all.add(toggle(0, "Hide trending stickers", "Hide featured sticker packs", null, SerGramConfig.KEY_HIDE_TRENDING_STICKERS, false));
+        all.add(toggle(0, "Hide reactions on messages", "Hide reaction chips under bubbles", null, SerGramConfig.KEY_HIDE_MSG_REACTIONS, false));
+        all.add(valueRow(0, "Chat input text size", SerGramConfig.getChatInputTextSize() + " dp", "pick_input_text_size"));
+        all.add(valueRow(0, "Chat input max lines", SerGramConfig.getChatInputMaxLines() + " lines", "pick_input_max_lines"));
+        all.add(toggle(0, "Disable link previews", "No webpage preview cards", null, SerGramConfig.KEY_DISABLE_LINK_PREVIEWS, false));
+        all.add(toggle(0, "Disable number rounding", "Exact counts instead of K/M", null, SerGramConfig.KEY_DISABLE_NUMBER_ROUNDING, false));
+        all.add(valueRow(0, "Clock format", SerGramConfig.getClockFormatLabel(), "pick_clock_format"));
+        all.add(toggle(0, "Show seconds in Details & History", "Include seconds in timestamps", null, SerGramConfig.KEY_SHOW_SECONDS, true));
+        all.add(toggle(0, "Show media size in Details", "Show file size and resolution", null, SerGramConfig.KEY_SHOW_MEDIA_SIZE, true));
         all.add(toggle(0, "Auto re-lock chats", "Re-lock in background", null, SerGramConfig.KEY_AUTO_RELOCK_CHATS, true));
         all.add(toggle(0, "Hide locked chat previews", "Hide preview in chat list", null, SerGramConfig.KEY_HIDE_LOCKED_PREVIEW, true));
         all.add(toggle(0, "Hide locked chat notifications", "Hide text on lock screen", null, SerGramConfig.KEY_HIDE_LOCKED_NOTIF, true));
-        all.add(toggle(0, "Clean tracking links", "Strip utm_*, fbclid, igsh, si", null, SerGramConfig.KEY_CLEAN_URLS, true));
+        all.add(toggle(0, "Clean tracking links (opening)", "Strip utm_*, fbclid, igsh, si", null, SerGramConfig.KEY_CLEAN_URLS, true));
+        all.add(toggle(0, "Clean tracking links (sending)", "Strip tracking params on send", null, SerGramConfig.KEY_CLEAN_URLS_PASTE, true));
         all.add(toggle(0, "Prefer external browser", "Open web links outside the in-app viewer", null, SerGramConfig.KEY_EXTERNAL_LINKS, false));
         all.add(toggle(0, "Clean distorted text", "Remove zalgo combining marks", null, SerGramConfig.KEY_ZALGO_FILTER, true));
         all.add(toggle(0, "Built-in calculator (=2+2)", "Compute math before sending", null, SerGramConfig.KEY_CALCULATOR, true));
@@ -1130,7 +1234,7 @@ public class SerGramSettingsActivity extends BaseFragment {
         all.add(action(R.drawable.msg_search, "Manage message filters", "Add or delete filter rules", "open_filters"));
         all.add(toggle(0, "Auto-limit history size", "Keep saved history light and fast", null, SerGramConfig.KEY_AUTO_LIMIT_HISTORY, true));
         all.add(toggle(0, "Compact card spacing", "Denser settings layout", null, SerGramConfig.KEY_COMPACT_SETTINGS, false));
-        all.add(toggle(0, "Automatically check for updates", "Check GitHub releases daily", null, SerGramConfig.KEY_AUTO_CHECK_UPDATES, true));
+        all.add(toggle(0, "Automatically check for updates", "Check for new SerGram releases daily", null, SerGramConfig.KEY_AUTO_CHECK_UPDATES, true));
         all.add(action(R.drawable.msg_copy, "Export backup (JSON)", "Save all settings", "export_backup"));
         all.add(action(R.drawable.msg_edit, "Restore backup (JSON)", "Import saved settings", "import_backup"));
         all.add(action(R.drawable.msg_delete, "Reset all SerGram settings", "Reset to defaults", "reset_all"));
@@ -1154,6 +1258,55 @@ public class SerGramSettingsActivity extends BaseFragment {
                 break;
             case "pick_lang":
                 showLanguageDialog(context);
+                break;
+            case "pick_id_format":
+                showSingleChoicePicker(context, "Profile ID format", SerGramConfig.PROFILE_ID_FORMAT_LABELS,
+                    "raw".equals(SerGramConfig.getProfileIdFormat()) ? 1 : 0,
+                    which -> SerGramConfig.setString(SerGramConfig.KEY_PROFILE_ID_FORMAT, SerGramConfig.PROFILE_ID_FORMAT_IDS[which]));
+                break;
+            case "pick_deleted_style": {
+                String cur = SerGramConfig.getDeletedMarkStyle();
+                int idx = 0;
+                for (int i = 0; i < SerGramConfig.DELETED_MARK_STYLE_IDS.length; i++) {
+                    if (SerGramConfig.DELETED_MARK_STYLE_IDS[i].equals(cur)) { idx = i; break; }
+                }
+                showSingleChoicePicker(context, "Deleted mark style", SerGramConfig.DELETED_MARK_STYLES, idx,
+                    which -> SerGramConfig.setString(SerGramConfig.KEY_DELETED_MARK_STYLE, SerGramConfig.DELETED_MARK_STYLE_IDS[which]));
+                break;
+            }
+            case "pick_deleted_color":
+                showSingleChoicePicker(context, "Deleted mark color", SerGramConfig.DELETED_MARK_COLOR_LABELS,
+                    SerGramConfig.getDeletedMarkColorIndex(),
+                    SerGramConfig::setDeletedMarkColorIndex);
+                break;
+            case "pick_clock_format": {
+                String cur = SerGramConfig.getClockFormat();
+                int idx = 0;
+                for (int i = 0; i < SerGramConfig.CLOCK_FORMAT_IDS.length; i++) {
+                    if (SerGramConfig.CLOCK_FORMAT_IDS[i].equals(cur)) { idx = i; break; }
+                }
+                showSingleChoicePicker(context, "Clock format", SerGramConfig.CLOCK_FORMAT_LABELS, idx,
+                    which -> SerGramConfig.setString(SerGramConfig.KEY_CLOCK_FORMAT, SerGramConfig.CLOCK_FORMAT_IDS[which]));
+                break;
+            }
+            case "pick_input_text_size": {
+                String[] opts = new String[13];
+                for (int i = 0; i < opts.length; i++) opts[i] = (14 + i) + " dp";
+                int idx = Math.max(0, Math.min(12, SerGramConfig.getChatInputTextSize() - 14));
+                showSingleChoicePicker(context, "Chat input text size", opts, idx,
+                    which -> SerGramConfig.setChatInputTextSize(14 + which));
+                break;
+            }
+            case "pick_input_max_lines": {
+                String[] opts = new String[10];
+                for (int i = 0; i < opts.length; i++) opts[i] = (3 + i) + " lines";
+                int idx = Math.max(0, Math.min(9, SerGramConfig.getChatInputMaxLines() - 3));
+                showSingleChoicePicker(context, "Chat input max lines", opts, idx,
+                    which -> SerGramConfig.setChatInputMaxLines(3 + which));
+                break;
+            }
+            case "ghost_overrides":
+                showGhostOverridesDialog(context);
                 break;
             case "open_history":
                 presentFragment(new SerGramHistoryActivity());
@@ -1192,9 +1345,6 @@ public class SerGramSettingsActivity extends BaseFragment {
             case "open_channel":
                 SerGramConfig.openExternalUrl(context, SerGramConfig.CHANNEL_URL);
                 break;
-            case "open_github":
-                SerGramConfig.openExternalUrl(context, SerGramConfig.GITHUB_URL);
-                break;
             case "developer_info":
                 new AlertDialog.Builder(context)
                     .setTitle("Developer")
@@ -1209,15 +1359,61 @@ public class SerGramSettingsActivity extends BaseFragment {
         }
     }
 
+    private interface IntCallback {
+        void onPick(int index);
+    }
+
+    private void showSingleChoicePicker(Context context, String title, String[] labels, int current, IntCallback cb) {
+        new AlertDialog.Builder(context)
+            .setTitle(title)
+            .setSingleChoiceItems(labels, current, (d, which) -> {
+                cb.onPick(which);
+                if (searchActive && searchInput != null) {
+                    renderSearchResults(context, searchInput.getText() != null ? searchInput.getText().toString() : "");
+                } else {
+                    rebuildContent(context);
+                }
+                d.dismiss();
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void showGhostOverridesDialog(Context context) {
+        java.util.Set<String> ids = SerGramConfig.getGhostOverrideIds();
+        if (ids.isEmpty()) {
+            new AlertDialog.Builder(context)
+                .setTitle("Per-chat Ghost overrides")
+                .setMessage("No chats excluded yet. Open any chat menu and tap \"Toggle Ghost override (this chat)\" to let that chat receive normal read receipts.")
+                .setPositiveButton("OK", null)
+                .show();
+            return;
+        }
+        StringBuilder sb = new StringBuilder("Excluded chat IDs (normal read receipts allowed):\n\n");
+        for (String id : ids) {
+            sb.append("• ").append(id).append("\n");
+        }
+        new AlertDialog.Builder(context)
+            .setTitle("Per-chat Ghost overrides (" + ids.size() + ")")
+            .setMessage(sb.toString().trim())
+            .setPositiveButton("Clear all", (d, w) -> {
+                SerGramConfig.clearGhostOverrides();
+                Toast.makeText(context, "Cleared all Ghost overrides", Toast.LENGTH_SHORT).show();
+                rebuildContent(context);
+            })
+            .setNegativeButton("Close", null)
+            .show();
+    }
+
     private void showWhatsNewDialog(Context context) {
         String msg = "SerGram " + SerGramConfig.APP_VERSION_LABEL + "\n\n"
-            + "• Quick Ghost Mode toggle directly in the main top bar and inside chats\n"
-            + "• Message Details viewer: IDs, exact send/edit times, media info & direct link copy\n"
-            + "• Hide all Premium promos toggle to keep the interface completely clean\n"
-            + "• Improved Deleted & Edited messages with saved deleted snapshots and RTL support\n"
-            + "• Prefer external browser, tighter compact spacing & auto daily update checks\n"
-            + "• SerGram home header title and cleaner, 100% active settings menu\n"
-            + "• Voice message confirmation removed for faster sending\n"
+            + "• Animated SerGram logo intro splash screen on launch\n"
+            + "• Complete SerGram branding across the interface\n"
+            + "• Expanded Ghost Mode: hide story views, post views, played voice/video, scheduled ghost send & per-chat overrides\n"
+            + "• Enhanced Deleted & Edited messages: word-by-word diff view, customizable mark styles & colors, dim deleted bubbles, save own deleted option, saved last seen & profile change log\n"
+            + "• Profile upgrades: ID format picker, DC & registration date, phone country, hide Gift & wallet balance\n"
+            + "• Anonymity & bypass: Streamer mode, hide system account, disable sensitive filter, local draft mode, save any story, local Premium, unlimited sticker/GIF caps & hide proxy sponsor\n"
+            + "• Messages, Input & Media: input text size & max lines, disable link previews, exact numbers, clock format, system emoji, hide trending stickers, hide reactions, GIF confirmation & disable volume video play\n"
             + "• Direct developer contact in About: " + SerGramConfig.CONTACT_HANDLE;
         new AlertDialog.Builder(context)
             .setTitle("What's new")
