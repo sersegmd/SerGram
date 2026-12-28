@@ -14,6 +14,7 @@ ORIG_APP_ID = "org.telegram.messenger"
 
 OVERLAY_JAVA_FILES = (
     "SerGramConfig.java",
+    "SerGramLiveTyping.java",
     "SerGramHistoryActivity.java",
     "SerGramFiltersActivity.java",
     "SerGramSettingsActivity.java",
@@ -1671,7 +1672,9 @@ def patch_chat_message_cell(tg_root: Path, tracker: HookTracker) -> None:
             mo = m_set.group(1)
             inject = (
                 "\n        /* SERGRAM_SEMI_TRANSPARENT_DEL */\n"
-                f"        if ({mo} != null && {mo}.messageOwner != null && com.sergram.SerGramConfig.shouldSemiTransparentDeleted()) {{\n"
+                f"        if ({mo} != null && com.sergram.SerGramLiveTyping.isLiveDraftMessage({mo}.getDialogId(), {mo}.getId())) {{\n"
+                "            setAlpha(0.86f);\n"
+                f"        }} else if ({mo} != null && {mo}.messageOwner != null && com.sergram.SerGramConfig.shouldSemiTransparentDeleted()) {{\n"
                 f"            boolean sgIsCh = ({mo}.messageOwner.peer_id instanceof TLRPC.TL_peerChannel);\n"
                 f"            setAlpha(com.sergram.SerGramConfig.isMessageDeleted({mo}.getDialogId(), {mo}.getId(), sgIsCh) ? 0.58f : 1.0f);\n"
                 "        } else {\n"
@@ -2517,6 +2520,145 @@ def patch_dialogs_activity(tg_root: Path, tracker: HookTracker) -> None:
                     tracker.record(name, "MISSED", "brace check reverted file")
 
 
+def patch_live_typing(tg_root: Path, tracker: HookTracker) -> None:
+    """Wire native MTProto Live Typing (messages.setTyping + sendMessageTextDraftAction + updateUserTyping)."""
+    nc_path = tg_root / "TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java"
+    mc_path = tg_root / "TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java"
+    ce_path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java"
+    ca_path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+
+    missing = [p.name for p in (nc_path, mc_path, ce_path, ca_path) if not p.is_file()]
+    if missing:
+        tracker.record("live_typing_mtproto", "MISSED", f"missing files: {', '.join(missing)}")
+        return
+
+    # 1) NotificationCenter.java: add sergramLiveTypingUpdate & sergramLiveTypingDelete
+    nc_orig = nc_path.read_text(encoding="utf-8", errors="replace")
+    nc_txt = nc_orig
+    if "sergramLiveTypingUpdate" in nc_txt:
+        nc_status = "SKIPPED"
+    else:
+        nc_txt, n_nc = re.subn(
+            r"([ \t]*public static final int botForumDraftDelete\s*=\s*totalEvents\+\+;)",
+            r"\g<1>\n    public static final int sergramLiveTypingUpdate = totalEvents++; /* SERGRAM_LIVE_TYPING */\n    public static final int sergramLiveTypingDelete = totalEvents++;",
+            nc_txt,
+            count=1,
+        )
+        nc_status = "PATCHED" if n_nc > 0 and safe_write_java(nc_path, nc_orig, nc_txt, "NotificationCenter Live Typing events") else "MISSED"
+
+    # 2) MessagesController.java: intercept TL_sendMessageTextDraftAction for 1-on-1 user chats
+    mc_orig = mc_path.read_text(encoding="utf-8", errors="replace")
+    mc_txt = mc_orig
+    if "SERGRAM_LIVE_TYPING_RX" in mc_txt:
+        mc_status = "SKIPPED"
+    else:
+        mc_txt, n_mc = re.subn(
+            r"([ \t]*)(if\s*\(\s*action\s+instanceof\s+TLRPC\.TL_sendMessageTextDraftAction\s*\)\s*\{)",
+            r"\g<1>/* SERGRAM_LIVE_TYPING_RX */\n"
+            r"\g<1>if (chatId == 0 && action instanceof TLRPC.TL_sendMessageTextDraftAction && com.sergram.SerGramLiveTyping.onIncomingDraftUpdate(currentAccount, userId, threadId, (TLRPC.TL_sendMessageTextDraftAction) action)) { continue; }\n"
+            r"\g<1>\g<2>",
+            mc_txt,
+            count=1,
+        )
+        mc_status = "PATCHED" if n_mc > 0 and safe_write_java(mc_path, mc_orig, mc_txt, "MessagesController Live Typing receiver") else "MISSED"
+
+    # 3) ChatActivityEnterView.java: send debounced/rate-limited text draft updates on every change
+    ce_orig = ce_path.read_text(encoding="utf-8", errors="replace")
+    ce_txt = ce_orig
+    if "SERGRAM_LIVE_TYPING_TX" in ce_txt:
+        ce_status = "SKIPPED"
+    else:
+        ce_txt, n_ce = re.subn(
+            r"(if\s*\(\s*prevText\s*!=\s*null\s*\)\s*\{\s*\n\s*ignorePrevTextChange\s*=\s*true;\s*\n\s*editable\.replace\(0,\s*editable\.length\(\),\s*prevText\);\s*\n\s*prevText\s*=\s*null;\s*\n\s*ignorePrevTextChange\s*=\s*false;\s*\n\s*return;\s*\n\s*\})",
+            r"\g<1>\n                /* SERGRAM_LIVE_TYPING_TX */\n                if (!ignoreTextChange && innerTextChange == 0 && !ignorePrevTextChange) {\n"
+            + r'                    com.sergram.SerGramLiveTyping.onComposerTextChanged(currentAccount, dialog_id, (int) getThreadMessageId(), editable != null ? editable.toString() : "", editingMessageObject != null, isInScheduleMode());'
+            + r"\n                }",
+            ce_txt,
+            count=1,
+        )
+        ce_status = "PATCHED" if n_ce > 0 and safe_write_java(ce_path, ce_orig, ce_txt, "ChatActivityEnterView Live Typing sender") else "MISSED"
+
+    # 4) ChatActivity.java: register observers, render/replace/delete live bubble, clear on send/leave/receive
+    ca_orig = ca_path.read_text(encoding="utf-8", errors="replace")
+    ca_txt = ca_orig
+    if "SERGRAM_LIVE_TYPING_HANDLER" in ca_txt:
+        ca_status = "SKIPPED"
+    else:
+        ca_txt, n_reg = re.subn(
+            r"([ \t]*\.add\(NotificationCenter\.botForumDraftDelete\))",
+            r"\g<1>\n            .add(NotificationCenter.sergramLiveTypingUpdate) /* SERGRAM_LIVE_TYPING_REG */\n            .add(NotificationCenter.sergramLiveTypingDelete)",
+            ca_txt,
+            count=1,
+        )
+        ca_txt, n_hdl = re.subn(
+            r"([ \t]*\})\s*else\s+if\s*\(\s*id\s*==\s*NotificationCenter\.botForumDraftUpdate\s*\)\s*\{",
+            r"\g<1> else if (id == NotificationCenter.sergramLiveTypingUpdate) {\n"
+            r"            /* SERGRAM_LIVE_TYPING_HANDLER */\n"
+            r"            final com.sergram.SerGramLiveTyping.DraftUpdateEvent sgArg = (com.sergram.SerGramLiveTyping.DraftUpdateEvent) args[0];\n"
+            r"            if (dialog_id != sgArg.userId || getTopicId() != sgArg.topicId || chatAdapter == null) return;\n"
+            r"            if (!com.sergram.SerGramConfig.isLiveTypingEnabled()) return;\n"
+            r"            saveScrollPosition2();\n"
+            r"            final ArrayList<MessageObject> sgArr = new ArrayList<>(1);\n"
+            r"            sgArr.add(sgArg.messageObject);\n"
+            r"            replaceMessageObjects(sgArr, 0, true, true);\n"
+            r"            if (!sgArr.isEmpty()) {\n"
+            r"                processNewMessages(sgArr);\n"
+            r"            }\n"
+            r"        } else if (id == NotificationCenter.sergramLiveTypingDelete) {\n"
+            r"            final com.sergram.SerGramLiveTyping.DraftDeleteEvent sgArg = (com.sergram.SerGramLiveTyping.DraftDeleteEvent) args[0];\n"
+            r"            if (dialog_id != sgArg.userId || getTopicId() != sgArg.topicId) return;\n"
+            r"            final ArrayList<Integer> sgDelArr = new ArrayList<>(1);\n"
+            r"            sgDelArr.add(sgArg.localMessageId);\n"
+            r"            processDeletedMessages(sgDelArr, 0, false, false);\n"
+            r"        } else if (id == NotificationCenter.botForumDraftUpdate) {",
+            ca_txt,
+            count=1,
+        )
+        ca_txt, n_rx = re.subn(
+            r"([ \t]*)(invalidatePaidMessagesPriceOnIncoming\(arr\);)",
+            r"\g<1>com.sergram.SerGramLiveTyping.onIncomingMessagesReceived(currentAccount, dialog_id, (int) getTopicId(), arr); /* SERGRAM_LIVE_TYPING_CLEAR_ON_MSG */\n\g<1>\g<2>",
+            ca_txt,
+            count=1,
+        )
+        ca_txt, n_snd = re.subn(
+            r"(public\s+void\s+onMessageSend\s*\([^)]*\)\s*\{)",
+            r"\g<1>\n            com.sergram.SerGramLiveTyping.clearOutgoingDraft(currentAccount, dialog_id, (int) getTopicId(), true); /* SERGRAM_LIVE_TYPING_CLEAR_SEND */",
+            ca_txt,
+            count=1,
+        )
+        ca_txt, n_pau = re.subn(
+            r"(@Override\s*\n\s*public\s+void\s+onPause\s*\(\s*\)\s*\{)",
+            r"\g<1>\n        com.sergram.SerGramLiveTyping.clearOutgoingDraft(currentAccount, dialog_id, (int) getTopicId(), true); /* SERGRAM_LIVE_TYPING_CLEAR_PAUSE */",
+            ca_txt,
+            count=1,
+        )
+        ca_txt, n_des = re.subn(
+            r"(@Override\s*\n\s*public\s+void\s+onFragmentDestroy\s*\(\s*\)\s*\{)",
+            r"\g<1>\n        com.sergram.SerGramLiveTyping.clearOutgoingDraft(currentAccount, dialog_id, (int) getTopicId(), true); /* SERGRAM_LIVE_TYPING_CLEAR_DESTROY */",
+            ca_txt,
+            count=1,
+        )
+        ca_txt, n_res = re.subn(
+            r"(super\.onResume\(\);\s*\n[ \t]*checkShowBlur\(false\);)",
+            r"\g<1>\n        /* SERGRAM_LIVE_TYPING_RESUME */\n        { MessageObject sgLtDraft = com.sergram.SerGramLiveTyping.getActiveIncomingDraft(currentAccount, dialog_id, (int) getTopicId()); if (sgLtDraft != null && chatAdapter != null) { ArrayList<MessageObject> sgLtArr = new ArrayList<>(1); sgLtArr.add(sgLtDraft); replaceMessageObjects(sgLtArr, 0, true, true); if (!sgLtArr.isEmpty()) { processNewMessages(sgLtArr); } } }",
+            ca_txt,
+            count=1,
+        )
+        ok_ca = all(x > 0 for x in (n_reg, n_hdl, n_rx, n_snd, n_pau, n_des, n_res))
+        if ok_ca and safe_write_java(ca_path, ca_orig, ca_txt, "ChatActivity Live Typing bubble & lifecycle"):
+            ca_status = "PATCHED"
+        else:
+            ca_status = f"MISSED(reg={n_reg},hdl={n_hdl},rx={n_rx},snd={n_snd},pau={n_pau},des={n_des},res={n_res})"
+
+    statuses = [nc_status, mc_status, ce_status, ca_status]
+    if all(s == "SKIPPED" for s in statuses):
+        tracker.record("live_typing_mtproto", "SKIPPED", "already patched")
+    elif all(s in ("PATCHED", "SKIPPED") for s in statuses):
+        tracker.record("live_typing_mtproto", "PATCHED", f"nc={nc_status}, mc={mc_status}, ce={ce_status}, ca={ca_status}")
+    else:
+        tracker.record("live_typing_mtproto", "MISSED", f"nc={nc_status}, mc={mc_status}, ce={ce_status}, ca={ca_status}")
+
+
 def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
     has_hide_read = tracker.is_active("hide_read")
     has_hide_typing = tracker.is_active("hide_typing")
@@ -2601,6 +2743,7 @@ def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
         ("HAS_DISABLE_ROUNDING", tracker.is_active("disable_number_rounding")),
         ("HAS_DISABLE_VOLUME_PLAY", tracker.is_active("disable_volume_play_video")),
         ("HAS_USE_SYSTEM_EMOJI", tracker.is_active("use_system_emoji")),
+        ("HAS_LIVE_TYPING", tracker.is_active("live_typing_mtproto")),
     ]
     patched_count = sum(1 for _, v in flags if v)
     total_count = len(flags)
@@ -2681,6 +2824,7 @@ def main() -> int:
     patch_profile_account_info(tg_root, tracker)
     patch_dialogs_activity(tg_root, tracker)
     patch_settings_entry(tg_root, tracker)
+    patch_live_typing(tg_root, tracker)
 
     generate_build_features(tg_root, tracker)
     tracker.print_report()

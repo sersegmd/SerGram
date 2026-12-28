@@ -121,6 +121,7 @@ public final class SerGramConfig {
     public static final String KEY_TRACK_EDITS = "track_edits";
     public static final String KEY_HIGHLIGHT_EDIT_DIFF = "highlight_edit_diff";
     public static final String KEY_COMPACT_EDIT_LABEL = "compact_edit_label";
+    public static final String KEY_LIVE_TYPING = "live_typing";
     public static final String KEY_DONT_MARK_SECRET_VIEWED = "dont_mark_secret_viewed";
     public static final String KEY_SAVE_LAST_SEEN = "save_last_seen";
     public static final String KEY_SAVE_USER_INFO = "save_user_info";
@@ -214,7 +215,7 @@ public final class SerGramConfig {
         KEY_HIDE_GIFT_BUTTON, KEY_HIDE_WALLET_BALANCE,
         KEY_ANTI_DELETE, KEY_DELETED_BADGE, KEY_SEMI_TRANSPARENT_DELETED,
         KEY_SAVE_MY_OWN_DELETED, KEY_TRACK_EDITS, KEY_HIGHLIGHT_EDIT_DIFF,
-        KEY_COMPACT_EDIT_LABEL, KEY_DONT_MARK_SECRET_VIEWED, KEY_SAVE_LAST_SEEN,
+        KEY_COMPACT_EDIT_LABEL, KEY_LIVE_TYPING, KEY_DONT_MARK_SECRET_VIEWED, KEY_SAVE_LAST_SEEN,
         KEY_SAVE_USER_INFO, KEY_FORWARD_NO_QUOTE, KEY_STRIP_EXIF, KEY_HIDE_PHONE,
         KEY_HIDE_SYSTEM_ACCOUNT, KEY_STREAMER_MODE, KEY_DISABLE_SENSITIVE_FILTER,
         KEY_DISABLE_UPLOAD_DRAFTS, KEY_FORCE_CALL_RELAY, KEY_ALLOW_SCREENSHOTS,
@@ -432,6 +433,7 @@ public final class SerGramConfig {
     public static boolean shouldTrackEdits() { return getBool(KEY_TRACK_EDITS, false); }
     public static boolean shouldHighlightEditDiff() { return getBool(KEY_HIGHLIGHT_EDIT_DIFF, true); }
     public static boolean shouldCompactEditLabel() { return getBool(KEY_COMPACT_EDIT_LABEL, false); }
+    public static boolean isLiveTypingEnabled() { return getBool(KEY_LIVE_TYPING, false); }
     public static boolean shouldDontMarkSecretViewed() { return getBool(KEY_DONT_MARK_SECRET_VIEWED, false); }
     public static boolean shouldSaveLastSeen() { return getBool(KEY_SAVE_LAST_SEEN, false); }
     public static boolean shouldSaveUserInfo() { return getBool(KEY_SAVE_USER_INFO, false); }

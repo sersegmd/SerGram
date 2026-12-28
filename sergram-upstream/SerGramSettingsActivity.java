@@ -658,6 +658,8 @@ public class SerGramSettingsActivity extends BaseFragment {
                     } catch (Throwable ignored) {
                     }
                     Toast.makeText(context, "Restart SerGram to apply emoji style everywhere", Toast.LENGTH_SHORT).show();
+                } else if (SerGramConfig.KEY_LIVE_TYPING.equals(item.key)) {
+                    SerGramLiveTyping.onToggleChanged(next);
                 }
             });
         } else if (item.kind == KIND_VALUE) {
@@ -957,6 +959,7 @@ public class SerGramSettingsActivity extends BaseFragment {
 
             case PAGE_CH_MESSAGES:
                 header = "Messages & Formatting";
+                items.add(toggle(0, "Live Typing", "Share and preview live message drafts while typing (both sides must enable it)", null, SerGramConfig.KEY_LIVE_TYPING, false));
                 items.add(toggle(0, "Keep deleted messages", "Prevent messages from disappearing when deleted", null, SerGramConfig.KEY_ANTI_DELETE, false));
                 items.add(toggle(0, "Show styled Deleted badge", "Mark deleted messages with a customizable pill badge", null, SerGramConfig.KEY_DELETED_BADGE, false));
                 items.add(toggle(0, "Semi-transparent deleted messages", "Dim preserved deleted messages to spot them easily", null, SerGramConfig.KEY_SEMI_TRANSPARENT_DELETED, false));
@@ -1160,6 +1163,7 @@ public class SerGramSettingsActivity extends BaseFragment {
     private List<SettingItem> collectSearchableItems() {
         List<SettingItem> all = new ArrayList<>();
         all.add(toggle(R.drawable.msg_silent, "Ghost Mode", "Master stealth switch", null, SerGramConfig.KEY_GHOST_MODE, false));
+        all.add(toggle(0, "Live Typing", "Mutual live draft preview bubble while typing", null, SerGramConfig.KEY_LIVE_TYPING, false));
         all.add(toggle(0, "Ghost icon in chat header", "Show ghost beside chat name in Ghost Mode", null, SerGramConfig.KEY_GHOST_HEADER_BADGE, true));
         all.add(toggle(0, "Hide read receipts", "Keep chats unread until marked manually", null, SerGramConfig.KEY_HIDE_READ, false));
         all.add(toggle(0, "Do not mark voice & video played", "Keep voice and video notes unplayed", null, SerGramConfig.KEY_HIDE_PLAYED_MEDIA, true));
