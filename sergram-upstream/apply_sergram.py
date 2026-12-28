@@ -14,6 +14,7 @@ ORIG_APP_ID = "org.telegram.messenger"
 
 OVERLAY_JAVA_FILES = (
     "SerGramConfig.java",
+    "SerGramFeatureVisibility.java",
     "SerGramLiveTyping.java",
     "SerGramCustomEmoji.java",
     "SerGramCustomEmojiActivity.java",
@@ -178,10 +179,9 @@ def resolve_target_package(tg_root: Path) -> tuple[str, bool]:
 
 
 def _replace_telegram_text_node(text: str) -> str:
-    """Replace standalone 'Telegram' with 'SerGram' in XML text nodes while preserving URLs, handles, domains, and package names."""
-    if "Telegram" not in text:
+    """Replace standalone Telegram/TELEGRAM/Arabic/Russian brand mentions with 'SerGram' while preserving URLs, handles, domains, and package names."""
+    if not any(k in text for k in ("Telegram", "TELEGRAM", "telegram", "تيليجرام", "تليجرام", "تليغرام", "تلغرام", "Телеграм", "ТЕЛЕГРАМ")):
         return text
-    # Temporarily mask URLs, @handles, emails, and dotted identifiers (e.g. org.telegram.messenger, telegram.org)
     masks: list[str] = []
 
     def _mask(m: re.Match[str]) -> str:
@@ -195,15 +195,16 @@ def _replace_telegram_text_node(text: str) -> str:
         text,
         flags=re.IGNORECASE,
     )
-    masked = re.sub(r"(?:(?<=\\n)|(?<![A-Za-z0-9]))Telegram(?![A-Za-z0-9])", APP_NAME, masked)
+    masked = re.sub(r"(?:(?<=\\n)|(?<![A-Za-z0-9]))[Tt][Ee][Ll][Ee][Gg][Rr][Aa][Mm](?![A-Za-z0-9])", APP_NAME, masked)
+    masked = re.sub(r"تيليجرام|تليجرام|تليغرام|تلغرام|Телеграм|ТЕЛЕГРАМ", APP_NAME, masked)
     for idx, orig_val in enumerate(masks):
         masked = masked.replace(f"\x00SG{idx}\x00", orig_val)
     return masked
 
 
 def patch_strings(tg_root: Path, tracker: HookTracker) -> None:
-    res_dir = tg_root / "TMessagesProj" / "src" / "main" / "res"
-    if not res_dir.is_dir():
+    res_dirs = [p for p in tg_root.glob("TMessagesProj*/src/main/res") if p.is_dir()]
+    if not res_dirs:
         tracker.record("app_name_branding", "MISSED", "res dir not found", critical=True)
         return
     replacements = {
@@ -212,44 +213,77 @@ def patch_strings(tg_root: Path, tracker: HookTracker) -> None:
         "Page1Title": APP_NAME,
         "AppUpdate": f"Update {APP_NAME}",
         "AppUpdateBeta": f"Update {APP_NAME_BETA}",
+        "MapPreviewProviderTelegram": APP_NAME,
+        "WalletTransactionTelegram": APP_NAME,
+        "OpenInTelegramBrowser": f"Open in {APP_NAME}",
+        "TelegramVersion": f"{APP_NAME} for Android %1$s",
     }
     changed = 0
     already_branded = 0
     total_word_repls = 0
     tag_text_re = re.compile(r"(<(?:string|item)\b[^>]*>)(.*?)(</(?:string|item)>)", flags=re.DOTALL)
-    for xml in res_dir.glob("values*/strings.xml"):
-        txt = xml.read_text(encoding="utf-8", errors="replace")
-        orig = txt
-        if f'<string name="AppName">{APP_NAME}</string>' in txt:
-            already_branded += 1
-        for key, val in replacements.items():
-            txt = re.sub(
-                rf'(<string\s+name="{key}"[^>]*>).*?(</string>)',
-                rf"\g<1>{val}\g<2>",
-                txt,
-                flags=re.DOTALL,
-            )
+    for res_dir in res_dirs:
+        for xml in res_dir.glob("values*/strings.xml"):
+            txt = xml.read_text(encoding="utf-8", errors="replace")
+            orig = txt
+            if f'<string name="AppName">{APP_NAME}</string>' in txt:
+                already_branded += 1
+            for key, val in replacements.items():
+                txt = re.sub(
+                    rf'(<string\s+name="{key}"[^>]*>).*?(</string>)',
+                    rf"\g<1>{val}\g<2>",
+                    txt,
+                    flags=re.DOTALL,
+                )
 
-        def _rewrite_entry(m: re.Match[str]) -> str:
-            nonlocal total_word_repls
-            body = m.group(2)
-            if "Telegram" not in body:
-                return m.group(0)
-            new_body = _replace_telegram_text_node(body)
-            if new_body != body:
-                total_word_repls += 1
-            return m.group(1) + new_body + m.group(3)
+            def _rewrite_entry(m: re.Match[str]) -> str:
+                nonlocal total_word_repls
+                body = m.group(2)
+                new_body = _replace_telegram_text_node(body)
+                if new_body != body:
+                    total_word_repls += 1
+                return m.group(1) + new_body + m.group(3)
 
-        txt = tag_text_re.sub(_rewrite_entry, txt)
-        if txt != orig:
-            xml.write_text(txt, encoding="utf-8")
-            changed += 1
+            txt = tag_text_re.sub(_rewrite_entry, txt)
+            if txt != orig:
+                xml.write_text(txt, encoding="utf-8")
+                changed += 1
     if changed > 0:
-        tracker.record("app_name_branding", "PATCHED", f"{changed} locale files updated ({total_word_repls} string entries rebranded)", critical=True)
+        tracker.record("app_name_branding", "PATCHED", f"{changed} locale files across {len(res_dirs)} modules ({total_word_repls} string entries rebranded)", critical=True)
     elif already_branded > 0:
         tracker.record("app_name_branding", "SKIPPED", f"already branded in {already_branded} files", critical=True)
     else:
         tracker.record("app_name_branding", "MISSED", "no strings.xml matched AppName", critical=True)
+
+
+def patch_locale_controller(tg_root: Path, tracker: HookTracker) -> None:
+    """Scrub Telegram/تيليجرام brand text in cloud-downloaded language packs at runtime."""
+    path = tg_root / "TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java"
+    if not path.is_file():
+        tracker.record("runtime_rebrand", "MISSED", "LocaleController.java not found")
+        return
+    orig = path.read_text(encoding="utf-8")
+    txt = orig
+    if "SERGRAM_RUNTIME_REBRAND" in txt:
+        tracker.record("runtime_rebrand", "SKIPPED", "already patched")
+        return
+    txt, n1 = re.subn(
+        r"(private\s+String\s+getStringInternal\s*\(\s*String\s+key\s*,\s*String\s+fallback\s*,\s*int\s+res\s*\)\s*\{\s*\n\s*final\s+String\s+value\s*=\s*getStringV2\(key,\s*res,\s*fallback\);\s*\n\s*if\s*\(\s*value\s*==\s*null\s*\)\s*\{\s*\n\s*return\s*\"LOC_ERR:\"\s*\+\s*key;\s*\n\s*\}\s*\n\s*)return\s+value;",
+        r"\g<1>return com.sergram.SerGramConfig.rebrandText(value); /* SERGRAM_RUNTIME_REBRAND */",
+        txt,
+        count=1,
+    )
+    txt, n2 = re.subn(
+        r"(public\s+static\s+String\s+getServerString\s*\(\s*String\s+key\s*\)\s*\{.*?)(return\s+value;)",
+        r"\g<1>return com.sergram.SerGramConfig.rebrandText(value); /* SERGRAM_RUNTIME_REBRAND_SRV */",
+        txt,
+        count=1,
+        flags=re.DOTALL,
+    )
+    if (n1 > 0 or n2 > 0) and safe_write_java(path, orig, txt, "LocaleController runtime SerGram rebrand"):
+        tracker.record("runtime_rebrand", "PATCHED", f"internal={n1}, server={n2}")
+    else:
+        tracker.record("runtime_rebrand", "MISSED", f"internal={n1}, server={n2}")
 
 
 def patch_package_identity(tg_root: Path, target_pkg: str, has_gs: bool, tracker: HookTracker) -> None:
@@ -1182,6 +1216,7 @@ def patch_send_messages_helper(tg_root: Path, tracker: HookTracker) -> None:
                 + f"        if ({p} != null && com.sergram.SerGramConfig.shouldDisableLinkPreviews()) {{ {p}.searchLinks = false; }}\n"
                 + f"        if ({p} != null && {p}.message != null) {{ {p}.message = com.sergram.SerGramConfig.processOutgoingText({p}.message); }}\n"
                 + f"        if ({p} != null && {p}.entities != null && {p}.message != null) {{ {p}.entities = com.sergram.SerGramCustomEmoji.encodeOutgoingEntities(currentAccount, {p}.peer, {p}.message, {p}.entities); }}\n"
+                + f"        if ({p} != null && {p}.entities != null && {p}.message == null && {p}.caption != null) {{ {p}.entities = com.sergram.SerGramCustomEmoji.encodeOutgoingEntities(currentAccount, {p}.peer, {p}.caption, {p}.entities); }}\n"
                 + f"        if ({p} != null && {p}.path != null) {{ com.sergram.SerGramConfig.stripJpegExif({p}.path); }}\n"
                 + txt[pos:]
             )
@@ -1232,6 +1267,16 @@ def patch_send_messages_helper(tg_root: Path, tracker: HookTracker) -> None:
             txt,
         )
         tracker.record("forward_no_quote", "PATCHED" if n > 0 else "MISSED", f"{n} site(s)" if n else "")
+
+    if "SERGRAM_EDIT_EMOJI_ENCODE" not in txt:
+        txt, n_ed = re.subn(
+            r"([ \t]*)(if\s*\(\s*entities\s*!=\s*null\s*\)\s*\{\s*\n\s*req\.entities\s*=\s*entities;\s*\n\s*req\.flags\s*\|=\s*8;\s*\n\s*\})",
+            r"\g<1>/* SERGRAM_EDIT_EMOJI_ENCODE */\n\g<1>if (entities != null && message != null && messageObject != null) { entities = com.sergram.SerGramCustomEmoji.encodeOutgoingEntities(currentAccount, messageObject.getDialogId(), message, entities); }\n\g<1>\g<2>",
+            txt,
+            count=1,
+        )
+        if n_ed > 0:
+            log("OK", "SendMessagesHelper editMessage custom emoji encoder wired")
 
     if txt != orig:
         if not safe_write_java(path, orig, txt, "SendMessagesHelper silent/scheduled send, link previews, EXIF, Clean URLs, calculator, sticker+GIF confirm & no-quote forward"):
@@ -2633,19 +2678,19 @@ def patch_live_typing(tg_root: Path, tracker: HookTracker) -> None:
         )
         ca_txt, n_pau = re.subn(
             r"(@Override\s*\n\s*public\s+void\s+onPause\s*\(\s*\)\s*\{)",
-            r"\g<1>\n        com.sergram.SerGramLiveTyping.clearOutgoingDraft(currentAccount, dialog_id, (int) getTopicId(), true); /* SERGRAM_LIVE_TYPING_CLEAR_PAUSE */",
+            r"\g<1>\n        com.sergram.SerGramLiveTyping.onChatPaused(currentAccount, dialog_id, (int) getTopicId()); /* SERGRAM_LIVE_TYPING_CLEAR_PAUSE */",
             ca_txt,
             count=1,
         )
         ca_txt, n_des = re.subn(
             r"(@Override\s*\n\s*public\s+void\s+onFragmentDestroy\s*\(\s*\)\s*\{)",
-            r"\g<1>\n        com.sergram.SerGramLiveTyping.clearOutgoingDraft(currentAccount, dialog_id, (int) getTopicId(), true); /* SERGRAM_LIVE_TYPING_CLEAR_DESTROY */",
+            r"\g<1>\n        com.sergram.SerGramLiveTyping.onChatPaused(currentAccount, dialog_id, (int) getTopicId()); /* SERGRAM_LIVE_TYPING_CLEAR_DESTROY */",
             ca_txt,
             count=1,
         )
         ca_txt, n_res = re.subn(
-            r"(super\.onResume\(\);\s*\n[ \t]*checkShowBlur\(false\);)",
-            r"\g<1>\n        /* SERGRAM_LIVE_TYPING_RESUME */\n        { MessageObject sgLtDraft = com.sergram.SerGramLiveTyping.getActiveIncomingDraft(currentAccount, dialog_id, (int) getTopicId()); if (sgLtDraft != null && chatAdapter != null) { ArrayList<MessageObject> sgLtArr = new ArrayList<>(1); sgLtArr.add(sgLtDraft); replaceMessageObjects(sgLtArr, 0, true, true); if (!sgLtArr.isEmpty()) { processNewMessages(sgLtArr); } } }",
+            r"(@Override\s*\n\s*public\s+void\s+onResume\s*\(\s*\)\s*\{\s*\n\s*super\.onResume\(\);)",
+            r"\g<1>\n        /* SERGRAM_LIVE_TYPING_RESUME */\n        { MessageObject sgLtDraft = com.sergram.SerGramLiveTyping.onChatResumed(currentAccount, dialog_id, (int) getTopicId()); if (sgLtDraft != null && chatAdapter != null) { ArrayList<MessageObject> sgLtArr = new ArrayList<>(1); sgLtArr.add(sgLtDraft); replaceMessageObjects(sgLtArr, 0, true, true); if (!sgLtArr.isEmpty()) { processNewMessages(sgLtArr); } } }",
             ca_txt,
             count=1,
         )
@@ -2678,23 +2723,40 @@ def patch_custom_emoji(tg_root: Path, tracker: HookTracker) -> None:
         return
     orig = path.read_text(encoding="utf-8")
     txt = orig
-    if "SERGRAM_CUSTOM_EMOJI_DECODE" in txt:
+    if "SERGRAM_CUSTOM_EMOJI_DECODE" in txt and "SERGRAM_CUSTOM_EMOJI_ADDENT" in txt:
         tracker.record("local_custom_emoji", "SKIPPED", "already patched")
         return
-    txt, n = re.subn(
-        r"(messageOwner\s*=\s*message;\s*\n[ \t]*replyMessageObject\s*=\s*replyToMessage;)",
-        r"messageOwner = message;\n        com.sergram.SerGramCustomEmoji.decodeIncomingEntities(messageOwner); /* SERGRAM_CUSTOM_EMOJI_DECODE */\n        replyMessageObject = replyToMessage;",
-        txt,
-        count=1,
-    )
-    if n > 0 and safe_write_java(path, orig, txt, "MessageObject local custom emoji decoder"):
-        tracker.record("local_custom_emoji", "PATCHED", "decodeIncomingEntities + harvest wired")
+    n_c1 = 0
+    n_c2 = 0
+    n_add = 0
+    if "SERGRAM_CUSTOM_EMOJI_DECODE" not in txt:
+        txt, n_c1 = re.subn(
+            r"(messageOwner\s*=\s*message;\s*\n[ \t]*replyMessageObject\s*=\s*replyToMessage;)",
+            r"messageOwner = message;\n        com.sergram.SerGramCustomEmoji.decodeIncomingEntities(messageOwner); /* SERGRAM_CUSTOM_EMOJI_DECODE */\n        replyMessageObject = replyToMessage;",
+            txt,
+            count=1,
+        )
+        txt, n_c2 = re.subn(
+            r"(messageText\s*=\s*formattedMessage;\s*\n[ \t]*messageOwner\s*=\s*message;)",
+            r"\g<1>\n        com.sergram.SerGramCustomEmoji.decodeIncomingEntities(messageOwner); /* SERGRAM_CUSTOM_EMOJI_DECODE_2 */",
+            txt,
+            count=1,
+        )
+    if "SERGRAM_CUSTOM_EMOJI_ADDENT" not in txt:
+        txt, n_add = re.subn(
+            r"(public\s+static\s+boolean\s+addEntitiesToText\s*\(\s*CharSequence\s+text\s*,\s*ArrayList<TLRPC\.MessageEntity>\s+entities\s*,[^)]*int\s+allowed\s*\)\s*\{\s*\n\s*if\s*\(\s*!\(text\s+instanceof\s+Spannable\)\s*\)\s*\{\s*\n\s*return\s+false;\s*\n\s*\})",
+            r"\g<1>\n        com.sergram.SerGramCustomEmoji.decodeEntityList(text, entities); /* SERGRAM_CUSTOM_EMOJI_ADDENT */",
+            txt,
+            count=1,
+        )
+    if (n_c1 > 0 or n_add > 0) and safe_write_java(path, orig, txt, "MessageObject local custom emoji decoder"):
+        tracker.record("local_custom_emoji", "PATCHED", f"ctor1={n_c1}, ctor2={n_c2}, addEntities={n_add}")
     else:
-        tracker.record("local_custom_emoji", "MISSED", f"matched={n}")
+        tracker.record("local_custom_emoji", "MISSED", f"ctor1={n_c1}, ctor2={n_c2}, addEntities={n_add}")
 
 
 def patch_profile_customization(tg_root: Path, tracker: HookTracker) -> None:
-    """Apply read-only local/shared profile gradients, name tint & sgp1 bio parsing in ProfileActivity."""
+    """Apply read-only account-scoped local/shared profile gradients, name tint & sgp1 bio parsing in ProfileActivity."""
     path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java"
     if not path.is_file():
         tracker.record("profile_customization", "MISSED", "ProfileActivity.java not found")
@@ -2708,7 +2770,8 @@ def patch_profile_customization(tg_root: Path, tracker: HookTracker) -> None:
     txt, n_bg = re.subn(
         r"(public void setBackgroundColorId\(MessagesController\.PeerColor peerColor,\s*boolean animated\)\s*\{\s*\n[ \t]*)(if\s*\(\s*peerColor\s*!=\s*null\s*\)\s*\{)",
         r"\g<1>/* SERGRAM_PROFILE_STYLE */\n"
-        r"            com.sergram.SerGramProfileCustomization.ProfileStyle sgProfStyle = (userId != 0) ? com.sergram.SerGramProfileCustomization.getEffectiveStyle(userId) : null;\n"
+        r"            long sgAcctId = UserConfig.getInstance(currentAccount).getClientUserId();\n"
+        r"            com.sergram.SerGramProfileCustomization.ProfileStyle sgProfStyle = (userId != 0) ? com.sergram.SerGramProfileCustomization.getEffectiveStyle(sgAcctId, userId) : null;\n"
         r"            if (sgProfStyle != null) {\n"
         r"                hasColorById = true;\n"
         r"                color1 = sgProfStyle.bgStartColor;\n"
@@ -2727,10 +2790,11 @@ def patch_profile_customization(tg_root: Path, tracker: HookTracker) -> None:
         txt,
         count=1,
     )
-    # 3) Apply optional local name tint color on profile title
+    # 3) Apply optional local name tint color on profile title (account-scoped)
     txt, n_name = re.subn(
         r"([ \t]*)(nameTextView\.setTextColor\(peerColor\s*!=\s*null\s*\?\s*Color\.WHITE\s*:\s*ColorUtils\.blendARGB\(getThemedColor\(Theme\.key_profile_title\),\s*Color\.WHITE,\s*currentExpandAnimatorValue\)\);)",
-        r"\g<1>com.sergram.SerGramProfileCustomization.ProfileStyle sgNtStyle = (userId != 0) ? com.sergram.SerGramProfileCustomization.getEffectiveStyle(userId) : null;\n"
+        r"\g<1>long sgNtAcct = UserConfig.getInstance(currentAccount).getClientUserId();\n"
+        r"\g<1>com.sergram.SerGramProfileCustomization.ProfileStyle sgNtStyle = (userId != 0) ? com.sergram.SerGramProfileCustomization.getEffectiveStyle(sgNtAcct, userId) : null;\n"
         r"\g<1>if (sgNtStyle != null) { nameTextView.setTextColor(sgNtStyle.nameColor); } else { \g<2> }",
         txt,
         count=1,
@@ -2828,6 +2892,7 @@ def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
         ("HAS_LIVE_TYPING", tracker.is_active("live_typing_mtproto")),
         ("HAS_CUSTOM_EMOJI", tracker.is_active("local_custom_emoji")),
         ("HAS_PROFILE_CUSTOM", tracker.is_active("profile_customization")),
+        ("HAS_RUNTIME_REBRAND", tracker.is_active("runtime_rebrand")),
     ]
     patched_count = sum(1 for _, v in flags if v)
     total_count = len(flags)
@@ -2872,6 +2937,7 @@ def main() -> int:
     target_pkg, has_gs = resolve_target_package(tg_root)
 
     patch_strings(tg_root, tracker)
+    patch_locale_controller(tg_root, tracker)
     patch_package_identity(tg_root, target_pkg, has_gs, tracker)
     patch_build_vars(tg_root, tracker)
     patch_google_services(tg_root, has_gs)

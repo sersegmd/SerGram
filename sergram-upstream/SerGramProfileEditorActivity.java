@@ -35,6 +35,7 @@ import org.telegram.ui.Components.LayoutHelper;
  */
 public class SerGramProfileEditorActivity extends BaseFragment {
 
+    private long accountId;
     private long targetUserId;
     private String targetDisplayName = "My Profile";
     private SerGramProfileCustomization.ProfileStyle draft;
@@ -49,6 +50,8 @@ public class SerGramProfileEditorActivity extends BaseFragment {
     private TextView cardStyleBtn;
     private TextView emojiBtn;
     private TextView badgeBtn;
+    private TextView localNameBtn;
+    private TextView localBioBtn;
 
     public SerGramProfileEditorActivity() {
         this(0L);
@@ -60,15 +63,16 @@ public class SerGramProfileEditorActivity extends BaseFragment {
 
     @Override
     public View createView(Context context) {
+        accountId = UserConfig.getInstance(currentAccount).getClientUserId();
         if (targetUserId == 0L) {
-            targetUserId = UserConfig.getInstance(currentAccount).getClientUserId();
+            targetUserId = accountId;
         }
         TLRPC.User u = getMessagesController().getUser(targetUserId);
         if (u != null) {
             String name = UserObject.getUserName(u);
             if (!TextUtils.isEmpty(name)) targetDisplayName = name;
         }
-        SerGramProfileCustomization.ProfileStyle existing = SerGramProfileCustomization.getEffectiveStyle(targetUserId);
+        SerGramProfileCustomization.ProfileStyle existing = SerGramProfileCustomization.getEffectiveStyle(accountId, targetUserId);
         draft = existing != null ? existing.copy() : new SerGramProfileCustomization.ProfileStyle();
 
         boolean dark = Theme.isCurrentThemeDark();
@@ -137,7 +141,7 @@ public class SerGramProfileEditorActivity extends BaseFragment {
         pInner.addView(previewModeTag, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
         previewSub = new TextView(context);
-        previewSub.setText("Preview only — does not change Telegram Premium status");
+        previewSub.setText("Preview only — does not alter real account Premium status");
         previewSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         previewSub.setTextColor(0x99FFFFFF);
         previewSub.setGravity(Gravity.CENTER);
@@ -232,21 +236,29 @@ public class SerGramProfileEditorActivity extends BaseFragment {
 
         badgeBtn = makeRowButton(context, "", sub, text, dark);
         badgeBtn.setOnClickListener(v -> showBadgeDialog(context));
-        detailCard.addView(badgeBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+        detailCard.addView(badgeBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 4));
+
+        localNameBtn = makeRowButton(context, "", sub, text, dark);
+        localNameBtn.setOnClickListener(v -> showLocalNameDialog(context));
+        detailCard.addView(localNameBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 4));
+
+        localBioBtn = makeRowButton(context, "", sub, text, dark);
+        localBioBtn.setOnClickListener(v -> showLocalBioDialog(context));
+        detailCard.addView(localBioBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
         col.addView(detailCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
-        // 4) Actions: Save, Copy sgp1:, Import sgp1:, Reset
+        // 4) Actions: Save, Copy sgp1:, Import sgp1:, Export/Import JSON v1, Reset
         TextView saveBtn = makePillButton(context, "Save Customization", 0xFF5EA8FF, 0xFFFFFFFF);
         saveBtn.setOnClickListener(v -> {
-            SerGramProfileCustomization.saveLocalStyle(targetUserId, draft);
-            Toast.makeText(context, draft.sharedMode ? "Saved (Shared Mode ready — copy sgp1: tag)" : "Saved in Personal Local Mode", Toast.LENGTH_SHORT).show();
+            SerGramProfileCustomization.saveLocalStyle(accountId, targetUserId, draft);
+            Toast.makeText(context, draft.sharedMode ? "Saved (SerGram Shared — copy sgp1: tag)" : "Saved (Local Only)", Toast.LENGTH_SHORT).show();
         });
         col.addView(saveBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 46, 0, 0, 0, 8));
 
         LinearLayout shareRow = new LinearLayout(context);
         shareRow.setOrientation(LinearLayout.HORIZONTAL);
-        TextView copyBtn = makePillButton(context, "Copy Share Code", dark ? 0xFF233242 : 0xFFE6EEF8, text);
+        TextView copyBtn = makePillButton(context, "Copy sgp1:", dark ? 0xFF233242 : 0xFFE6EEF8, text);
         copyBtn.setOnClickListener(v -> {
             String code = SerGramProfileCustomization.encodeShareCode(draft);
             ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -257,14 +269,34 @@ public class SerGramProfileEditorActivity extends BaseFragment {
         });
         shareRow.addView(copyBtn, LayoutHelper.createLinear(0, 42, 1f, 0, 0, 5, 0));
 
-        TextView importBtn = makePillButton(context, "Import Code", dark ? 0xFF233242 : 0xFFE6EEF8, text);
+        TextView importBtn = makePillButton(context, "Import sgp1:", dark ? 0xFF233242 : 0xFFE6EEF8, text);
         importBtn.setOnClickListener(v -> showImportDialog(context));
         shareRow.addView(importBtn, LayoutHelper.createLinear(0, 42, 1f, 5, 0, 0, 0));
         col.addView(shareRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
 
-        TextView resetBtn = makePillButton(context, "Reset to Default Telegram Profile", 0x33FF5252, 0xFFFF6B6B);
+        LinearLayout jsonRow = new LinearLayout(context);
+        jsonRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView expJsonBtn = makePillButton(context, "Export JSON (v1)", dark ? 0xFF233242 : 0xFFE6EEF8, text);
+        expJsonBtn.setOnClickListener(v -> {
+            String json = SerGramProfileCustomization.exportProfileEnvelopeJson(accountId);
+            ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null && !json.isEmpty()) {
+                cm.setPrimaryClip(ClipData.newPlainText("SerGram Profile Backup", json));
+                Toast.makeText(context, "Copied sergram-profile v1 JSON", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(context, "No saved local profiles to export", Toast.LENGTH_SHORT).show();
+            }
+        });
+        jsonRow.addView(expJsonBtn, LayoutHelper.createLinear(0, 42, 1f, 0, 0, 5, 0));
+
+        TextView impJsonBtn = makePillButton(context, "Import JSON (v1)", dark ? 0xFF233242 : 0xFFE6EEF8, text);
+        impJsonBtn.setOnClickListener(v -> showImportJsonDialog(context));
+        jsonRow.addView(impJsonBtn, LayoutHelper.createLinear(0, 42, 1f, 5, 0, 0, 0));
+        col.addView(jsonRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        TextView resetBtn = makePillButton(context, "Reset to Default Profile", 0x33FF5252, 0xFFFF6B6B);
         resetBtn.setOnClickListener(v -> {
-            SerGramProfileCustomization.clearLocalStyle(targetUserId);
+            SerGramProfileCustomization.clearLocalStyle(accountId, targetUserId);
             draft = new SerGramProfileCustomization.ProfileStyle();
             refreshPreview();
             Toast.makeText(context, "Reset to default", Toast.LENGTH_SHORT).show();
@@ -287,7 +319,8 @@ public class SerGramProfileEditorActivity extends BaseFragment {
                 : (draft.cardStyle == SerGramProfileCustomization.CARD_BANNER ? dp(28) : dp(22));
         previewCard.setPadding(dp(18), vPad, dp(18), vPad);
 
-        String display = targetDisplayName;
+        String display = draft.overrideDisplayName && !TextUtils.isEmpty(draft.localDisplayName)
+                ? draft.localDisplayName : targetDisplayName;
         if (!TextUtils.isEmpty(draft.customEmojiAlt)) {
             display = display + " " + draft.customEmojiAlt;
         }
@@ -296,7 +329,7 @@ public class SerGramProfileEditorActivity extends BaseFragment {
 
         String badgeLabel = !TextUtils.isEmpty(draft.badgeText)
                 ? draft.badgeText
-                : (draft.sharedMode ? "SerGram Shared" : "Local Style");
+                : draft.getVisibility().getLabel();
         previewBadge.setText(badgeLabel);
         previewBadge.setTextColor(0xFFFFFFFF);
         GradientDrawable bgd = new GradientDrawable();
@@ -305,15 +338,20 @@ public class SerGramProfileEditorActivity extends BaseFragment {
         bgd.setStroke(dp(1), draft.accentColor);
         previewBadge.setBackground(bgd);
 
-        previewModeTag.setText(draft.sharedMode
-                ? "Mode: SerGram Shared (sgp1: v" + draft.version + ")"
-                : "Mode: Personal Local Only");
+        previewModeTag.setText("Visibility: " + draft.getVisibility().getLabel()
+                + (draft.sharedMode ? " (sgp1: v" + draft.version + ")" : ""));
 
-        modeBtn.setText("Mode: " + (draft.sharedMode ? "SerGram Shared (sgp1:)" : "Personal Local Only"));
+        modeBtn.setText("Visibility: " + (draft.sharedMode ? "SerGram Shared (sgp1:)" : "Local Only"));
         angleBtn.setText("Gradient Angle: " + draft.gradientAngle + "°");
         cardStyleBtn.setText("Card Style: " + SerGramProfileCustomization.getCardStyleLabel(draft.cardStyle));
         emojiBtn.setText("Profile Custom Emoji: " + (TextUtils.isEmpty(draft.customEmojiAlt) ? "None" : draft.customEmojiAlt + " (ID " + draft.customEmojiId + ")"));
         badgeBtn.setText("Decorative Badge: " + (TextUtils.isEmpty(draft.badgeText) ? "None" : draft.badgeText));
+        if (localNameBtn != null) {
+            localNameBtn.setText("Local Display Name (Local Only): " + (draft.overrideDisplayName ? (draft.localDisplayName.isEmpty() ? "(cleared)" : draft.localDisplayName) : "Default"));
+        }
+        if (localBioBtn != null) {
+            localBioBtn.setText("Local Bio (Local Only): " + (draft.overrideBio ? (draft.localBio.isEmpty() ? "(cleared)" : draft.localBio) : "Default"));
+        }
     }
 
     private void showCustomColorsDialog(Context context) {
@@ -382,6 +420,75 @@ public class SerGramProfileEditorActivity extends BaseFragment {
                     draft = parsed;
                     refreshPreview();
                     Toast.makeText(context, "Imported style v" + draft.version, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showLocalNameDialog(Context context) {
+        EditText input = new EditText(context);
+        input.setHint("Local display name (max 64 chars)");
+        input.setText(draft.overrideDisplayName ? draft.localDisplayName : "");
+        new AlertDialog.Builder(context)
+                .setTitle("Local Display Name (Local Only)")
+                .setView(input)
+                .setPositiveButton("Apply", (d, w) -> {
+                    draft.overrideDisplayName = true;
+                    String s = input.getText().toString().trim();
+                    if (s.length() > 64) s = s.substring(0, 64);
+                    draft.localDisplayName = s;
+                    refreshPreview();
+                })
+                .setNeutralButton("Reset to Default", (d, w) -> {
+                    draft.overrideDisplayName = false;
+                    draft.localDisplayName = "";
+                    refreshPreview();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showLocalBioDialog(Context context) {
+        EditText input = new EditText(context);
+        input.setHint("Local bio note (max 256 chars)");
+        input.setText(draft.overrideBio ? draft.localBio : "");
+        new AlertDialog.Builder(context)
+                .setTitle("Local Bio (Local Only)")
+                .setView(input)
+                .setPositiveButton("Apply", (d, w) -> {
+                    draft.overrideBio = true;
+                    String s = input.getText().toString().trim();
+                    if (s.length() > 256) s = s.substring(0, 256);
+                    draft.localBio = s;
+                    refreshPreview();
+                })
+                .setNeutralButton("Reset to Default", (d, w) -> {
+                    draft.overrideBio = false;
+                    draft.localBio = "";
+                    refreshPreview();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showImportJsonDialog(Context context) {
+        EditText input = new EditText(context);
+        input.setHint("Paste sergram-profile v1 JSON");
+        new AlertDialog.Builder(context)
+                .setTitle("Import Local Profiles (JSON v1)")
+                .setView(input)
+                .setPositiveButton("Import", (d, w) -> {
+                    int count = SerGramProfileCustomization.importProfileEnvelopeJson(accountId, input.getText().toString());
+                    if (count < 0) {
+                        Toast.makeText(context, "Invalid sergram-profile v1 JSON", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    SerGramProfileCustomization.ProfileStyle reloaded = SerGramProfileCustomization.getLocalStyle(accountId, targetUserId);
+                    if (reloaded != null) {
+                        draft = reloaded;
+                        refreshPreview();
+                    }
+                    Toast.makeText(context, "Imported " + count + " profile override(s)", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

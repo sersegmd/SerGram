@@ -216,7 +216,7 @@ public class SerGramCustomEmojiActivity extends BaseFragment {
             TextView clearAll = makePillButton(context, "Clear All Saved (" + entries.size() + ")", 0x33FF5252, 0xFFFF6B6B);
             clearAll.setOnClickListener(v -> new AlertDialog.Builder(context)
                     .setTitle("Clear Custom Emoji Library?")
-                    .setMessage("This removes local saved references only. Telegram messages are not affected.")
+                    .setMessage("This removes local saved references only. Messages are not affected.")
                     .setPositiveButton("Clear", (d, w) -> {
                         SerGramCustomEmoji.clearAll();
                         reloadList(context, cardColor, textColor, subColor, accentColor);

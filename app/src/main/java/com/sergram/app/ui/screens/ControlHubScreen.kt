@@ -151,7 +151,7 @@ fun ControlHubScreen(
                             }
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = "Your Telegram. Your Rules.",
+                                text = "Your SerGram. Your Rules.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

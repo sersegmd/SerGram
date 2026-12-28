@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SerGram</string>
-    <string name="tagline">Your Telegram. Your Rules.</string>
+    <string name="tagline">Your SerGram. Your Rules.</string>
     <string name="nav_chats">Chats</string>
     <string name="nav_saved">Saved</string>
     <string name="nav_privacy">Privacy</string>

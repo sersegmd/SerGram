@@ -272,7 +272,7 @@ fun ReleasesScreen(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = currentUser.fullName.ifBlank { "Telegram user" },
+                                    text = currentUser.fullName.ifBlank { "SerGram user" },
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )

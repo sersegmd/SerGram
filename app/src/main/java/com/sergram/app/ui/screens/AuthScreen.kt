@@ -106,7 +106,7 @@ fun AuthScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Your Telegram. Your Rules.",
+                    text = "Your SerGram. Your Rules.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -155,7 +155,7 @@ fun AuthScreen(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "This preview does not carry live sign-in keys. Install your signed release package to log into your Telegram account and sync chats directly.",
+                                text = "This preview does not carry live sign-in keys. Install your signed release package to log into your SerGram account and sync chats directly.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -240,7 +240,7 @@ fun AuthScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "We sent a login code to ${authState.phone.ifBlank { "your Telegram app" }}.",
+                                text = "We sent a login code to ${authState.phone.ifBlank { "your SerGram app" }}.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

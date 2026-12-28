@@ -3005,4 +3005,63 @@ public final class SerGramConfig {
             return x;
         }
     }
+
+    private static final java.util.regex.Pattern REBRAND_MASK_PATTERN = java.util.regex.Pattern.compile(
+        "https?://[^\\s<\"')]+|t\\.me/[^\\s<\"')]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+|@[A-Za-z0-9_]+|\\b[A-Za-z0-9_-]*telegram[A-Za-z0-9_-]*(?:\\.[A-Za-z0-9_-]+)+|\\b[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.telegram(?:\\.[A-Za-z0-9_-]+)+",
+        java.util.regex.Pattern.CASE_INSENSITIVE
+    );
+    private static final java.util.regex.Pattern REBRAND_WORD_PATTERN = java.util.regex.Pattern.compile(
+        "(?:(?<=\\\\n)|(?<![A-Za-z0-9]))[Tt][Ee][Ll][Ee][Gg][Rr][Aa][Mm](?![A-Za-z0-9])"
+    );
+    private static final java.util.regex.Pattern REBRAND_AR_RU_PATTERN = java.util.regex.Pattern.compile(
+        "تيليجرام|تليجرام|تليغرام|تلغرام|Телеграм|ТЕЛЕГРАМ"
+    );
+
+    /**
+     * Sanitizes localized UI strings (including Telegram cloud language packs returned by
+     * LocaleController) so standalone brand references display as "SerGram" while keeping
+     * URLs, @handles, email addresses, domains, and package names untouched.
+     */
+    public static String rebrandText(String text) {
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+        boolean hasLatin = text.indexOf("Telegram") >= 0
+            || text.indexOf("TELEGRAM") >= 0
+            || text.indexOf("telegram") >= 0;
+        boolean hasNonLatin = text.indexOf("تيليجرام") >= 0
+            || text.indexOf("تليجرام") >= 0
+            || text.indexOf("تليغرام") >= 0
+            || text.indexOf("تلغرام") >= 0
+            || text.indexOf("Телеграм") >= 0
+            || text.indexOf("ТЕЛЕГРАМ") >= 0;
+        if (!hasLatin && !hasNonLatin) {
+            return text;
+        }
+        try {
+            java.util.ArrayList<String> masks = new java.util.ArrayList<>();
+            java.util.regex.Matcher mm = REBRAND_MASK_PATTERN.matcher(text);
+            StringBuffer sb = new StringBuffer();
+            while (mm.find()) {
+                int idx = masks.size();
+                masks.add(mm.group(0));
+                mm.appendReplacement(sb, "\u0000SG" + idx + "\u0000");
+            }
+            mm.appendTail(sb);
+            String out = sb.toString();
+            if (hasLatin) {
+                out = REBRAND_WORD_PATTERN.matcher(out).replaceAll("SerGram");
+            }
+            if (hasNonLatin) {
+                out = REBRAND_AR_RU_PATTERN.matcher(out).replaceAll("SerGram");
+            }
+            for (int i = 0; i < masks.size(); i++) {
+                out = out.replace("\u0000SG" + i + "\u0000", masks.get(i));
+            }
+            return out;
+        } catch (Throwable ignored) {
+            return text;
+        }
+    }
 }
+

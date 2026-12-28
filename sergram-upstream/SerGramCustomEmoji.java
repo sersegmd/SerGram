@@ -227,8 +227,32 @@ public final class SerGramCustomEmoji {
     }
 
     /**
-     * Outgoing encoder called inside SendMessagesHelper.sendMessage().
-     * Leaves native TL_messageEntityCustomEmoji untouched for Premium users or Saved Messages.
+     * Checks real Telegram server-side Premium status on TLRPC.User without consulting
+     * SerGram's local UI override (UserConfig.isPremium()).
+     * Critical: if we used UserConfig.isPremium() while Local Premium is ON, non-Premium
+     * accounts would send raw TL_messageEntityCustomEmoji that Telegram's server silently
+     * strips, causing emojis to vanish on reload and never appear for other SerGram users.
+     */
+    public static boolean isRealServerPremium(int account) {
+        try {
+            TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
+            return user != null && user.premium;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static SerGramFeatureVisibility getVisibilityForChat(int account, long peerId) {
+        long selfId = UserConfig.getInstance(account).getClientUserId();
+        boolean isSaved = (selfId != 0 && peerId == selfId);
+        return SerGramFeatureVisibility.forCustomEmoji(isRealServerPremium(account), isSaved);
+    }
+
+    /**
+     * Outgoing encoder called inside SendMessagesHelper.sendMessage() (for BOTH message text
+     * AND media captions) and SendMessagesHelper.editMessage().
+     * Leaves native TL_messageEntityCustomEmoji untouched ONLY for real server-side Premium
+     * users or Saved Messages.
      * For non-Premium outgoing chats (when Local Custom Emoji is enabled), wraps the Unicode
      * fallback emoji in a compatibility-safe TL_messageEntityTextUrl("tg://emoji?id=<docId>").
      */
@@ -246,8 +270,8 @@ public final class SerGramCustomEmoji {
         }
         long selfId = UserConfig.getInstance(account).getClientUserId();
         boolean isSavedMessages = (selfId != 0 && peerId == selfId);
-        boolean isPremium = UserConfig.getInstance(account).isPremium();
-        if (isSavedMessages || isPremium) {
+        boolean isRealPremium = isRealServerPremium(account);
+        if (isSavedMessages || isRealPremium) {
             harvestFromEntities(messageText, entities);
             return entities;
         }
@@ -276,6 +300,40 @@ public final class SerGramCustomEmoji {
     }
 
     /**
+     * Decodes a list of entities in-place against the given text (used by both MessageObject
+     * constructors AND MessageObject.addEntitiesToText so custom emoji persist across chat
+     * recreation, app restart, edits, replies, forwards, and cache evictions).
+     */
+    public static void decodeEntityList(CharSequence text, ArrayList<TLRPC.MessageEntity> entities) {
+        if (entities == null || entities.isEmpty() || TextUtils.isEmpty(text)) {
+            return;
+        }
+        boolean allowDecode = SerGramConfig.shouldLocalCustomEmoji();
+        for (int i = 0; i < entities.size(); i++) {
+            TLRPC.MessageEntity e = entities.get(i);
+            if (e instanceof TLRPC.TL_messageEntityCustomEmoji) {
+                TLRPC.TL_messageEntityCustomEmoji ce = (TLRPC.TL_messageEntityCustomEmoji) e;
+                if (ce.document_id != 0L && isValidEntityBounds(text, ce.offset, ce.length)) {
+                    String alt = text.subSequence(ce.offset, ce.offset + ce.length).toString();
+                    harvestQuietly(ce.document_id, alt);
+                }
+            } else if (allowDecode && e instanceof TLRPC.TL_messageEntityTextUrl) {
+                TLRPC.TL_messageEntityTextUrl tu = (TLRPC.TL_messageEntityTextUrl) e;
+                long docId = extractDocumentId(tu.url);
+                if (docId != 0L && isValidEntityBounds(text, tu.offset, tu.length)) {
+                    TLRPC.TL_messageEntityCustomEmoji ce = new TLRPC.TL_messageEntityCustomEmoji();
+                    ce.offset = tu.offset;
+                    ce.length = tu.length;
+                    ce.document_id = docId;
+                    entities.set(i, ce);
+                    String alt = text.subSequence(tu.offset, tu.offset + tu.length).toString();
+                    harvestQuietly(docId, alt);
+                }
+            }
+        }
+    }
+
+    /**
      * Incoming decoder called when MessageObject prepares a message.
      * - Decodes any verified tg://emoji?id=<docId> TL_messageEntityTextUrl into a real
      *   TL_messageEntityCustomEmoji so SerGram renders the original animated/static emoji.
@@ -285,29 +343,7 @@ public final class SerGramCustomEmoji {
         if (message == null || message.entities == null || message.entities.isEmpty() || TextUtils.isEmpty(message.message)) {
             return;
         }
-        boolean allowDecode = SerGramConfig.shouldLocalCustomEmoji();
-        for (int i = 0; i < message.entities.size(); i++) {
-            TLRPC.MessageEntity e = message.entities.get(i);
-            if (e instanceof TLRPC.TL_messageEntityCustomEmoji) {
-                TLRPC.TL_messageEntityCustomEmoji ce = (TLRPC.TL_messageEntityCustomEmoji) e;
-                if (ce.document_id != 0L && isValidEntityBounds(message.message, ce.offset, ce.length)) {
-                    String alt = message.message.substring(ce.offset, ce.offset + ce.length);
-                    harvestQuietly(ce.document_id, alt);
-                }
-            } else if (allowDecode && e instanceof TLRPC.TL_messageEntityTextUrl) {
-                TLRPC.TL_messageEntityTextUrl tu = (TLRPC.TL_messageEntityTextUrl) e;
-                long docId = extractDocumentId(tu.url);
-                if (docId != 0L && isValidEntityBounds(message.message, tu.offset, tu.length)) {
-                    TLRPC.TL_messageEntityCustomEmoji ce = new TLRPC.TL_messageEntityCustomEmoji();
-                    ce.offset = tu.offset;
-                    ce.length = tu.length;
-                    ce.document_id = docId;
-                    message.entities.set(i, ce);
-                    String alt = message.message.substring(tu.offset, tu.offset + tu.length);
-                    harvestQuietly(docId, alt);
-                }
-            }
-        }
+        decodeEntityList(message.message, message.entities);
     }
 
     private static void harvestFromEntities(CharSequence text, ArrayList<TLRPC.MessageEntity> entities) {

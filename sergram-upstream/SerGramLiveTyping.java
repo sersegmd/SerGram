@@ -68,6 +68,13 @@ public final class SerGramLiveTyping {
     private static final Set<Integer> ACTIVE_DRAFT_IDS =
             Collections.synchronizedSet(new HashSet<>());
 
+    private static final ConcurrentHashMap<Integer, Long> ACCOUNT_ACTIVE_DIALOG =
+            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Integer> ACCOUNT_ACTIVE_TOPIC =
+            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Boolean> ACCOUNT_CONNECTED =
+            new ConcurrentHashMap<>();
+
     // Volatile diagnostics (never contains draft text!).
     private static volatile String lastRpcStatus = "Idle";
     private static volatile long lastSentOkMs = 0L;
@@ -110,6 +117,8 @@ public final class SerGramLiveTyping {
         long randomId;
         long lastSendMs;
         long lastFallbackTypingMs;
+        long pendingTimestampMs;
+        int epoch;
         String lastSentText = "";
         String pendingText;
         boolean hasPending;
@@ -320,13 +329,65 @@ public final class SerGramLiveTyping {
     }
 
     /**
+     * Marks a chat active on resume and restores any valid, non-expired incoming live draft.
+     */
+    public static MessageObject onChatResumed(int account, long dialogId, int topicId) {
+        if (dialogId > 0) {
+            ACCOUNT_ACTIVE_DIALOG.put(account, dialogId);
+            ACCOUNT_ACTIVE_TOPIC.put(account, topicId);
+        }
+        if (!SerGramConfig.isLiveTypingEnabled() || !isEligibleUserChat(account, dialogId)) {
+            return null;
+        }
+        long key = makeKey(dialogId, topicId);
+        long now = System.currentTimeMillis();
+        // Prune expired incoming draft rather than replaying stale text.
+        IncomingDraft stale = null;
+        MessageObject activeObj = null;
+        synchronized (INCOMING) {
+            IncomingDraft d = incomingMap(account).get(key);
+            if (d != null) {
+                if (d.messageObject != null && (now - (d.lastDateSec * 1000L)) <= (DRAFT_TTL_MS * 2L)) {
+                    activeObj = d.messageObject;
+                } else {
+                    stale = d;
+                    incomingMap(account).remove(key);
+                    ACTIVE_DRAFT_IDS.remove(d.localMessageId);
+                }
+            }
+        }
+        if (stale != null && stale.expiryRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(stale.expiryRunnable);
+        }
+        return activeObj;
+    }
+
+    public static void onChatPaused(int account, long dialogId, int topicId) {
+        Long curDid = ACCOUNT_ACTIVE_DIALOG.get(account);
+        if (curDid != null && curDid == dialogId) {
+            ACCOUNT_ACTIVE_DIALOG.remove(account);
+            ACCOUNT_ACTIVE_TOPIC.remove(account);
+        }
+        clearOutgoingDraft(account, dialogId, topicId, true);
+    }
+
+    private static boolean isDialogActive(int account, long dialogId, int topicId) {
+        Long curDid = ACCOUNT_ACTIVE_DIALOG.get(account);
+        Integer curTid = ACCOUNT_ACTIVE_TOPIC.get(account);
+        return curDid != null && curDid == dialogId && (curTid == null || curTid == topicId);
+    }
+
+    /**
      * Handles Telegram connection state transitions:
      * - Cancels queued drafts when offline to avoid flooding on reconnect.
-     * - Flushes the latest pending draft smoothly once connected again.
+     * - On reconnect, invalidates stale request epochs, discards expired pending drafts,
+     *   and reconciles only the active dialog if still eligible.
      */
     public static void onConnectionStateChanged(int account, int newState) {
         boolean connected = (newState == ConnectionsManager.ConnectionStateConnected
                 || newState == ConnectionsManager.ConnectionStateUpdating);
+        ACCOUNT_CONNECTED.put(account, connected);
+        long now = System.currentTimeMillis();
         ArrayList<OutgoingSession> pendingToFlush = new ArrayList<>();
         synchronized (OUTGOING) {
             LongSparseArray<OutgoingSession> map = OUTGOING.get(account);
@@ -334,7 +395,22 @@ public final class SerGramLiveTyping {
                 for (int i = 0; i < map.size(); i++) {
                     OutgoingSession s = map.valueAt(i);
                     AndroidUtilities.cancelRunOnUIThread(s.flushRunnable);
-                    if (connected && s.hasPending && SerGramConfig.isLiveTypingEnabled()) {
+                    // Invalidate any stale in-flight state across disconnect/reconnect cycles.
+                    s.epoch++;
+                    if (!connected) {
+                        continue;
+                    }
+                    if (!s.hasPending || !SerGramConfig.isLiveTypingEnabled() || SerGramConfig.shouldHideTyping()) {
+                        continue;
+                    }
+                    boolean expired = s.pendingTimestampMs > 0L && (now - s.pendingTimestampMs) > DRAFT_TTL_MS;
+                    if (expired || !isDialogActive(account, s.dialogId, s.topicId)) {
+                        s.hasPending = false;
+                        s.pendingText = null;
+                        s.pendingTimestampMs = 0L;
+                        continue;
+                    }
+                    if (!isPeerDraftRejected(account, s.dialogId)) {
                         pendingToFlush.add(s);
                     }
                 }
@@ -345,9 +421,12 @@ public final class SerGramLiveTyping {
             return;
         }
         if (!pendingToFlush.isEmpty()) {
+            lastRpcStatus = "Reconnected (reconciling draft)";
             for (OutgoingSession s : pendingToFlush) {
                 AndroidUtilities.runOnUIThread(s.flushRunnable, DEBOUNCE_MS);
             }
+        } else if (SerGramConfig.isLiveTypingEnabled()) {
+            lastRpcStatus = "Connected (MTProto draft ready)";
         }
     }
 
@@ -446,7 +525,9 @@ public final class SerGramLiveTyping {
                 map.put(key, session);
             }
             session.pendingText = isEmpty ? "" : safeText;
+            session.pendingTimestampMs = System.currentTimeMillis();
             session.hasPending = true;
+            session.epoch++;
         }
 
         AndroidUtilities.cancelRunOnUIThread(session.flushRunnable);
@@ -508,10 +589,16 @@ public final class SerGramLiveTyping {
                 rid = session.randomId;
                 session.randomId = 0;
                 session.lastSentText = "";
+                session.pendingTimestampMs = 0L;
                 session.lastSendMs = System.currentTimeMillis();
                 if (rid != 0 && isConnected(session.account)) {
                     sendDraftPacket(session.account, session.dialogId, session.topicId, rid, "");
                 }
+                return;
+            }
+
+            if (session.pendingTimestampMs > 0L && (System.currentTimeMillis() - session.pendingTimestampMs) > DRAFT_TTL_MS) {
+                session.pendingTimestampMs = 0L;
                 return;
             }
 
@@ -565,7 +652,9 @@ public final class SerGramLiveTyping {
             session.randomId = 0L;
             session.lastSentText = "";
             session.pendingText = null;
+            session.pendingTimestampMs = 0L;
             session.hasPending = false;
+            session.epoch++;
             map.remove(key);
         }
         if (needSend && !isFloodLimited(account)) {

@@ -6,10 +6,12 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.Base64;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.ApplicationLoader;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -37,10 +39,14 @@ public final class SerGramProfileCustomization {
 
     private static final String PREFS_NAME = "sergram_profile_custom";
     private static final String KEY_LOCAL_PREFIX = "p_local_";
+    private static final String KEY_LOCAL_ACCT_PREFIX = "p_acct_";
     private static final String KEY_SHARED_CACHE_PREFIX = "p_shared_";
     private static final String KEY_READ_SHARED = "read_shared_enabled";
+    private static final String ENVELOPE_FORMAT = "sergram-profile";
+    private static final int MAX_IMPORT_BYTES = 65536;
+    private static final int MAX_IMPORT_PROFILES = 100;
 
-    private static final ConcurrentHashMap<Long, ProfileStyle> MEM_LOCAL = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, ProfileStyle> MEM_LOCAL = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Long, ProfileStyle> MEM_SHARED = new ConcurrentHashMap<>();
 
     public static final class ThemePreset {
@@ -85,7 +91,16 @@ public final class SerGramProfileCustomization {
         public String badgeText = "";
         public int badgeColor = 0xFF5EA8FF;
         public int cardStyle = CARD_STANDARD;
+        public boolean overrideDisplayName = false;
+        public String localDisplayName = "";
+        public boolean overrideBio = false;
+        public String localBio = "";
+        public boolean overrideStyle = true;
         public long updatedAt = 0L;
+
+        public SerGramFeatureVisibility getVisibility() {
+            return SerGramFeatureVisibility.forProfileStyle(sharedMode);
+        }
 
         public ProfileStyle copy() {
             ProfileStyle c = new ProfileStyle();
@@ -101,6 +116,11 @@ public final class SerGramProfileCustomization {
             c.badgeText = this.badgeText;
             c.badgeColor = this.badgeColor;
             c.cardStyle = this.cardStyle;
+            c.overrideDisplayName = this.overrideDisplayName;
+            c.localDisplayName = this.localDisplayName;
+            c.overrideBio = this.overrideBio;
+            c.localBio = this.localBio;
+            c.overrideStyle = this.overrideStyle;
             c.updatedAt = this.updatedAt;
             return c;
         }
@@ -120,32 +140,69 @@ public final class SerGramProfileCustomization {
         prefs().edit().putBoolean(KEY_READ_SHARED, enabled).apply();
     }
 
+    private static String localKey(long accountId, long userId) {
+        return KEY_LOCAL_ACCT_PREFIX + accountId + "_" + userId;
+    }
+
     public static void saveLocalStyle(long userId, ProfileStyle style) {
+        saveLocalStyle(0L, userId, style);
+    }
+
+    public static void saveLocalStyle(long accountId, long userId, ProfileStyle style) {
         if (userId == 0L || style == null) return;
         style.version = FORMAT_VERSION;
         style.updatedAt = System.currentTimeMillis();
         sanitize(style);
         String json = toJsonString(style);
         if (json == null) return;
-        prefs().edit().putString(KEY_LOCAL_PREFIX + userId, json).apply();
-        MEM_LOCAL.put(userId, style.copy());
+        String key = localKey(accountId, userId);
+        prefs().edit().putString(key, json).apply();
+        MEM_LOCAL.put(key, style.copy());
     }
 
     public static void clearLocalStyle(long userId) {
+        clearLocalStyle(0L, userId);
+    }
+
+    public static void clearLocalStyle(long accountId, long userId) {
         if (userId == 0L) return;
-        prefs().edit().remove(KEY_LOCAL_PREFIX + userId).apply();
-        MEM_LOCAL.remove(userId);
+        String key = localKey(accountId, userId);
+        prefs().edit()
+                .remove(key)
+                .remove(KEY_LOCAL_PREFIX + userId)
+                .apply();
+        MEM_LOCAL.remove(key);
+        MEM_LOCAL.remove(KEY_LOCAL_PREFIX + userId);
     }
 
     public static ProfileStyle getLocalStyle(long userId) {
+        return getLocalStyle(0L, userId);
+    }
+
+    public static ProfileStyle getLocalStyle(long accountId, long userId) {
         if (userId == 0L) return null;
-        ProfileStyle mem = MEM_LOCAL.get(userId);
+        String acctKey = localKey(accountId, userId);
+        ProfileStyle mem = MEM_LOCAL.get(acctKey);
         if (mem != null) return mem.copy();
-        String raw = prefs().getString(KEY_LOCAL_PREFIX + userId, null);
-        if (TextUtils.isEmpty(raw)) return null;
+        String raw = prefs().getString(acctKey, null);
+        if (TextUtils.isEmpty(raw)) {
+            // Backward-compatible read fallback for legacy non-account-scoped entries.
+            String legacyKey = KEY_LOCAL_PREFIX + userId;
+            mem = MEM_LOCAL.get(legacyKey);
+            if (mem != null) return mem.copy();
+            raw = prefs().getString(legacyKey, null);
+            if (!TextUtils.isEmpty(raw)) {
+                ProfileStyle parsed = fromJsonString(raw);
+                if (parsed != null) {
+                    MEM_LOCAL.put(legacyKey, parsed);
+                    return parsed.copy();
+                }
+            }
+            return null;
+        }
         ProfileStyle parsed = fromJsonString(raw);
         if (parsed != null) {
-            MEM_LOCAL.put(userId, parsed);
+            MEM_LOCAL.put(acctKey, parsed);
             return parsed.copy();
         }
         return null;
@@ -167,13 +224,33 @@ public final class SerGramProfileCustomization {
 
     /**
      * Resolves the effective style for rendering a profile (never modifies TLRPC.User!).
-     * Priority: Personal Local Mode override -> cached SerGram Shared Mode tag -> null (default Telegram).
+     * Priority: Personal Local Mode override -> cached SerGram Shared Mode tag -> null (default).
      */
     public static ProfileStyle getEffectiveStyle(long userId) {
+        return getEffectiveStyle(0L, userId);
+    }
+
+    public static ProfileStyle getEffectiveStyle(long accountId, long userId) {
         if (userId == 0L) return null;
-        ProfileStyle local = getLocalStyle(userId);
-        if (local != null) return local;
+        ProfileStyle local = getLocalStyle(accountId, userId);
+        if (local != null && local.overrideStyle) return local;
         return getSharedStyle(userId);
+    }
+
+    public static String getEffectiveDisplayName(long accountId, long userId, String fallbackName) {
+        ProfileStyle local = getLocalStyle(accountId, userId);
+        if (local != null && local.overrideDisplayName) {
+            return local.localDisplayName != null ? local.localDisplayName : "";
+        }
+        return fallbackName;
+    }
+
+    public static String getEffectiveBio(long accountId, long userId, String fallbackBio) {
+        ProfileStyle local = getLocalStyle(accountId, userId);
+        if (local != null && local.overrideBio) {
+            return local.localBio != null ? local.localBio : "";
+        }
+        return cleanBioText(fallbackBio);
     }
 
     /**
@@ -256,6 +333,11 @@ public final class SerGramProfileCustomization {
             o.put("bt", s.badgeText != null ? s.badgeText : "");
             o.put("bc", s.badgeColor);
             o.put("cs", s.cardStyle);
+            o.put("odn", s.overrideDisplayName);
+            o.put("ldn", s.localDisplayName != null ? s.localDisplayName : "");
+            o.put("ob", s.overrideBio);
+            o.put("lb", s.localBio != null ? s.localBio : "");
+            o.put("os", s.overrideStyle);
             o.put("ts", s.updatedAt);
             return o.toString();
         } catch (Throwable ignored) {
@@ -283,11 +365,101 @@ public final class SerGramProfileCustomization {
             s.badgeText = o.optString("bt", "");
             s.badgeColor = o.optInt("bc", s.accentColor);
             s.cardStyle = o.optInt("cs", CARD_STANDARD);
+            s.overrideDisplayName = o.optBoolean("odn", false);
+            s.localDisplayName = o.optString("ldn", "");
+            s.overrideBio = o.optBoolean("ob", false);
+            s.localBio = o.optString("lb", "");
+            s.overrideStyle = o.optBoolean("os", true);
             s.updatedAt = o.optLong("ts", 0L);
             sanitize(s);
             return s;
         } catch (Throwable ignored) {
             return null;
+        }
+    }
+
+    /**
+     * Exports local profile overrides for an account using the versioned `sergram-profile` v1
+     * JSON envelope. Never includes Telegram credentials, access hashes, or session keys.
+     */
+    public static String exportProfileEnvelopeJson(long accountId) {
+        try {
+            JSONObject root = new JSONObject();
+            root.put("format", ENVELOPE_FORMAT);
+            root.put("version", FORMAT_VERSION);
+            JSONArray profiles = new JSONArray();
+            String prefix = KEY_LOCAL_ACCT_PREFIX + accountId + "_";
+            for (Map.Entry<String, ?> entry : prefs().getAll().entrySet()) {
+                String k = entry.getKey();
+                if (!(entry.getValue() instanceof String)) continue;
+                String peerIdStr = null;
+                if (k.startsWith(prefix)) {
+                    peerIdStr = k.substring(prefix.length());
+                } else if (accountId == 0L && k.startsWith(KEY_LOCAL_PREFIX)) {
+                    peerIdStr = k.substring(KEY_LOCAL_PREFIX.length());
+                }
+                if (peerIdStr == null || !peerIdStr.matches("^-?\\d+$")) continue;
+                ProfileStyle s = fromJsonString((String) entry.getValue());
+                if (s == null) continue;
+                JSONObject p = new JSONObject();
+                p.put("peer_id", peerIdStr);
+                JSONObject overrides = new JSONObject();
+                overrides.put("display_name", s.overrideDisplayName);
+                overrides.put("bio", s.overrideBio);
+                overrides.put("badges", !TextUtils.isEmpty(s.badgeText));
+                overrides.put("emoji_status", s.customEmojiId != 0L);
+                overrides.put("profile_style", s.overrideStyle);
+                p.put("overrides", overrides);
+                p.put("data", new JSONObject(toJsonString(s)));
+                profiles.put(p);
+                if (profiles.length() >= MAX_IMPORT_PROFILES) break;
+            }
+            root.put("profiles", profiles);
+            return root.toString();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    /**
+     * Validates and imports a `sergram-profile` v1 JSON envelope safely without corrupting
+     * existing entries on failure. Returns number of imported profiles, or -1 if invalid.
+     */
+    public static int importProfileEnvelopeJson(long accountId, String rawJson) {
+        if (TextUtils.isEmpty(rawJson) || rawJson.length() > MAX_IMPORT_BYTES) {
+            return -1;
+        }
+        try {
+            JSONObject root = new JSONObject(rawJson.trim());
+            if (!ENVELOPE_FORMAT.equals(root.optString("format"))) {
+                return -1;
+            }
+            int ver = root.optInt("version", 0);
+            if (ver < 1) {
+                return -1;
+            }
+            JSONArray profiles = root.optJSONArray("profiles");
+            if (profiles == null || profiles.length() > MAX_IMPORT_PROFILES) {
+                return -1;
+            }
+            int imported = 0;
+            for (int i = 0; i < profiles.length(); i++) {
+                JSONObject p = profiles.optJSONObject(i);
+                if (p == null) continue;
+                String peerStr = p.optString("peer_id", "");
+                if (!peerStr.matches("^-?\\d+$")) continue;
+                long peerId = Long.parseLong(peerStr);
+                if (peerId == 0L) continue;
+                JSONObject dataObj = p.optJSONObject("data");
+                if (dataObj == null) continue;
+                ProfileStyle s = fromJsonString(dataObj.toString());
+                if (s == null) continue;
+                saveLocalStyle(accountId, peerId, s);
+                imported++;
+            }
+            return imported;
+        } catch (Throwable ignored) {
+            return -1;
         }
     }
 
@@ -310,6 +482,10 @@ public final class SerGramProfileCustomization {
         if (s.badgeText.length() > 16) s.badgeText = s.badgeText.substring(0, 16);
         if (s.customEmojiAlt == null) s.customEmojiAlt = "";
         if (s.customEmojiAlt.length() > 16) s.customEmojiAlt = s.customEmojiAlt.substring(0, 16);
+        if (s.localDisplayName == null) s.localDisplayName = "";
+        if (s.localDisplayName.length() > 64) s.localDisplayName = s.localDisplayName.substring(0, 64);
+        if (s.localBio == null) s.localBio = "";
+        if (s.localBio.length() > 256) s.localBio = s.localBio.substring(0, 256);
     }
 
     public static GradientDrawable.Orientation angleToOrientation(int angle) {
