@@ -15,6 +15,10 @@ ORIG_APP_ID = "org.telegram.messenger"
 OVERLAY_JAVA_FILES = (
     "SerGramConfig.java",
     "SerGramLiveTyping.java",
+    "SerGramCustomEmoji.java",
+    "SerGramCustomEmojiActivity.java",
+    "SerGramProfileCustomization.java",
+    "SerGramProfileEditorActivity.java",
     "SerGramHistoryActivity.java",
     "SerGramFiltersActivity.java",
     "SerGramSettingsActivity.java",
@@ -1177,6 +1181,7 @@ def patch_send_messages_helper(tg_root: Path, tracker: HookTracker) -> None:
                 + f"        if ({p} != null && {p}.scheduleDate == 0 && {p}.peer != 0 && com.sergram.SerGramConfig.shouldSendScheduledGhost()) {{ {p}.scheduleDate = (int) (System.currentTimeMillis() / 1000L) + 12; }}\n"
                 + f"        if ({p} != null && com.sergram.SerGramConfig.shouldDisableLinkPreviews()) {{ {p}.searchLinks = false; }}\n"
                 + f"        if ({p} != null && {p}.message != null) {{ {p}.message = com.sergram.SerGramConfig.processOutgoingText({p}.message); }}\n"
+                + f"        if ({p} != null && {p}.entities != null && {p}.message != null) {{ {p}.entities = com.sergram.SerGramCustomEmoji.encodeOutgoingEntities(currentAccount, {p}.peer, {p}.message, {p}.entities); }}\n"
                 + f"        if ({p} != null && {p}.path != null) {{ com.sergram.SerGramConfig.stripJpegExif({p}.path); }}\n"
                 + txt[pos:]
             )
@@ -2570,7 +2575,7 @@ def patch_live_typing(tg_root: Path, tracker: HookTracker) -> None:
     else:
         ce_txt, n_ce = re.subn(
             r"(if\s*\(\s*prevText\s*!=\s*null\s*\)\s*\{\s*\n\s*ignorePrevTextChange\s*=\s*true;\s*\n\s*editable\.replace\(0,\s*editable\.length\(\),\s*prevText\);\s*\n\s*prevText\s*=\s*null;\s*\n\s*ignorePrevTextChange\s*=\s*false;\s*\n\s*return;\s*\n\s*\})",
-            r"\g<1>\n                /* SERGRAM_LIVE_TYPING_TX */\n                if (!ignoreTextChange && innerTextChange == 0 && !ignorePrevTextChange) {\n"
+            r"\g<1>\n                /* SERGRAM_LIVE_TYPING_TX */\n                if (!ignoreTextChange && (innerTextChange == 0 || innerTextChange == 2) && !ignorePrevTextChange) {\n"
             + r'                    com.sergram.SerGramLiveTyping.onComposerTextChanged(currentAccount, dialog_id, (int) getThreadMessageId(), editable != null ? editable.toString() : "", editingMessageObject != null, isInScheduleMode());'
             + r"\n                }",
             ce_txt,
@@ -2644,11 +2649,17 @@ def patch_live_typing(tg_root: Path, tracker: HookTracker) -> None:
             ca_txt,
             count=1,
         )
-        ok_ca = all(x > 0 for x in (n_reg, n_hdl, n_rx, n_snd, n_pau, n_des, n_res))
+        ca_txt, n_conn = re.subn(
+            r"(else if\s*\(\s*id\s*==\s*NotificationCenter\.didUpdateConnectionState\s*\)\s*\{\s*\n[ \t]*int\s+state\s*=\s*ConnectionsManager\.getInstance\(account\)\.getConnectionState\(\);)",
+            r"\g<1>\n            com.sergram.SerGramLiveTyping.onConnectionStateChanged(currentAccount, state); /* SERGRAM_LIVE_TYPING_CONN */",
+            ca_txt,
+            count=1,
+        )
+        ok_ca = all(x > 0 for x in (n_reg, n_hdl, n_rx, n_snd, n_pau, n_des, n_res, n_conn))
         if ok_ca and safe_write_java(ca_path, ca_orig, ca_txt, "ChatActivity Live Typing bubble & lifecycle"):
             ca_status = "PATCHED"
         else:
-            ca_status = f"MISSED(reg={n_reg},hdl={n_hdl},rx={n_rx},snd={n_snd},pau={n_pau},des={n_des},res={n_res})"
+            ca_status = f"MISSED(reg={n_reg},hdl={n_hdl},rx={n_rx},snd={n_snd},pau={n_pau},des={n_des},res={n_res},conn={n_conn})"
 
     statuses = [nc_status, mc_status, ce_status, ca_status]
     if all(s == "SKIPPED" for s in statuses):
@@ -2657,6 +2668,77 @@ def patch_live_typing(tg_root: Path, tracker: HookTracker) -> None:
         tracker.record("live_typing_mtproto", "PATCHED", f"nc={nc_status}, mc={mc_status}, ce={ce_status}, ca={ca_status}")
     else:
         tracker.record("live_typing_mtproto", "MISSED", f"nc={nc_status}, mc={mc_status}, ce={ce_status}, ca={ca_status}")
+
+
+def patch_custom_emoji(tg_root: Path, tracker: HookTracker) -> None:
+    """Decode incoming tg://emoji?id= links & harvest Custom Emoji entities in MessageObject."""
+    path = tg_root / "TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java"
+    if not path.is_file():
+        tracker.record("local_custom_emoji", "MISSED", "MessageObject.java not found")
+        return
+    orig = path.read_text(encoding="utf-8")
+    txt = orig
+    if "SERGRAM_CUSTOM_EMOJI_DECODE" in txt:
+        tracker.record("local_custom_emoji", "SKIPPED", "already patched")
+        return
+    txt, n = re.subn(
+        r"(messageOwner\s*=\s*message;\s*\n[ \t]*replyMessageObject\s*=\s*replyToMessage;)",
+        r"messageOwner = message;\n        com.sergram.SerGramCustomEmoji.decodeIncomingEntities(messageOwner); /* SERGRAM_CUSTOM_EMOJI_DECODE */\n        replyMessageObject = replyToMessage;",
+        txt,
+        count=1,
+    )
+    if n > 0 and safe_write_java(path, orig, txt, "MessageObject local custom emoji decoder"):
+        tracker.record("local_custom_emoji", "PATCHED", "decodeIncomingEntities + harvest wired")
+    else:
+        tracker.record("local_custom_emoji", "MISSED", f"matched={n}")
+
+
+def patch_profile_customization(tg_root: Path, tracker: HookTracker) -> None:
+    """Apply read-only local/shared profile gradients, name tint & sgp1 bio parsing in ProfileActivity."""
+    path = tg_root / "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java"
+    if not path.is_file():
+        tracker.record("profile_customization", "MISSED", "ProfileActivity.java not found")
+        return
+    orig = path.read_text(encoding="utf-8")
+    txt = orig
+    if "SERGRAM_PROFILE_STYLE" in txt:
+        tracker.record("profile_customization", "SKIPPED", "already patched")
+        return
+    # 1) TopView gradient override (never mutates currentUser / TLRPC.User)
+    txt, n_bg = re.subn(
+        r"(public void setBackgroundColorId\(MessagesController\.PeerColor peerColor,\s*boolean animated\)\s*\{\s*\n[ \t]*)(if\s*\(\s*peerColor\s*!=\s*null\s*\)\s*\{)",
+        r"\g<1>/* SERGRAM_PROFILE_STYLE */\n"
+        r"            com.sergram.SerGramProfileCustomization.ProfileStyle sgProfStyle = (userId != 0) ? com.sergram.SerGramProfileCustomization.getEffectiveStyle(userId) : null;\n"
+        r"            if (sgProfStyle != null) {\n"
+        r"                hasColorById = true;\n"
+        r"                color1 = sgProfStyle.bgStartColor;\n"
+        r"                color2 = sgProfStyle.bgEndColor;\n"
+        r"                actionBarBackgroundColor = ColorUtils.blendARGB(color1, color2, 0.25f);\n"
+        r"                emojiColor = sgProfStyle.accentColor;\n"
+        r"                btnColor = Theme.multAlpha(sgProfStyle.accentColor, .35f);\n"
+        r"            } else \g<2>",
+        txt,
+        count=1,
+    )
+    # 2) Extract shared sgp1: tag from userInfo.about safely (read-only)
+    txt, n_bio = re.subn(
+        r"([ \t]*)(if\s*\(\s*userInfo\s*!=\s*null\s*&&\s*!TextUtils\.isEmpty\(userInfo\.about\)\s*\)\s*\{\s*\n[ \t]*userInfoRow\s*=\s*rowCount\+\+;)",
+        r"\g<1>\g<2>\n\g<1>    com.sergram.SerGramProfileCustomization.extractAndCacheFromBio(userId, userInfo.about); /* SERGRAM_PROFILE_BIO_PARSE */",
+        txt,
+        count=1,
+    )
+    # 3) Apply optional local name tint color on profile title
+    txt, n_name = re.subn(
+        r"([ \t]*)(nameTextView\.setTextColor\(peerColor\s*!=\s*null\s*\?\s*Color\.WHITE\s*:\s*ColorUtils\.blendARGB\(getThemedColor\(Theme\.key_profile_title\),\s*Color\.WHITE,\s*currentExpandAnimatorValue\)\);)",
+        r"\g<1>com.sergram.SerGramProfileCustomization.ProfileStyle sgNtStyle = (userId != 0) ? com.sergram.SerGramProfileCustomization.getEffectiveStyle(userId) : null;\n"
+        r"\g<1>if (sgNtStyle != null) { nameTextView.setTextColor(sgNtStyle.nameColor); } else { \g<2> }",
+        txt,
+        count=1,
+    )
+    if (n_bg > 0 and n_bio > 0 and n_name > 0) and safe_write_java(path, orig, txt, "ProfileActivity local & shared profile customization"):
+        tracker.record("profile_customization", "PATCHED", f"bg={n_bg}, bio={n_bio}, name={n_name}")
+    else:
+        tracker.record("profile_customization", "MISSED", f"bg={n_bg}, bio={n_bio}, name={n_name}")
 
 
 def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
@@ -2744,6 +2826,8 @@ def generate_build_features(tg_root: Path, tracker: HookTracker) -> None:
         ("HAS_DISABLE_VOLUME_PLAY", tracker.is_active("disable_volume_play_video")),
         ("HAS_USE_SYSTEM_EMOJI", tracker.is_active("use_system_emoji")),
         ("HAS_LIVE_TYPING", tracker.is_active("live_typing_mtproto")),
+        ("HAS_CUSTOM_EMOJI", tracker.is_active("local_custom_emoji")),
+        ("HAS_PROFILE_CUSTOM", tracker.is_active("profile_customization")),
     ]
     patched_count = sum(1 for _, v in flags if v)
     total_count = len(flags)
@@ -2825,6 +2909,8 @@ def main() -> int:
     patch_dialogs_activity(tg_root, tracker)
     patch_settings_entry(tg_root, tracker)
     patch_live_typing(tg_root, tracker)
+    patch_custom_emoji(tg_root, tracker)
+    patch_profile_customization(tg_root, tracker)
 
     generate_build_features(tg_root, tracker)
     tracker.print_report()

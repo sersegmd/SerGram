@@ -16,6 +16,7 @@ import org.telegram.tgnet.TLRPC;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -29,18 +30,22 @@ import java.util.regex.Pattern;
  * {@link TLRPC.TL_messages_setTyping}, {@link TLRPC.TL_sendMessageTextDraftAction},
  * and {@link TLRPC.TL_update.TL_updateUserTyping}.
  *
- * Security & privacy invariants:
- * - Strictly opt-in via a single mutual toggle ({@link SerGramConfig#KEY_LIVE_TYPING}).
- *   Both peers must enable it for previews to be sent or shown.
+ * Key guarantees:
+ * - Strictly opt-in via ONE mutual toggle ({@link SerGramConfig#KEY_LIVE_TYPING}).
  * - Sender NEVER sees their own preview bubble.
- * - Unsent draft text lives strictly in volatile memory (never written to disk/prefs/DB).
+ * - Unsent draft text lives strictly in volatile memory (zero disk/DB persistence).
+ * - Connection-aware: pauses on disconnect, flushes exact latest draft on reconnect.
+ * - Graceful fallback: if Telegram's server rejects sendMessageTextDraftAction for a peer,
+ *   caches a short cooldown and automatically falls back to normal typing indicators.
  * - Cleared immediately on send, empty text, chat exit, toggle-off, or TTL expiry.
  */
 public final class SerGramLiveTyping {
 
     private static final long DEBOUNCE_MS = 180L;
-    private static final long MIN_SEND_INTERVAL_MS = 320L;
+    private static final long MIN_SEND_INTERVAL_MS = 350L;
+    private static final long FALLBACK_TYPING_INTERVAL_MS = 4500L;
     private static final long DRAFT_TTL_MS = 8000L;
+    private static final long PEER_REJECT_COOLDOWN_MS = 5 * 60 * 1000L;
     private static final int MAX_DRAFT_CHARS = 4096;
 
     // Dedicated ephemeral negative ID range far below Telegram's normal pending IDs
@@ -58,8 +63,17 @@ public final class SerGramLiveTyping {
             new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Integer, Long> FLOOD_WAIT_UNTIL_MS =
             new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Long> PEER_DRAFT_REJECT_UNTIL_MS =
+            new ConcurrentHashMap<>();
     private static final Set<Integer> ACTIVE_DRAFT_IDS =
-            java.util.Collections.synchronizedSet(new HashSet<>());
+            Collections.synchronizedSet(new HashSet<>());
+
+    // Volatile diagnostics (never contains draft text!).
+    private static volatile String lastRpcStatus = "Idle";
+    private static volatile long lastSentOkMs = 0L;
+    private static volatile long lastReceivedOkMs = 0L;
+    private static volatile int sentCount = 0;
+    private static volatile int receivedCount = 0;
 
     private SerGramLiveTyping() {}
 
@@ -95,6 +109,7 @@ public final class SerGramLiveTyping {
         final int topicId;
         long randomId;
         long lastSendMs;
+        long lastFallbackTypingMs;
         String lastSentText = "";
         String pendingText;
         boolean hasPending;
@@ -114,6 +129,7 @@ public final class SerGramLiveTyping {
         final int topicId;
         long randomId;
         int localMessageId;
+        int lastDateSec;
         MessageObject messageObject;
         Runnable expiryRunnable;
 
@@ -128,6 +144,10 @@ public final class SerGramLiveTyping {
 
     private static long makeKey(long dialogId, int topicId) {
         return (dialogId * 1315423911L) ^ (topicId & 0xffffffffL);
+    }
+
+    private static String peerKey(int account, long dialogId) {
+        return account + ":" + dialogId;
     }
 
     private static int nextEphemeralMessageId() {
@@ -172,9 +192,6 @@ public final class SerGramLiveTyping {
         return map;
     }
 
-    /**
-     * Checks whether a chat is eligible for 1-on-1 Live Typing draft exchange.
-     */
     private static boolean isEligibleUserChat(int account, long dialogId) {
         if (dialogId <= 0) return false;
         long selfId = UserConfig.getInstance(account).getClientUserId();
@@ -186,9 +203,21 @@ public final class SerGramLiveTyping {
         return true;
     }
 
-    /**
-     * Truncates cleanly without splitting a UTF-16 surrogate pair (safe for emojis & Arabic).
-     */
+    private static boolean isConnected(int account) {
+        try {
+            int state = ConnectionsManager.getInstance(account).getConnectionState();
+            return state == ConnectionsManager.ConnectionStateConnected
+                    || state == ConnectionsManager.ConnectionStateUpdating;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isPeerDraftRejected(int account, long dialogId) {
+        Long until = PEER_DRAFT_REJECT_UNTIL_MS.get(peerKey(account, dialogId));
+        return until != null && System.currentTimeMillis() < until;
+    }
+
     private static String clampDraftText(String raw) {
         if (raw == null || raw.isEmpty()) return "";
         if (raw.length() <= MAX_DRAFT_CHARS) return raw;
@@ -204,8 +233,11 @@ public final class SerGramLiveTyping {
         return until != null && System.currentTimeMillis() < until;
     }
 
-    private static void handleRpcError(int account, String errorText) {
-        if (TextUtils.isEmpty(errorText)) return;
+    private static void handleRpcError(int account, long dialogId, String errorText) {
+        if (TextUtils.isEmpty(errorText)) {
+            lastRpcStatus = "Unknown server error";
+            return;
+        }
         String upper = errorText.toUpperCase(Locale.US);
         Matcher m = FLOOD_WAIT_PATTERN.matcher(upper);
         if (m.find()) {
@@ -213,12 +245,44 @@ public final class SerGramLiveTyping {
                 long secs = Long.parseLong(m.group(1));
                 long backoffMs = Math.min(Math.max(secs, 1L), 120L) * 1000L;
                 FLOOD_WAIT_UNTIL_MS.put(account, System.currentTimeMillis() + backoffMs);
+                lastRpcStatus = "Rate-limited (" + upper + ")";
             } catch (Throwable ignored) {}
+            return;
         }
+        if (upper.contains("TEXTDRAFT_PEER_INVALID")
+                || upper.contains("USER_IS_BOT")
+                || upper.contains("USER_IS_BLOCKED")
+                || upper.contains("CHAT_WRITE_FORBIDDEN")
+                || upper.contains("METHOD_INVALID")
+                || upper.contains("PREMIUM_ACCOUNT_REQUIRED")
+                || upper.contains("INPUT_METHOD_INVALID")) {
+            PEER_DRAFT_REJECT_UNTIL_MS.put(
+                    peerKey(account, dialogId),
+                    System.currentTimeMillis() + PEER_REJECT_COOLDOWN_MS
+            );
+            lastRpcStatus = "Fallback to typing (" + upper + ")";
+            // Immediately preserve normal typing indicator fallback.
+            try {
+                MessagesController.getInstance(account).sendTyping(dialogId, 0, 0, 0);
+            } catch (Throwable ignored) {}
+            return;
+        }
+        lastRpcStatus = "Server error: " + upper;
+    }
+
+    private static void sendNormalTypingFallback(OutgoingSession session) {
+        long now = System.currentTimeMillis();
+        if (now - session.lastFallbackTypingMs < FALLBACK_TYPING_INTERVAL_MS) {
+            return;
+        }
+        session.lastFallbackTypingMs = now;
+        try {
+            MessagesController.getInstance(session.account).sendTyping(session.dialogId, session.topicId, 0, 0);
+        } catch (Throwable ignored) {}
     }
 
     // =========================================================================
-    // Public query helpers for UI & cell rendering
+    // Public query & diagnostic helpers
     // =========================================================================
 
     public static boolean isLiveDraftMessageId(int messageId) {
@@ -229,9 +293,21 @@ public final class SerGramLiveTyping {
         return dialogId > 0 && ACTIVE_DRAFT_IDS.contains(messageId);
     }
 
-    /**
-     * Returns an existing active incoming preview for the chat (if user reopens the chat before expiry).
-     */
+    public static String getDiagnosticSummary() {
+        if (!SerGramConfig.isLiveTypingEnabled()) {
+            return "Off (enable to share & view drafts mutually)";
+        }
+        if (SerGramConfig.shouldHideTyping()) {
+            return "Paused (Ghost Mode hides typing)";
+        }
+        return lastRpcStatus + " · TX:" + sentCount + " RX:" + receivedCount;
+    }
+
+    public static void clearPeerRejectCache() {
+        PEER_DRAFT_REJECT_UNTIL_MS.clear();
+        lastRpcStatus = "Idle (cache cleared)";
+    }
+
     public static MessageObject getActiveIncomingDraft(int account, long dialogId, int topicId) {
         if (!SerGramConfig.isLiveTypingEnabled() || !isEligibleUserChat(account, dialogId)) {
             return null;
@@ -244,13 +320,48 @@ public final class SerGramLiveTyping {
     }
 
     /**
+     * Handles Telegram connection state transitions:
+     * - Cancels queued drafts when offline to avoid flooding on reconnect.
+     * - Flushes the latest pending draft smoothly once connected again.
+     */
+    public static void onConnectionStateChanged(int account, int newState) {
+        boolean connected = (newState == ConnectionsManager.ConnectionStateConnected
+                || newState == ConnectionsManager.ConnectionStateUpdating);
+        ArrayList<OutgoingSession> pendingToFlush = new ArrayList<>();
+        synchronized (OUTGOING) {
+            LongSparseArray<OutgoingSession> map = OUTGOING.get(account);
+            if (map != null) {
+                for (int i = 0; i < map.size(); i++) {
+                    OutgoingSession s = map.valueAt(i);
+                    AndroidUtilities.cancelRunOnUIThread(s.flushRunnable);
+                    if (connected && s.hasPending && SerGramConfig.isLiveTypingEnabled()) {
+                        pendingToFlush.add(s);
+                    }
+                }
+            }
+        }
+        if (!connected) {
+            lastRpcStatus = "Offline (waiting to reconnect)";
+            return;
+        }
+        if (!pendingToFlush.isEmpty()) {
+            for (OutgoingSession s : pendingToFlush) {
+                AndroidUtilities.runOnUIThread(s.flushRunnable, DEBOUNCE_MS);
+            }
+        }
+    }
+
+    /**
      * Called immediately when the user toggles the single mutual "Live Typing" switch.
-     * Turning it OFF immediately clears every active outgoing & incoming draft preview.
      */
     public static void onToggleChanged(boolean enabled) {
-        if (enabled) return;
+        if (enabled) {
+            clearPeerRejectCache();
+            lastRpcStatus = "Ready (MTProto draft active)";
+            return;
+        }
+        lastRpcStatus = "Off";
         AndroidUtilities.runOnUIThread(() -> {
-            // Clear all outgoing draft sessions and send empty clear packets
             for (Integer acc : new ArrayList<>(OUTGOING.keySet())) {
                 ArrayList<OutgoingSession> list = new ArrayList<>();
                 synchronized (OUTGOING) {
@@ -273,7 +384,6 @@ public final class SerGramLiveTyping {
                     s.randomId = 0;
                 }
             }
-            // Clear all active incoming draft bubbles
             for (Integer acc : new ArrayList<>(INCOMING.keySet())) {
                 ArrayList<IncomingDraft> list = new ArrayList<>();
                 synchronized (INCOMING) {
@@ -300,7 +410,7 @@ public final class SerGramLiveTyping {
     }
 
     // =========================================================================
-    // SENDER PIPELINE (never shows preview inside the sender's own UI!)
+    // SENDER PIPELINE (never displays preview inside sender's own UI!)
     // =========================================================================
 
     public static void onComposerTextChanged(
@@ -342,8 +452,18 @@ public final class SerGramLiveTyping {
         AndroidUtilities.cancelRunOnUIThread(session.flushRunnable);
 
         if (isEmpty) {
-            // Clear recipient preview immediately when composer becomes empty.
             flushOutgoing(session);
+            return;
+        }
+
+        if (!isConnected(account)) {
+            lastRpcStatus = "Offline (draft queued in memory)";
+            return;
+        }
+
+        // If server rejected text drafts for this peer, keep normal typing indicator alive smoothly.
+        if (isPeerDraftRejected(account, dialogId)) {
+            sendNormalTypingFallback(session);
             return;
         }
 
@@ -389,14 +509,24 @@ public final class SerGramLiveTyping {
                 session.randomId = 0;
                 session.lastSentText = "";
                 session.lastSendMs = System.currentTimeMillis();
-                if (rid != 0) {
+                if (rid != 0 && isConnected(session.account)) {
                     sendDraftPacket(session.account, session.dialogId, session.topicId, rid, "");
                 }
                 return;
             }
 
+            if (!isConnected(session.account)) {
+                session.pendingText = textToSend;
+                session.hasPending = true;
+                return;
+            }
+
+            if (isPeerDraftRejected(session.account, session.dialogId)) {
+                sendNormalTypingFallback(session);
+                return;
+            }
+
             if (isFloodLimited(session.account)) {
-                // Re-queue latest text after cooldown so final state stays accurate.
                 session.pendingText = textToSend;
                 session.hasPending = true;
                 long waitMs = Math.max(MIN_SEND_INTERVAL_MS, FLOOD_WAIT_UNTIL_MS.get(session.account) - System.currentTimeMillis());
@@ -427,7 +557,11 @@ public final class SerGramLiveTyping {
             if (session == null) return;
             AndroidUtilities.cancelRunOnUIThread(session.flushRunnable);
             rid = session.randomId;
-            needSend = sendClearPacket && rid != 0L && !TextUtils.isEmpty(session.lastSentText);
+            needSend = sendClearPacket
+                    && rid != 0L
+                    && !TextUtils.isEmpty(session.lastSentText)
+                    && isConnected(account)
+                    && !isPeerDraftRejected(account, dialogId);
             session.randomId = 0L;
             session.lastSentText = "";
             session.pendingText = null;
@@ -464,7 +598,11 @@ public final class SerGramLiveTyping {
 
             ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
                 if (error != null) {
-                    handleRpcError(account, error.text);
+                    handleRpcError(account, dialogId, error.text);
+                } else {
+                    sentCount++;
+                    lastSentOkMs = System.currentTimeMillis();
+                    lastRpcStatus = "Active (server accepted)";
                 }
             });
         } catch (Throwable ignored) {}
@@ -474,10 +612,6 @@ public final class SerGramLiveTyping {
     // RECEIVER PIPELINE (shows live bubble ONLY on recipient side)
     // =========================================================================
 
-    /**
-     * Handles an incoming {@link TLRPC.TL_sendMessageTextDraftAction} from a 1-on-1 user peer.
-     * Returns true if handled by SerGram Live Typing (caller must skip BotForumHelper).
-     */
     public static boolean onIncomingDraftUpdate(
             int account,
             long userId,
@@ -490,7 +624,7 @@ public final class SerGramLiveTyping {
         if (userId == selfId) return true;
 
         TLRPC.User user = MessagesController.getInstance(account).getUser(userId);
-        // Let Telegram's native BotForumHelper continue handling bot streaming drafts.
+        // Preserve Telegram's native BotForumHelper for bots.
         if (user != null && (user.bot || UserObject.isBot(user))) {
             return false;
         }
@@ -506,6 +640,9 @@ public final class SerGramLiveTyping {
                 (action.text != null && action.text.entities != null)
                         ? new ArrayList<>(action.text.entities)
                         : new ArrayList<>();
+
+        receivedCount++;
+        lastReceivedOkMs = System.currentTimeMillis();
 
         AndroidUtilities.runOnUIThread(() -> {
             if (!SerGramConfig.isLiveTypingEnabled()) {
@@ -537,7 +674,6 @@ public final class SerGramLiveTyping {
             LongSparseArray<IncomingDraft> map = incomingMap(account);
             draft = map.get(key);
             if (draft != null && draft.randomId != randomId) {
-                // Sender started a new draft random_id — replace previous stale bubble cleanly.
                 if (draft.expiryRunnable != null) {
                     AndroidUtilities.cancelRunOnUIThread(draft.expiryRunnable);
                 }
@@ -548,12 +684,17 @@ public final class SerGramLiveTyping {
             if (draft == null) {
                 isNew = true;
                 draft = new IncomingDraft(account, userId, topicId, randomId, nextEphemeralMessageId());
+                draft.lastDateSec = ConnectionsManager.getInstance(account).getCurrentTime();
                 map.put(key, draft);
                 ACTIVE_DRAFT_IDS.add(draft.localMessageId);
             } else {
                 isNew = false;
                 if (draft.expiryRunnable != null) {
                     AndroidUtilities.cancelRunOnUIThread(draft.expiryRunnable);
+                }
+                int nowSec = ConnectionsManager.getInstance(account).getCurrentTime();
+                if (nowSec > draft.lastDateSec) {
+                    draft.lastDateSec = nowSec;
                 }
             }
         }
@@ -578,8 +719,10 @@ public final class SerGramLiveTyping {
         msg.entities = entities;
         if (!entities.isEmpty()) {
             msg.flags |= 128;
+            // Decode any SerGram custom emoji links inside live drafts too.
+            SerGramCustomEmoji.decodeIncomingEntities(msg);
         }
-        msg.date = ConnectionsManager.getInstance(account).getCurrentTime();
+        msg.date = draft.lastDateSec;
         msg.media = new TLRPC.TL_messageMediaEmpty();
         msg.flags |= 512;
         if (topicId != 0) {
@@ -644,9 +787,6 @@ public final class SerGramLiveTyping {
         }
     }
 
-    /**
-     * Clears any active incoming preview as soon as a real final message arrives from the sender.
-     */
     public static void onIncomingMessagesReceived(
             int account,
             long dialogId,

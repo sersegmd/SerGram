@@ -148,6 +148,8 @@ public final class SerGramConfig {
     public static final String KEY_HIDE_PROXY_SPONSOR = "hide_proxy_sponsor";
     public static final String KEY_HIDE_PREMIUM = "hide_premium";
     public static final String KEY_LOCAL_PREMIUM = "local_premium";
+    public static final String KEY_LOCAL_CUSTOM_EMOJI = "local_custom_emoji";
+    public static final String KEY_PROFILE_READ_SHARED = "profile_read_shared";
     public static final String KEY_SAVE_ANY_STORY = "save_any_story";
     public static final String KEY_UNLIMITED_FAV_STICKERS = "unlimited_fav_stickers";
     public static final String KEY_HIDE_STORIES = "hide_stories";
@@ -221,7 +223,7 @@ public final class SerGramConfig {
         KEY_DISABLE_UPLOAD_DRAFTS, KEY_FORCE_CALL_RELAY, KEY_ALLOW_SCREENSHOTS,
         KEY_BYPASS_NO_FORWARDS, KEY_AUTO_RELOCK_CHATS, KEY_HIDE_LOCKED_PREVIEW,
         KEY_HIDE_LOCKED_NOTIF, KEY_BLOCK_SPONSORED, KEY_HIDE_PROXY_SPONSOR,
-        KEY_HIDE_PREMIUM, KEY_LOCAL_PREMIUM, KEY_SAVE_ANY_STORY,
+        KEY_HIDE_PREMIUM, KEY_LOCAL_PREMIUM, KEY_LOCAL_CUSTOM_EMOJI, KEY_PROFILE_READ_SHARED, KEY_SAVE_ANY_STORY,
         KEY_UNLIMITED_FAV_STICKERS, KEY_HIDE_STORIES, KEY_FILTERS_ENABLED,
         KEY_QUICK_TRANSLATE, KEY_ZALGO_FILTER, KEY_CALCULATOR, KEY_CLEAN_URLS,
         KEY_CLEAN_URLS_PASTE, KEY_DISABLE_LINK_PREVIEWS, KEY_DISABLE_NUMBER_ROUNDING,
@@ -456,6 +458,8 @@ public final class SerGramConfig {
     public static boolean shouldHideProxySponsor() { return getBool(KEY_HIDE_PROXY_SPONSOR, false); }
     public static boolean shouldHidePremium() { return getBool(KEY_HIDE_PREMIUM, false); }
     public static boolean shouldLocalPremium() { return getBool(KEY_LOCAL_PREMIUM, false) && !shouldHidePremium(); }
+    public static boolean shouldLocalCustomEmoji() { return getBool(KEY_LOCAL_CUSTOM_EMOJI, true); }
+    public static boolean shouldReadSharedProfileStyles() { return getBool(KEY_PROFILE_READ_SHARED, true); }
     public static boolean shouldSaveAnyStory() { return getBool(KEY_SAVE_ANY_STORY, false); }
     public static boolean shouldUnlimitedFavStickers() { return getBool(KEY_UNLIMITED_FAV_STICKERS, false); }
     public static boolean shouldHideStories() { return getBool(KEY_HIDE_STORIES, false); }

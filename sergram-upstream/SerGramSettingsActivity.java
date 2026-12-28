@@ -660,6 +660,8 @@ public class SerGramSettingsActivity extends BaseFragment {
                     Toast.makeText(context, "Restart SerGram to apply emoji style everywhere", Toast.LENGTH_SHORT).show();
                 } else if (SerGramConfig.KEY_LIVE_TYPING.equals(item.key)) {
                     SerGramLiveTyping.onToggleChanged(next);
+                } else if (SerGramConfig.KEY_PROFILE_READ_SHARED.equals(item.key)) {
+                    SerGramProfileCustomization.setReadSharedEnabled(next);
                 }
             });
         } else if (item.kind == KIND_VALUE) {
@@ -936,6 +938,8 @@ public class SerGramSettingsActivity extends BaseFragment {
                 break;
             case PAGE_IF_PROFILE:
                 header = "Profile & Design";
+                items.add(action(R.drawable.settings_account, "Profile Customization", "Local & shared gradients, colors, emoji & badges", "open_profile_editor"));
+                items.add(toggle(0, "Read shared profile styles (sgp1:)", "Render SerGram Shared customization tags from user bios", null, SerGramConfig.KEY_PROFILE_READ_SHARED, true));
                 items.add(toggle(0, "Show account info row", "Display ID, creation estimate, DC & country inside profiles", null, SerGramConfig.KEY_SHOW_ACCOUNT_INFO, true));
                 items.add(valueRow(0, "Show ID in profile", SerGramConfig.getProfileIdFormatLabel(), "pick_id_format"));
                 items.add(toggle(0, "Show registration date & DC", "Estimate account creation date and data center from ID", null, SerGramConfig.KEY_SHOW_REG_DATE_DC, true));
@@ -960,6 +964,7 @@ public class SerGramSettingsActivity extends BaseFragment {
             case PAGE_CH_MESSAGES:
                 header = "Messages & Formatting";
                 items.add(toggle(0, "Live Typing", "Share and preview live message drafts while typing (both sides must enable it)", null, SerGramConfig.KEY_LIVE_TYPING, false));
+                items.add(action(R.drawable.msg_info, "Live Typing Status", SerGramLiveTyping.getDiagnosticSummary() + " (tap to reset fallback cache)", "reset_live_typing"));
                 items.add(toggle(0, "Keep deleted messages", "Prevent messages from disappearing when deleted", null, SerGramConfig.KEY_ANTI_DELETE, false));
                 items.add(toggle(0, "Show styled Deleted badge", "Mark deleted messages with a customizable pill badge", null, SerGramConfig.KEY_DELETED_BADGE, false));
                 items.add(toggle(0, "Semi-transparent deleted messages", "Dim preserved deleted messages to spot them easily", null, SerGramConfig.KEY_SEMI_TRANSPARENT_DELETED, false));
@@ -999,6 +1004,8 @@ public class SerGramSettingsActivity extends BaseFragment {
                 break;
             case PAGE_CH_REACTIONS:
                 header = "Reactions, Emoji & Stickers";
+                items.add(toggle(0, "Local Custom Emoji", "Send tg://emoji links on non-Premium & render original Custom Emoji in SerGram", null, SerGramConfig.KEY_LOCAL_CUSTOM_EMOJI, true));
+                items.add(action(R.drawable.msg_photos, "Custom Emoji Library", SerGramCustomEmoji.exportSummary() + " · Browse, add & pick Custom Emoji", "open_custom_emoji"));
                 items.add(toggle(0, "Use system emoji", "Render emojis with your device font instead of built-in style", null, SerGramConfig.KEY_USE_SYSTEM_EMOJI, false));
                 items.add(toggle(0, "Hide trending stickers", "Stop loading promoted/featured sticker packs", null, SerGramConfig.KEY_HIDE_TRENDING_STICKERS, false));
                 items.add(toggle(0, "Unlimited favorite stickers & GIFs", "Raise local caps for favorite/recent stickers and GIFs", null, SerGramConfig.KEY_UNLIMITED_FAV_STICKERS, false));
@@ -1164,6 +1171,9 @@ public class SerGramSettingsActivity extends BaseFragment {
         List<SettingItem> all = new ArrayList<>();
         all.add(toggle(R.drawable.msg_silent, "Ghost Mode", "Master stealth switch", null, SerGramConfig.KEY_GHOST_MODE, false));
         all.add(toggle(0, "Live Typing", "Mutual live draft preview bubble while typing", null, SerGramConfig.KEY_LIVE_TYPING, false));
+        all.add(toggle(0, "Local Custom Emoji", "Use & render Custom Emoji locally without Premium", null, SerGramConfig.KEY_LOCAL_CUSTOM_EMOJI, true));
+        all.add(action(R.drawable.msg_photos, "Custom Emoji Library", "Browse and add saved Custom Emoji", "open_custom_emoji"));
+        all.add(action(R.drawable.settings_account, "Profile Customization", "Colors, gradients, emoji & badges editor", "open_profile_editor"));
         all.add(toggle(0, "Ghost icon in chat header", "Show ghost beside chat name in Ghost Mode", null, SerGramConfig.KEY_GHOST_HEADER_BADGE, true));
         all.add(toggle(0, "Hide read receipts", "Keep chats unread until marked manually", null, SerGramConfig.KEY_HIDE_READ, false));
         all.add(toggle(0, "Do not mark voice & video played", "Keep voice and video notes unplayed", null, SerGramConfig.KEY_HIDE_PLAYED_MEDIA, true));
@@ -1314,6 +1324,17 @@ public class SerGramSettingsActivity extends BaseFragment {
                 break;
             case "open_history":
                 presentFragment(new SerGramHistoryActivity());
+                break;
+            case "open_custom_emoji":
+                presentFragment(new SerGramCustomEmojiActivity());
+                break;
+            case "open_profile_editor":
+                presentFragment(new SerGramProfileEditorActivity());
+                break;
+            case "reset_live_typing":
+                SerGramLiveTyping.clearPeerRejectCache();
+                Toast.makeText(context, SerGramLiveTyping.getDiagnosticSummary(), Toast.LENGTH_SHORT).show();
+                rebuildContent(context);
                 break;
             case "open_filters":
                 presentFragment(new SerGramFiltersActivity());
